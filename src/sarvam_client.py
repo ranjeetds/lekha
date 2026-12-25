@@ -77,7 +77,7 @@ def parse_bill_document(
             raise RuntimeError(f"Document AI job {job.job_id} failed with status: {status}")
         time.sleep(2)
 
-    results = client.doc_ai.get_results(job.job_id, format="md")
+    results = client.doc_ai.get_results(job.job_id, format="json")
     if hasattr(results, "model_dump"):
         data = results.model_dump()
     elif isinstance(results, dict):
@@ -109,18 +109,27 @@ def score_spend_risks_prism(bill_text: str, api_key: str | None = None) -> dict[
         questions={
             "possible_overcharge_or_junk_fee": {
                 "type": "choice",
-                "question": "Does this bill contain suspicious surcharges, service charges, convenience fees, or possible overcharges?",
-                "choices": ["yes", "no"],
+                "instructions": "Evaluate whether this Indian bill has suspicious fees, duplicates, or optional service charges.",
+                "criteria": {
+                    "yes": "Contains service charges, convenience/packaging fees, duplicate items, or suspicious surcharges",
+                    "no": "Clean bill with normal pricing and no junk fees or duplicates",
+                },
             },
             "recurring_subscription_leak": {
                 "type": "choice",
-                "question": "Does this bill look like a recurring subscription or auto-renewing fee that could be trimmed?",
-                "choices": ["yes", "no"],
+                "instructions": "Evaluate whether this bill represents a recurring subscription or auto-renewing fee.",
+                "criteria": {
+                    "yes": "Recurring membership, OTT/SaaS subscription, or auto-renewing plan",
+                    "no": "One-time purchase or utility consumption bill",
+                },
             },
             "discretionary_spend": {
                 "type": "choice",
-                "question": "Is this spend primarily discretionary rather than an essential household expense?",
-                "choices": ["yes", "no"],
+                "instructions": "Evaluate whether this spend is primarily discretionary vs essential household need.",
+                "criteria": {
+                    "yes": "Mostly dining, cafe, luxury/imported items, or non-essential shopping",
+                    "no": "Primarily essential groceries, medical, electricity, or basic utilities",
+                },
             },
         },
     )
@@ -157,7 +166,8 @@ def audit_bill_with_105b(
             {"role": "user", "content": user_content},
         ],
         temperature=0.2,
-        max_tokens=1500,
+        reasoning_effort="low",
+        max_tokens=2048,
         response_format={"type": "json_object"},
     )
     raw = resp.choices[0].message.content or "{}"
@@ -260,6 +270,7 @@ def answer_bill_question_105b(
             },
         ],
         temperature=0.2,
-        max_tokens=300,
+        reasoning_effort="none",
+        max_tokens=400,
     )
     return resp.choices[0].message.content or ""
