@@ -1,4 +1,4 @@
-"""End-to-end KharchaScan pipeline tying all 6 Sarvam AI products together."""
+"""End-to-end Lekha pipeline tying all 6 Sarvam AI products together."""
 
 from __future__ import annotations
 

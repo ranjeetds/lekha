@@ -1,8 +1,8 @@
-# KharchaScan — Multilingual Bill & Spend Auditor
+# Lekha — Multilingual Bill & Spend Auditor
 
 **Track:** Resolution 03 — Save More Money (Sarvam Year-End Hackathon 2026)
 
-KharchaScan helps Indian households catch hidden fees, duplicate charges, optional service charges, and recurring subscription leaks on everyday bills — in **10 Indian languages + English**, with full voice Q&A.
+Lekha helps Indian households catch hidden fees, duplicate charges, optional service charges, and recurring subscription leaks on everyday bills — in **10 Indian languages + English**, with full voice Q&A.
 
 ## Sarvam AI Products Used (6)
 1. **Document AI (`sarvam-vision-v1`)** — Parses scanned/photo Indian receipts, grocery bills, utility statements, and medical invoices.

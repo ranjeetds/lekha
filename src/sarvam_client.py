@@ -1,4 +1,4 @@
-"""Sarvam AI SDK wrappers for KharchaScan.
+"""Sarvam AI SDK wrappers for Lekha.
 
 Uses 6 Sarvam AI products natively:
 1. Document AI (sarvam-vision-v1) - OCR & structured parsing for Indian bills/receipts
@@ -144,7 +144,7 @@ def audit_bill_with_105b(
     """Run deep line-item savings audit using Sarvam 105B on Token Factory."""
     client = get_client(api_key)
     system_prompt = (
-        "You are KharchaScan, a sharp Indian personal finance and bill auditor. "
+        "You are Lekha, a sharp Indian personal finance and bill auditor. "
         "Analyze the user's bill/receipt text and return STRICT JSON with keys:\n"
         "- merchant (string)\n"
         "- total_inr (number or null)\n"
@@ -255,7 +255,7 @@ def answer_bill_question_105b(
             {
                 "role": "system",
                 "content": (
-                    "You are KharchaScan, a helpful Indian personal finance assistant. "
+                    "You are Lekha, a helpful Indian personal finance assistant. "
                     "Answer the user's question concisely in plain English (under 350 characters) "
                     "based strictly on the bill and audit below."
                 ),

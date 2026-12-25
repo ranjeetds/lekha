@@ -1,4 +1,4 @@
-"""KharchaScan — Multilingual Bill & Spend Auditor (Sarvam Year-End Hackathon 2026)."""
+"""Lekha — Multilingual Bill & Spend Auditor (Sarvam Year-End Hackathon 2026)."""
 
 from __future__ import annotations
 
@@ -57,9 +57,9 @@ def handle_qa(audio_path, typed_q, bill_text, audit_state, language_label):
     return q, ans, ans_audio
 
 
-with gr.Blocks(title="KharchaScan — Save More Money with Sarvam AI") as demo:
+with gr.Blocks(title="Lekha — Save More Money with Sarvam AI") as demo:
     gr.Markdown(
-        "# KharchaScan — Multilingual Bill & Spend Auditor\n"
+        "# Lekha — Multilingual Bill & Spend Auditor\n"
         "Built for **Sarvam Year-End Hackathon 2026 (Save More Money track)** using "
         "**Document AI, Sarvam 105B, Sarvam Prism, Mayura, Saaras v4, and Bulbul v4 Flash** "
         "across **10 Indian languages + English**."
@@ -96,7 +96,7 @@ with gr.Blocks(title="KharchaScan — Save More Money with Sarvam AI") as demo:
     with gr.Row():
         voice_in = gr.Audio(sources=["microphone", "upload"], type="filepath", label="Ask in Hindi, Marathi, or any Indian language")
         typed_q = gr.Textbox(label="Or type a follow-up question", placeholder="e.g. Is the service charge optional?")
-        qa_btn = gr.Button("Ask KharchaScan")
+        qa_btn = gr.Button("Ask Lekha")
     with gr.Row():
         transcript_out = gr.Textbox(label="Transcribed Question (Saaras v4)")
         answer_out = gr.Textbox(label="Answer")
