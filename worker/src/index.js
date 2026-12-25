@@ -1,12 +1,15 @@
 import {
   identifyLanguage,
   parseBillDocAI,
+  scanBillVisionGemma4,
+  embedTextTokenFactory,
   scoreWithPrism,
   auditWith105B,
   translateMayura,
   synthesizeBulbul,
   transcribeSaaras,
   answerCoach105B,
+  negotiateMerchant105B,
 } from "./sarvam.js";
 import {
   randomId,
@@ -29,9 +32,73 @@ function json(data, status = 200, extraHeaders = {}) {
   });
 }
 
+function safeJsonParse(raw, fallback) {
+  if (!raw || typeof raw !== "string") return fallback;
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return fallback;
+  }
+}
+
+function isFileLike(v) {
+  return Boolean(v && typeof v === "object" && typeof v.arrayBuffer === "function" && v.size > 0);
+}
+
+function isImageFile(file) {
+  if (!isFileLike(file)) return false;
+  const mime = String(file.type || "").toLowerCase();
+  if (mime.startsWith("image/")) return true;
+  const name = String(file.name || "").toLowerCase();
+  return /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/.test(name);
+}
+
+function cosineSimilarity(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b) || a.length === 0 || a.length !== b.length) return 0;
+  let dot = 0;
+  let normA = 0;
+  let normB = 0;
+  for (let i = 0; i < a.length; i++) {
+    const x = Number(a[i]) || 0;
+    const y = Number(b[i]) || 0;
+    dot += x * y;
+    normA += x * x;
+    normB += y * y;
+  }
+  if (normA === 0 || normB === 0) return 0;
+  return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+}
+
+function keywordScore(query, haystack) {
+  const q = String(query || "").toLowerCase().trim();
+  const h = String(haystack || "").toLowerCase();
+  if (!q || !h) return 0;
+  if (h.includes(q)) return 0.95;
+  const tokens = q.split(/[\s,.;:!?/+-]+/).filter((t) => t.length >= 2);
+  if (tokens.length === 0) return 0;
+  let matched = 0;
+  for (const tok of tokens) {
+    if (h.includes(tok)) matched++;
+  }
+  return matched > 0 ? Number((0.25 + 0.65 * (matched / tokens.length)).toFixed(4)) : 0;
+}
+
+async function readFormOrJson(request) {
+  const ct = (request.headers.get("content-type") || "").toLowerCase();
+  if (ct.includes("application/json")) {
+    const obj = await request.json();
+    return {
+      get(key) {
+        return obj && Object.prototype.hasOwnProperty.call(obj, key) ? obj[key] : null;
+      },
+    };
+  }
+  return await request.formData();
+}
+
 function hydrateBillRow(r) {
-  const audit = JSON.parse(r.audit_json || "{}");
-  const prism = JSON.parse(r.prism_json || "{}");
+  const audit = safeJsonParse(r.audit_json, {});
+  const prism = safeJsonParse(r.prism_json, {});
   return {
     id: r.id,
     date: r.date,
@@ -276,12 +343,41 @@ export default {
       if (request.method === "POST" && path === "/api/audit") {
         const fd = await request.formData();
         const file = fd.get("file");
-        let billText = String(fd.get("bill_text") || "").trim();
+        const manualText = String(fd.get("bill_text") || "").trim();
+        let billText = manualText;
         const lang = String(fd.get("language") || user.preferred_lang || "hi-IN");
         const genAudio = String(fd.get("generate_audio") || "1") === "1";
 
-        if (file && typeof file === "object" && file.size > 0) {
-          billText = await parseBillDocAI(file, lang, apiKey);
+        if (isFileLike(file)) {
+          let docText = "";
+          let docErr = null;
+          try {
+            docText = String((await parseBillDocAI(file, lang, apiKey)) || "").trim();
+          } catch (err) {
+            docErr = err;
+          }
+
+          if (isImageFile(file) && (!docText || docText.length < 60)) {
+            try {
+              const visionText = await scanBillVisionGemma4(file, apiKey);
+              if (visionText) {
+                billText = [docText, visionText, manualText].filter(Boolean).join("\n\n").trim();
+              } else if (docText) {
+                billText = [docText, manualText].filter(Boolean).join("\n\n").trim();
+              } else if (docErr) {
+                throw docErr;
+              }
+            } catch (visionErr) {
+              if (docText) {
+                billText = [docText, manualText].filter(Boolean).join("\n\n").trim();
+              } else {
+                throw docErr || visionErr;
+              }
+            }
+          } else {
+            if (docErr && !docText) throw docErr;
+            billText = [docText, manualText].filter(Boolean).join("\n\n").trim();
+          }
         }
         if (!billText) return json({ error: "No bill file or text provided" }, 400);
 
@@ -300,6 +396,111 @@ export default {
         if (!transcript) return json({ error: "Could not transcribe audio" }, 400);
         const result = await runAuditAndSave(db, user, `Spoken expense note: ${transcript}`, lang, true, apiKey);
         return json({ transcript, ...result });
+      }
+
+      if (request.method === "POST" && path === "/api/search") {
+        const body = await request.json();
+        const query = String(body.query || "").trim();
+        if (!query) return json({ results: [] });
+
+        const billsRes = await db
+          .prepare(
+            "SELECT id, merchant, category, date, total_inr, recoverable_inr, localized_summary, audit_json FROM bills WHERE user_id = ? ORDER BY date DESC, created_at DESC LIMIT 25"
+          )
+          .bind(user.id)
+          .all();
+
+        const candidates = (billsRes.results || []).map((b) => {
+          const audit = safeJsonParse(b.audit_json, {});
+          const items = (audit.line_items || []).map((li) => li?.item).filter(Boolean).join(", ");
+          const flags = (audit.flags || []).join(" ");
+          return {
+            id: b.id,
+            merchant: b.merchant,
+            category: b.category,
+            date: b.date,
+            total_inr: b.total_inr,
+            recoverable_inr: b.recoverable_inr,
+            text: `${b.merchant} ${b.category} ${b.date} INR ${b.total_inr} recoverable ${b.recoverable_inr} ${items} ${flags} ${b.localized_summary || ""}`.trim(),
+          };
+        });
+
+        if (candidates.length === 0) return json({ results: [] });
+
+        const queryEmb = await embedTextTokenFactory(query, apiKey);
+        let scored = [];
+
+        if (queryEmb) {
+          const capped = candidates.slice(0, 20);
+          const embs = await Promise.all(capped.map((c) => embedTextTokenFactory(c.text, apiKey)));
+          if (embs.some(Boolean)) {
+            scored = capped.map((c, idx) => ({
+              id: c.id,
+              merchant: c.merchant,
+              category: c.category,
+              date: c.date,
+              total_inr: c.total_inr,
+              recoverable_inr: c.recoverable_inr,
+              score: Number(
+                (embs[idx] ? cosineSimilarity(queryEmb, embs[idx]) : keywordScore(query, c.text)).toFixed(4)
+              ),
+            }));
+          }
+        }
+
+        if (scored.length === 0) {
+          scored = candidates
+            .map((c) => ({
+              id: c.id,
+              merchant: c.merchant,
+              category: c.category,
+              date: c.date,
+              total_inr: c.total_inr,
+              recoverable_inr: c.recoverable_inr,
+              score: keywordScore(query, c.text),
+            }))
+            .filter((r) => r.score > 0);
+        }
+
+        scored.sort((a, b) => b.score - a.score);
+        return json({ results: scored.slice(0, 10) });
+      }
+
+      if (request.method === "POST" && path === "/api/negotiate") {
+        const fd = await readFormOrJson(request);
+        const billId = String(fd.get("bill_id") || "").trim();
+        const audio = fd.get("audio");
+        const textMsg = String(fd.get("message") || "").trim();
+        const targetLang = String(fd.get("language") || user.preferred_lang || "hi-IN");
+
+        if (!billId) return json({ error: "bill_id is required" }, 400);
+
+        const billRow = await db
+          .prepare("SELECT * FROM bills WHERE id = ? AND user_id = ?")
+          .bind(billId, user.id)
+          .first();
+        if (!billRow) return json({ error: "Bill not found" }, 404);
+
+        let transcript = "";
+        if (isFileLike(audio)) {
+          transcript = await transcribeSaaras(audio, apiKey);
+        }
+        const userMessage =
+          [transcript, textMsg].filter(Boolean).join(" ").trim() ||
+          "Hi, I noticed extra service charges or overcharges on this bill and would like them waived or refunded.";
+
+        const bill = hydrateBillRow(billRow);
+        const neg = await negotiateMerchant105B(bill, userMessage, apiKey);
+        const localizedReply = await translateMayura(neg.reply, targetLang, apiKey);
+        const audioB64 = await synthesizeBulbul(localizedReply, targetLang, apiKey);
+
+        return json({
+          transcript,
+          reply: localizedReply,
+          coach_tip: neg.coach_tip,
+          refund_likelihood_pct: neg.refund_likelihood_pct,
+          audio_b64: audioB64,
+        });
       }
 
       if (request.method === "POST" && path === "/api/coach") {
@@ -331,7 +532,7 @@ export default {
           category: b.category,
           total_inr: b.total_inr,
           recoverable_inr: b.recoverable_inr,
-          flags: JSON.parse(b.audit_json || "{}").flags || [],
+          flags: safeJsonParse(b.audit_json, {}).flags || [],
         }));
 
         const ansEn = await answerCoach105B(question, ledgerSummary, budgetsRes.results || [], apiKey);

@@ -12,7 +12,33 @@ export const LANGUAGES = {
   "ml-IN": { name: "Malayalam", native: "മലയാളം", speaker: "priya" },
   "pa-IN": { name: "Punjabi", native: "ਪੰਜਾਬੀ", speaker: "shubh" },
   "od-IN": { name: "Odia", native: "ଓଡ଼ିଆ", speaker: "priya" },
+  "as-IN": { name: "Assamese", native: "অসমীয়া", speaker: "priya" },
+  "ur-IN": { name: "Urdu", native: "اردو", speaker: "shubh" },
 };
+
+const MAYURA_LANGS = new Set([
+  "en-IN",
+  "hi-IN",
+  "mr-IN",
+  "ta-IN",
+  "te-IN",
+  "bn-IN",
+  "gu-IN",
+  "kn-IN",
+  "ml-IN",
+  "pa-IN",
+  "od-IN",
+]);
+
+function arrayBufferToBase64(buffer) {
+  const bytes = new Uint8Array(buffer);
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
 
 function collectDocText(obj, out = []) {
   if (!obj) return out;
@@ -77,7 +103,7 @@ export async function parseBillDocAI(file, langCode, apiKey) {
     if (!stResp.ok) continue;
     const st = await stResp.json();
     const state = String(st.status || st.job_state || "").toLowerCase();
-    if (["completed", "succeeded", "done", "partially_completed"].includes(state)) break;
+    if (["completed", "succeeded", "done", "partially_completed", "partiallycompleted"].includes(state)) break;
     if (["failed", "error"].includes(state)) {
       throw new Error(`Document AI job failed: ${JSON.stringify(st)}`);
     }
@@ -94,7 +120,67 @@ export async function parseBillDocAI(file, langCode, apiKey) {
   return chunks.length ? chunks.join("\n\n") : JSON.stringify(data);
 }
 
-// 3. Sarvam Prism (4 calibrated probabilistic decisions)
+// 3. Token Factory Vision (Gemma 4) — Fast multimodal receipt photo cross-check & fallback
+export async function scanBillVisionGemma4(file, apiKey) {
+  const b64 = arrayBufferToBase64(await file.arrayBuffer());
+  const mime = file.type || "image/jpeg";
+  const resp = await fetch(`${SARVAM_BASE}/v2/chat/completions`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": apiKey,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "gemma4",
+      temperature: 0.1,
+      max_tokens: 1000,
+      messages: [
+        {
+          role: "user",
+          content: [
+            {
+              type: "text",
+              text: "Extract all details from this Indian receipt, bill, or invoice photo: merchant name, date, every line item with INR price, subtotal, CGST/SGST/GST, service charge, packaging/platform/convenience fees, any duplicate charges, and grand total. Output clean structured plain text.",
+            },
+            {
+              type: "image_url",
+              image_url: { url: `data:${mime};base64,${b64}` },
+            },
+          ],
+        },
+      ],
+    }),
+  });
+  if (!resp.ok) {
+    throw new Error(`Token Factory Vision (gemma4) failed (${resp.status}): ${await resp.text()}`);
+  }
+  const data = await resp.json();
+  return (data?.choices?.[0]?.message?.content || "").trim();
+}
+
+// 4. Token Factory Embeddings (EmbeddingGemma 2) — Semantic search across bills
+export async function embedTextTokenFactory(text, apiKey) {
+  try {
+    const resp = await fetch(`${SARVAM_BASE}/v2/embeddings`, {
+      method: "POST",
+      headers: {
+        "api-subscription-key": apiKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "embeddinggemma-2",
+        input: (text || "").slice(0, 1500),
+      }),
+    });
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    return data?.data?.[0]?.embedding || null;
+  } catch {
+    return null;
+  }
+}
+
+// 5. Sarvam Prism (4 calibrated probabilistic decisions)
 export async function scoreWithPrism(billText, apiKey) {
   const resp = await fetch(`${SARVAM_BASE}/v2/systemone`, {
     method: "POST",
@@ -145,7 +231,7 @@ export async function scoreWithPrism(billText, apiKey) {
   return resp.json();
 }
 
-// 4. Sarvam 105B (deep structured audit + CCPA consumer-law flags + savings plan)
+// 6. Sarvam 105B (deep structured audit + CCPA consumer-law flags + savings plan)
 export async function auditWith105B(billText, prismScores, apiKey) {
   const prompt = `You are Lekha, an expert Indian household personal finance & bill auditor.
 Analyze the following bill/receipt or spoken expense text and return STRICT JSON with these exact keys:
@@ -197,9 +283,10 @@ ${billText.slice(0, 8000)}`;
   }
 }
 
-// 5. Sarvam Mayura (modern-colloquial translation across 10 Indian languages)
+// 7. Sarvam Mayura + Sarvam-Translate (11 Mayura colloquial + 22 extended Indian languages)
 export async function translateMayura(text, targetLang, apiKey) {
-  if (!text || !text.trim() || targetLang === "en-IN") return text;
+  if (!text || !text.trim() || !targetLang || targetLang === "en-IN") return text;
+  const useMayura = MAYURA_LANGS.has(targetLang);
   const resp = await fetch(`${SARVAM_BASE}/translate`, {
     method: "POST",
     headers: {
@@ -210,8 +297,8 @@ export async function translateMayura(text, targetLang, apiKey) {
       input: text.slice(0, 950),
       source_language_code: "en-IN",
       target_language_code: targetLang,
-      model: "mayura:v1",
-      mode: "modern-colloquial",
+      model: useMayura ? "mayura:v1" : "sarvam-translate:v1",
+      mode: useMayura ? "modern-colloquial" : "formal",
     }),
   });
   if (!resp.ok) return text;
@@ -219,10 +306,11 @@ export async function translateMayura(text, targetLang, apiKey) {
   return data.translated_text || text;
 }
 
-// 6. Sarvam Bulbul v3 (multilingual voice synthesis)
+// 8. Sarvam Bulbul v3 (multilingual voice synthesis)
 export async function synthesizeBulbul(text, targetLang, apiKey) {
   if (!text || !text.trim()) return null;
-  const speaker = LANGUAGES[targetLang]?.speaker || "shubh";
+  const lang = MAYURA_LANGS.has(targetLang) ? targetLang : "hi-IN";
+  const speaker = LANGUAGES[lang]?.speaker || "shubh";
   const resp = await fetch(`${SARVAM_BASE}/text-to-speech`, {
     method: "POST",
     headers: {
@@ -231,7 +319,7 @@ export async function synthesizeBulbul(text, targetLang, apiKey) {
     },
     body: JSON.stringify({
       text: text.slice(0, 500),
-      target_language_code: targetLang,
+      target_language_code: lang,
       speaker,
       model: "bulbul:v3",
       output_audio_codec: "wav",
@@ -242,7 +330,7 @@ export async function synthesizeBulbul(text, targetLang, apiKey) {
   return data?.audios?.[0] || null;
 }
 
-// 7. Sarvam Saaras v4 (codemix STT for Voice Coach & Voice Expense Dictation)
+// 9. Sarvam Saaras v4 (codemix STT for Voice Coach & Voice Expense Dictation)
 export async function transcribeSaaras(audioFile, apiKey) {
   const fd = new FormData();
   fd.append("file", audioFile, audioFile.name || "audio.webm");
@@ -259,7 +347,7 @@ export async function transcribeSaaras(audioFile, apiKey) {
   return data.transcript || "";
 }
 
-// 8. Sarvam 105B Ledger + Budget Coach
+// 10. Sarvam 105B Ledger + Budget Coach
 export async function answerCoach105B(question, ledgerSummary, budgets, apiKey) {
   const resp = await fetch(`${SARVAM_BASE}/v2/chat/completions`, {
     method: "POST",
@@ -288,4 +376,73 @@ export async function answerCoach105B(question, ledgerSummary, budgets, apiKey) 
   if (!resp.ok) throw new Error(`Sarvam 105B coach failed (${resp.status}): ${await resp.text()}`);
   const data = await resp.json();
   return (data?.choices?.[0]?.message?.content || "").trim();
+}
+
+// 11. Voice Agent (Sarvam 105B Conversations) — Live Indian Merchant Refund Negotiation Roleplay
+export async function negotiateMerchant105B(bill, userMessage, apiKey) {
+  const billContext = {
+    merchant: bill.merchant,
+    category: bill.category,
+    date: bill.date,
+    total_inr: bill.total_inr,
+    recoverable_inr: bill.recoverable_inr,
+    flags: bill.flags || [],
+    line_items: bill.line_items || [],
+  };
+
+  const resp = await fetch(`${SARVAM_BASE}/v2/chat/completions`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": apiKey,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "sarvam-105b-conversations",
+      temperature: 0.3,
+      max_tokens: 550,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `You are a dual-mode simulator for Lekha, an Indian consumer refund-negotiation trainer.
+1. Roleplay a realistic Indian merchant / customer-care representative for the given bill (polite, slightly defensive at first, willing to waive illegal service charges or duplicate fees when the customer cites CCPA guidelines, invoice numbers, or asks for a supervisor/NCRP escalation).
+2. Provide a sharp tactical coaching tip for the customer's next move and an honest refund likelihood percentage (0-100).
+
+Return STRICT JSON with exact keys:
+{
+  "reply": string (merchant rep's spoken reply in crisp English, max 55 words, natural for TTS),
+  "coach_tip": string (1-2 concrete sentences of Indian consumer-rights negotiation advice),
+  "refund_likelihood_pct": integer (0 to 100)
+}
+Output ONLY valid JSON.`,
+        },
+        {
+          role: "user",
+          content: `Bill details: ${JSON.stringify(billContext)}\n\nCustomer says: ${userMessage}`,
+        },
+      ],
+    }),
+  });
+  if (!resp.ok) {
+    throw new Error(`Voice Agent (105B Conversations) negotiate failed (${resp.status}): ${await resp.text()}`);
+  }
+  const data = await resp.json();
+  const content = (data?.choices?.[0]?.message?.content || "{}").trim();
+  const cleaned = content.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+  let parsed = {};
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    parsed = m ? JSON.parse(m[0]) : { reply: content };
+  }
+  const pct = Number(parsed.refund_likelihood_pct);
+  return {
+    reply: String(parsed.reply || "Sir, let me check your invoice and escalate this charge with my manager.").trim(),
+    coach_tip: String(
+      parsed.coach_tip ||
+        "Politely cite CCPA guidelines (service charges are voluntary) and ask for a written confirmation or supervisor escalation."
+    ).trim(),
+    refund_likelihood_pct: Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : 65,
+  };
 }

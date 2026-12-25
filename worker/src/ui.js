@@ -35,7 +35,7 @@ export const SAAS_HTML = `<!DOCTYPE html>
       </button>
       <button data-view="auditor" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
         <span class="flex items-center gap-2.5"><span>🧾</span> Auditor &amp; Dictate</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-300">7 AI</span>
+        <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-300">10 AI</span>
       </button>
       <button data-view="ledger" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
         <span class="flex items-center gap-2.5"><span>📚</span> Spend Ledger</span>
@@ -87,6 +87,8 @@ export const SAAS_HTML = `<!DOCTYPE html>
             <option value="ml-IN">Malayalam (മലയാളം)</option>
             <option value="pa-IN">Punjabi (ਪੰਜਾਬੀ)</option>
             <option value="od-IN">Odia (ଓଡ଼ିଆ)</option>
+            <option value="as-IN">Assamese (অসমীয়া)</option>
+            <option value="ur-IN">Urdu (اردو)</option>
             <option value="en-IN">English</option>
           </select>
         </div>
@@ -98,6 +100,15 @@ export const SAAS_HTML = `<!DOCTYPE html>
 
       <!-- VIEW 1: DASHBOARD -->
       <section id="view-dashboard" class="space-y-6">
+        <div class="rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border border-indigo-500/30 p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
+          <div class="space-y-0.5">
+            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-300">10 Live Sarvam AI Services · Cloud D1</div>
+            <div class="text-sm sm:text-base font-bold">Share your household savings streak with friends &amp; family</div>
+          </div>
+          <button id="openFlexCardBtn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm transition">
+            💎 Shareable Savings Flex Card (PNG)
+          </button>
+        </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <div class="text-xs font-medium text-slate-500">Total Audited Spend</div>
@@ -248,6 +259,20 @@ export const SAAS_HTML = `<!DOCTYPE html>
 
       <!-- VIEW 3: SPEND LEDGER -->
       <section id="view-ledger" class="hidden space-y-4">
+        <div class="bg-gradient-to-r from-indigo-50 via-white to-violet-50 rounded-2xl border border-indigo-200 p-4 shadow-sm space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-bold text-indigo-950">🔎 Semantic Ledger Search (EmbeddingGemma 2)</h2>
+              <p class="text-[11px] text-slate-600">Search by meaning across all bills — e.g. "service charge", "duplicate subscription", "medical 80D", "late fee".</p>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">POST /api/search</span>
+          </div>
+          <div class="flex gap-2">
+            <input id="semanticSearchInput" type="text" placeholder="Ask in plain language (e.g. 'restaurant service charge or duplicate bill')..." class="flex-1 rounded-xl border border-indigo-300 bg-white px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indigo-500/30" />
+            <button id="semanticSearchBtn" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold transition">Semantic Search</button>
+          </div>
+          <div id="semanticSearchResults" class="hidden space-y-2"></div>
+        </div>
         <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
           <div class="flex flex-wrap items-center gap-2.5">
             <input id="ledgerSearch" type="text" placeholder="Search merchant or flag..." class="rounded-xl border border-slate-300 px-3 py-1.5 text-xs w-56" />
@@ -310,6 +335,52 @@ export const SAAS_HTML = `<!DOCTYPE html>
           </div>
           <div id="disputeTotalBadge" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 font-mono">₹0 Recoverable</div>
         </div>
+        <!-- Live Merchant Negotiation Roleplay (beats MolBhav) -->
+        <div class="bg-slate-950 text-slate-100 rounded-2xl border border-indigo-500/30 p-5 shadow-lg space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+            <div>
+              <div class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-emerald-400">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Live Refund Roleplay · 105B Conversations + Saaras v4 + Bulbul v3
+              </div>
+              <h3 class="text-sm sm:text-base font-bold text-white mt-0.5">⚖️ Live Merchant Negotiation Simulator</h3>
+              <p class="text-xs text-slate-400">Pick any flagged bill and rehearse your refund call by voice or text before calling the merchant.</p>
+            </div>
+            <div class="w-44 space-y-1">
+              <div class="flex items-center justify-between text-[11px] font-mono">
+                <span class="text-slate-400">Refund Odds</span>
+                <span id="negLikelihoodPct" class="text-emerald-400 font-bold">--%</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+                <div id="negLikelihoodBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid md:grid-cols-12 gap-3 items-end">
+            <div class="md:col-span-5">
+              <label class="block text-[11px] font-medium text-slate-400 mb-1">Flagged Bill to Negotiate</label>
+              <select id="negBillSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400"></select>
+            </div>
+            <div class="md:col-span-7 flex flex-wrap gap-1.5">
+              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 transition">CCPA says service charge is voluntary — please remove it</button>
+              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 transition">I was billed twice; please issue an instant UPI refund</button>
+              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 transition">Can I speak to the manager for a revised GST bill?</button>
+            </div>
+          </div>
+
+          <div id="negTranscriptBox" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
+            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-400">
+              Select a flagged bill above and type or speak your opening line. The AI plays the merchant/support rep while coaching your refund odds live.
+            </div>
+          </div>
+
+          <div class="flex flex-wrap sm:flex-nowrap gap-2">
+            <button id="negMicBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold shrink-0 transition">🎙️ Speak</button>
+            <input id="negInput" type="text" placeholder="Type your negotiation line in any language..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400" />
+            <button id="negSendBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shrink-0 transition">Negotiate →</button>
+          </div>
+        </div>
+
         <div id="disputeCards" class="grid md:grid-cols-2 gap-4"></div>
       </section>
 
@@ -551,6 +622,15 @@ function renderLedgerTable() {
 
 function renderDisputes() {
   const list = bills.filter((b) => b.recoverable_inr > 0 || b.dispute_message);
+  const negSel = document.getElementById("negBillSelect");
+  if (negSel) {
+    const prev = negSel.value;
+    const pool = list.length ? list : bills;
+    negSel.innerHTML = pool.length
+      ? pool.map((b) => \`<option value="\${b.id}">\${b.merchant} — \${inr(b.recoverable_inr || b.total_inr)} (\${b.category})</option>\`).join("")
+      : '<option value="">No bills audited yet</option>';
+    if (prev && pool.some((b) => String(b.id) === String(prev))) negSel.value = prev;
+  }
   document.getElementById("disputeTotalBadge").textContent = inr(list.reduce((s, b) => s + Number(b.recoverable_inr || 0), 0)) + " Recoverable";
   document.getElementById("disputeCards").innerHTML = list.map((b) => \`
     <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col justify-between space-y-3">
@@ -815,6 +895,285 @@ document.getElementById("coachMicBtn").onclick = async () => {
   coachRecorder.start();
   btn.textContent = "⏹ Stop";
 };
+
+// --- 1. SEMANTIC LEDGER SEARCH (POST /api/search -> EmbeddingGemma 2) ---
+async function runSemanticSearch() {
+  const input = document.getElementById("semanticSearchInput");
+  const box = document.getElementById("semanticSearchResults");
+  const btn = document.getElementById("semanticSearchBtn");
+  const query = (input?.value || "").trim();
+  if (!query) { box.classList.add("hidden"); return; }
+  btn.disabled = true;
+  btn.textContent = "Searching...";
+  box.classList.remove("hidden");
+  box.innerHTML = '<div class="text-xs text-indigo-700 p-2">Embedding query via Sarvam EmbeddingGemma 2...</div>';
+  try {
+    const resp = await fetch("/api/search", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query })
+    });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Semantic search failed");
+    const rows = data.results || [];
+    if (!rows.length) {
+      box.innerHTML = '<div class="text-xs text-slate-500 p-2">No semantic matches found for that query.</div>';
+    } else {
+      box.innerHTML = rows.map((r) => {
+        const pct = Math.max(0, Math.min(100, Math.round(Number(r.score || 0) * 100)));
+        return \`<div onclick="inspectBill('\${r.id}')" class="cursor-pointer flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-indigo-200 hover:border-indigo-400 transition">
+          <div class="min-w-0">
+            <div class="text-xs font-bold text-slate-900">\${r.merchant || "Bill"} <span class="font-normal text-slate-500">· \${r.category || ""} · \${r.date || ""}</span></div>
+            <div class="text-[11px] text-slate-500">Total: <span class="font-mono font-semibold text-slate-800">\${inr(r.total_inr)}</span> · Recoverable: <span class="font-mono font-semibold text-rose-600">\${inr(r.recoverable_inr)}</span></div>
+          </div>
+          <span class="px-2 py-0.5 rounded-lg bg-indigo-50 text-indigo-700 font-mono text-[11px] font-bold">\${pct}% match</span>
+        </div>\`;
+      }).join("");
+    }
+  } catch (err) {
+    box.innerHTML = \`<div class="text-xs text-rose-600 p-2">Search error: \${err.message}</div>\`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Semantic Search";
+  }
+}
+document.getElementById("semanticSearchBtn")?.addEventListener("click", runSemanticSearch);
+document.getElementById("semanticSearchInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runSemanticSearch(); });
+
+// --- 2. LIVE MERCHANT NEGOTIATION ROLEPLAY (POST /api/negotiate) ---
+let negRecorder = null;
+let negChunks = [];
+let negTurns = [];
+
+function renderNegTurns() {
+  const box = document.getElementById("negTranscriptBox");
+  if (!box) return;
+  if (!negTurns.length) return;
+  box.innerHTML = negTurns.map((t) => {
+    if (t.role === "user") {
+      return \`<div class="p-3 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-xs text-indigo-100"><span class="font-mono text-[10px] uppercase text-indigo-300 block mb-0.5">You</span>\${t.text}</div>\`;
+    }
+    const audioTag = t.audio_b64 ? \`<audio controls autoplay class="mt-2 h-8 w-full" src="data:audio/wav;base64,\${t.audio_b64}"></audio>\` : "";
+    const tipTag = t.coach_tip ? \`<div class="mt-2 p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] text-emerald-200">💡 <strong class="font-semibold">Coach Tip:</strong> \${t.coach_tip}</div>\` : "";
+    return \`<div class="p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100">
+      <span class="font-mono text-[10px] uppercase text-amber-300 block mb-0.5">Merchant / Support Agent</span>
+      <div>\${t.text}</div>
+      \${tipTag}
+      \${audioTag}
+    </div>\`;
+  }).join("");
+  box.scrollTop = box.scrollHeight;
+}
+
+async function sendNegotiationTurn(audioBlob = null, presetMsg = null) {
+  const billId = document.getElementById("negBillSelect")?.value;
+  if (!billId) { alert("Please audit at least one bill first to start negotiation roleplay."); return; }
+  const input = document.getElementById("negInput");
+  const msg = presetMsg !== null ? presetMsg : (input?.value || "").trim();
+  if (!audioBlob && !msg) return;
+  if (input && presetMsg === null) input.value = "";
+
+  const btn = document.getElementById("negSendBtn");
+  btn.disabled = true;
+  btn.textContent = "Negotiating...";
+  negTurns.push({ role: "user", text: audioBlob ? "🎙️ [Voice negotiation turn sent...]" : msg });
+  renderNegTurns();
+
+  try {
+    const fd = new FormData();
+    fd.append("bill_id", billId);
+    fd.append("language", document.getElementById("globalLang").value);
+    if (audioBlob) fd.append("audio", audioBlob, "negotiate.webm");
+    if (msg) fd.append("message", msg);
+    const resp = await fetch("/api/negotiate", { method: "POST", body: fd });
+    const data = await resp.json();
+    if (!resp.ok) throw new Error(data.error || "Negotiation failed");
+    if (data.transcript && audioBlob) {
+      negTurns[negTurns.length - 1].text = \`🎙️ "\${data.transcript}"\`;
+    }
+    const pct = Math.max(0, Math.min(100, Math.round(Number(data.refund_likelihood_pct ?? 50))));
+    const pctEl = document.getElementById("negLikelihoodPct");
+    const barEl = document.getElementById("negLikelihoodBar");
+    if (pctEl) pctEl.textContent = pct + "%";
+    if (barEl) barEl.style.width = pct + "%";
+
+    negTurns.push({
+      role: "merchant",
+      text: data.reply || "Let me check with my manager.",
+      coach_tip: data.coach_tip || "",
+      audio_b64: data.audio_b64 || null
+    });
+    renderNegTurns();
+  } catch (err) {
+    negTurns.push({ role: "merchant", text: "Error: " + err.message });
+    renderNegTurns();
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Negotiate →";
+  }
+}
+
+document.getElementById("negSendBtn")?.addEventListener("click", () => sendNegotiationTurn(null));
+document.getElementById("negInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") sendNegotiationTurn(null); });
+document.querySelectorAll(".neg-chip").forEach((c) => {
+  c.addEventListener("click", () => sendNegotiationTurn(null, c.textContent.trim()));
+});
+document.getElementById("negMicBtn")?.addEventListener("click", async () => {
+  const btn = document.getElementById("negMicBtn");
+  if (negRecorder && negRecorder.state === "recording") { negRecorder.stop(); btn.textContent = "🎙️ Speak"; return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    negChunks = [];
+    negRecorder = new MediaRecorder(stream);
+    negRecorder.ondataavailable = (e) => { if (e.data.size > 0) negChunks.push(e.data); };
+    negRecorder.onstop = () => {
+      stream.getTracks().forEach((t) => t.stop());
+      sendNegotiationTurn(new Blob(negChunks, { type: "audio/webm" }), null);
+    };
+    negRecorder.start();
+    btn.textContent = "⏹ Stop";
+  } catch (err) {
+    alert("Microphone access denied: " + err.message);
+  }
+});
+
+// --- 3. SHAREABLE SAVINGS FLEX CARD (1080x1080 HTML5 Canvas) ---
+function drawSavingsFlexCard() {
+  const canvas = document.getElementById("savingsFlexCanvas");
+  if (!canvas) return;
+  const ctx = canvas.getContext("2d");
+  const W = 1080, H = 1080;
+
+  const totalLeaks = bills.reduce((s, b) => s + Number(b.recoverable_inr || 0), 0);
+  const annualSavings = totalLeaks * 12;
+  const billsCount = bills.length;
+
+  // Obsidian + Indigo + Emerald gradient background
+  const bg = ctx.createLinearGradient(0, 0, W, H);
+  bg.addColorStop(0, "#060813");
+  bg.addColorStop(0.55, "#111638");
+  bg.addColorStop(1, "#06251f");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  // Subtle ambient glow circles
+  const g1 = ctx.createRadialGradient(880, 180, 20, 880, 180, 420);
+  g1.addColorStop(0, "rgba(99, 102, 241, 0.35)");
+  g1.addColorStop(1, "rgba(99, 102, 241, 0)");
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, W, H);
+
+  const g2 = ctx.createRadialGradient(200, 900, 20, 200, 900, 420);
+  g2.addColorStop(0, "rgba(16, 185, 129, 0.28)");
+  g2.addColorStop(1, "rgba(16, 185, 129, 0)");
+  ctx.fillStyle = g2;
+  ctx.fillRect(0, 0, W, H);
+
+  // Outer card border
+  ctx.strokeStyle = "rgba(129, 140, 248, 0.35)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(48, 48, W - 96, H - 96);
+
+  // Brand header
+  ctx.fillStyle = "#6366f1";
+  ctx.fillRect(92, 92, 72, 72);
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 40px Inter, sans-serif";
+  ctx.fillText("ले", 110, 142);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "800 44px Inter, sans-serif";
+  ctx.fillText("LEKHA", 184, 132);
+  ctx.fillStyle = "#94a3b8";
+  ctx.font = "600 22px JetBrains Mono, monospace";
+  ctx.fillText("AI BILL AUDITOR · SAVE MORE MONEY", 184, 164);
+
+  // Hero stat: Projected Annual Savings
+  ctx.fillStyle = "#34d399";
+  ctx.font = "700 24px JetBrains Mono, monospace";
+  ctx.fillText("PROJECTED ANNUAL SAVINGS", 92, 270);
+
+  ctx.fillStyle = "#ffffff";
+  ctx.font = "900 112px JetBrains Mono, monospace";
+  ctx.fillText(inr(annualSavings), 92, 390);
+
+  // Secondary metric boxes
+  const drawStatBox = (x, y, w, h, label, value, accent) => {
+    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = "#94a3b8";
+    ctx.font = "600 22px Inter, sans-serif";
+    ctx.fillText(label, x + 30, y + 48);
+    ctx.fillStyle = accent;
+    ctx.font = "800 54px JetBrains Mono, monospace";
+    ctx.fillText(value, x + 30, y + 118);
+  };
+  drawStatBox(92, 450, 430, 155, "TOTAL LEAKS CAUGHT", inr(totalLeaks), "#fb7185");
+  drawStatBox(558, 450, 430, 155, "BILLS AUDITED", String(billsCount), "#a5b4fc");
+
+  // 10 Sarvam AI Services badges
+  ctx.fillStyle = "#cbd5e1";
+  ctx.font = "700 22px JetBrains Mono, monospace";
+  ctx.fillText("POWERED BY ALL 10 LIVE SARVAM AI SERVICES", 92, 680);
+
+  const badges = [
+    "Document AI", "Gemma 4 Vision", "EmbedGemma 2", "Sarvam Prism", "Sarvam 105B",
+    "105B Convo", "Saaras v4", "Mayura + 22L", "Bulbul v3", "Text LID"
+  ];
+  badges.forEach((label, idx) => {
+    const col = idx % 2;
+    const row = Math.floor(idx / 2);
+    const bx = 92 + col * 455;
+    const by = 710 + row * 56;
+    ctx.fillStyle = "rgba(99, 102, 241, 0.16)";
+    ctx.fillRect(bx, by, 435, 42);
+    ctx.strokeStyle = "rgba(129, 140, 248, 0.35)";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(bx, by, 435, 42);
+    ctx.fillStyle = "#e0e7ff";
+    ctx.font = "600 20px JetBrains Mono, monospace";
+    ctx.fillText(\`\${String(idx + 1).padStart(2, "0")} · \${label}\`, bx + 18, by + 28);
+  });
+
+  // Footer
+  ctx.fillStyle = "#64748b";
+  ctx.font = "500 20px JetBrains Mono, monospace";
+  ctx.fillText("Sarvam Year-End Hackathon 2026 · Cloud D1 Verified", 92, 1010);
+}
+
+document.getElementById("openFlexCardBtn")?.addEventListener("click", () => {
+  drawSavingsFlexCard();
+  document.getElementById("flexCardModal")?.classList.remove("hidden");
+});
+document.getElementById("closeFlexCardBtn")?.addEventListener("click", () => {
+  document.getElementById("flexCardModal")?.classList.add("hidden");
+});
+document.getElementById("downloadFlexPngBtn")?.addEventListener("click", () => {
+  const canvas = document.getElementById("savingsFlexCanvas");
+  if (!canvas) return;
+  const a = document.createElement("a");
+  a.download = "lekha-savings-flex-card.png";
+  a.href = canvas.toDataURL("image/png");
+  a.click();
+});
+document.getElementById("shareFlexPngBtn")?.addEventListener("click", async () => {
+  const canvas = document.getElementById("savingsFlexCanvas");
+  if (!canvas) return;
+  canvas.toBlob(async (blob) => {
+    if (!blob) return;
+    const file = new File([blob], "lekha-savings-flex-card.png", { type: "image/png" });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ title: "My Lekha Savings Flex Card", files: [file] }); return; } catch {}
+    }
+    const a = document.createElement("a");
+    a.download = "lekha-savings-flex-card.png";
+    a.href = canvas.toDataURL("image/png");
+    a.click();
+  });
+});
 
 boot();
 </script>
