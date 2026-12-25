@@ -222,7 +222,7 @@ async function synthesizeBulbul(text, targetLang, apiKey) {
       text: text.slice(0, 500),
       target_language_code: targetLang,
       speaker,
-      model: "bulbul:v4-flash",
+      model: "bulbul:v3",
       output_audio_codec: "wav",
     }),
   });
