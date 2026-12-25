@@ -2,3 +2,8 @@ name = "lekha"
 main = "src/index.js"
 compatibility_date = "2025-12-01"
 account_id = "4194da7f9650860bd1f6d964c9a26805"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "lekha-db"
+database_id = "9b15d90a-edbc-463f-8389-1c10088bc711"

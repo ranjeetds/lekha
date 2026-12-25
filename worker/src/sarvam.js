@@ -29,6 +29,27 @@ function collectDocText(obj, out = []) {
   return out;
 }
 
+// 1. Sarvam Text Language Identification (LID)
+export async function identifyLanguage(text, apiKey) {
+  if (!text || !text.trim()) return "en-IN";
+  try {
+    const resp = await fetch(`${SARVAM_BASE}/text-lid`, {
+      method: "POST",
+      headers: {
+        "api-subscription-key": apiKey,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ input: text.slice(0, 500) }),
+    });
+    if (!resp.ok) return "en-IN";
+    const data = await resp.json();
+    return data.language_code && LANGUAGES[data.language_code] ? data.language_code : "en-IN";
+  } catch {
+    return "en-IN";
+  }
+}
+
+// 2. Sarvam Document AI (sarvam-vision-v1)
 export async function parseBillDocAI(file, langCode, apiKey) {
   const fd = new FormData();
   fd.append("file", file, file.name || "bill.png");
@@ -73,6 +94,7 @@ export async function parseBillDocAI(file, langCode, apiKey) {
   return chunks.length ? chunks.join("\n\n") : JSON.stringify(data);
 }
 
+// 3. Sarvam Prism (4 calibrated probabilistic decisions)
 export async function scoreWithPrism(billText, apiKey) {
   const resp = await fetch(`${SARVAM_BASE}/v2/systemone`, {
     method: "POST",
@@ -108,6 +130,14 @@ export async function scoreWithPrism(billText, apiKey) {
             no: "Primarily essential groceries, medical, electricity, or basic utilities",
           },
         },
+        tax_deductible_business_expense: {
+          type: "choice",
+          instructions: "Evaluate whether this bill could be tax-deductible under Indian Section 80D, HRA, or business expense rules.",
+          criteria: {
+            yes: "Medical checkup/insurance (80D), broadband/software/travel for work, or GST business invoice",
+            no: "Personal dining, entertainment, or non-deductible retail spend",
+          },
+        },
       },
     }),
   });
@@ -115,11 +145,12 @@ export async function scoreWithPrism(billText, apiKey) {
   return resp.json();
 }
 
+// 4. Sarvam 105B (deep structured audit + CCPA consumer-law flags + savings plan)
 export async function auditWith105B(billText, prismScores, apiKey) {
   const prompt = `You are Lekha, an expert Indian household personal finance & bill auditor.
-Analyze the following bill/receipt text and return STRICT JSON with these exact keys:
+Analyze the following bill/receipt or spoken expense text and return STRICT JSON with these exact keys:
 - "merchant": string
-- "date": string (YYYY-MM-DD if present, else today)
+- "date": string (YYYY-MM-DD if present, else "${new Date().toISOString().slice(0, 10)}")
 - "total_inr": number (best estimate in INR, 0 if unknown)
 - "recoverable_inr": number (sum of illegal service charges, duplicate charges, or junk fees that can be disputed/refunded right now)
 - "category": string (one of: Groceries, Dining, Utilities, Telecom, Subscriptions, Medical, Transport, Shopping, Other)
@@ -132,7 +163,7 @@ Analyze the following bill/receipt text and return STRICT JSON with these exact 
 
 Prism pre-audit signals: ${JSON.stringify(prismScores)}
 
-Bill text:
+Input text:
 ${billText.slice(0, 8000)}`;
 
   const resp = await fetch(`${SARVAM_BASE}/v2/chat/completions`, {
@@ -166,6 +197,7 @@ ${billText.slice(0, 8000)}`;
   }
 }
 
+// 5. Sarvam Mayura (modern-colloquial translation across 10 Indian languages)
 export async function translateMayura(text, targetLang, apiKey) {
   if (!text || !text.trim() || targetLang === "en-IN") return text;
   const resp = await fetch(`${SARVAM_BASE}/translate`, {
@@ -187,6 +219,7 @@ export async function translateMayura(text, targetLang, apiKey) {
   return data.translated_text || text;
 }
 
+// 6. Sarvam Bulbul v3 (multilingual voice synthesis)
 export async function synthesizeBulbul(text, targetLang, apiKey) {
   if (!text || !text.trim()) return null;
   const speaker = LANGUAGES[targetLang]?.speaker || "shubh";
@@ -209,9 +242,10 @@ export async function synthesizeBulbul(text, targetLang, apiKey) {
   return data?.audios?.[0] || null;
 }
 
+// 7. Sarvam Saaras v4 (codemix STT for Voice Coach & Voice Expense Dictation)
 export async function transcribeSaaras(audioFile, apiKey) {
   const fd = new FormData();
-  fd.append("file", audioFile, audioFile.name || "question.webm");
+  fd.append("file", audioFile, audioFile.name || "audio.webm");
   fd.append("model", "saaras:v4");
   fd.append("mode", "codemix");
   fd.append("language_code", "unknown");
@@ -225,7 +259,8 @@ export async function transcribeSaaras(audioFile, apiKey) {
   return data.transcript || "";
 }
 
-export async function answerCoach105B(question, ledgerSummary, apiKey) {
+// 8. Sarvam 105B Ledger + Budget Coach
+export async function answerCoach105B(question, ledgerSummary, budgets, apiKey) {
   const resp = await fetch(`${SARVAM_BASE}/v2/chat/completions`, {
     method: "POST",
     headers: {
@@ -238,11 +273,11 @@ export async function answerCoach105B(question, ledgerSummary, apiKey) {
         {
           role: "system",
           content:
-            "You are Lekha, a sharp, warm Indian personal finance coach. Answer in 2-4 crisp sentences citing exact merchants and INR amounts from the user's ledger.",
+            "You are Lekha, a sharp, warm Indian personal finance coach. Answer in 2-4 crisp sentences citing exact merchants, budget limits, and INR amounts from the user's database ledger.",
         },
         {
           role: "user",
-          content: `User's audited spend ledger:\n${JSON.stringify(ledgerSummary).slice(0, 7000)}\n\nQuestion: ${question}`,
+          content: `User's monthly budgets:\n${JSON.stringify(budgets)}\n\nUser's audited bills:\n${JSON.stringify(ledgerSummary).slice(0, 6500)}\n\nQuestion: ${question}`,
         },
       ],
       temperature: 0.2,
