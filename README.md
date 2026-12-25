@@ -1,4 +1,6 @@
-# Lekha — Multilingual Bill & Spend Auditor
+# Lekha
+
+**Live Demo:** https://lekha.ranjeetrdhumal.workers.dev — Multilingual Bill & Spend Auditor
 
 **Track:** Resolution 03 — Save More Money (Sarvam Year-End Hackathon 2026)
 
