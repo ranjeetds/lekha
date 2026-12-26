@@ -148,6 +148,131 @@ export const SAAS_HTML = `<!doctype html>
       transition: stroke-dashoffset 0.85s cubic-bezier(.16,1,.3,1), stroke 0.35s ease;
     }
 
+    /* Tactile 3D-lite button press */
+    .btn-3d {
+      box-shadow: 0 3px 0 rgba(4, 120, 87, 0.25), 0 6px 14px -6px rgba(5, 150, 105, 0.35);
+    }
+    .btn-3d:active {
+      transform: translateY(2px) scale(0.985) !important;
+      box-shadow: 0 1px 0 rgba(4, 120, 87, 0.25);
+    }
+    .btn-3d-rose {
+      box-shadow: 0 3px 0 rgba(190, 18, 60, 0.25), 0 6px 14px -6px rgba(225, 29, 72, 0.35);
+    }
+    .btn-3d-rose:active {
+      transform: translateY(2px) scale(0.985) !important;
+      box-shadow: 0 1px 0 rgba(190, 18, 60, 0.25);
+    }
+
+    /* Animated XP bar shimmer */
+    .xp-fill {
+      position: relative;
+      overflow: hidden;
+      transition: width 0.75s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes xpShimmer {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+    .xp-fill::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, rgba(255,255,255,0), rgba(255,255,255,0.55), rgba(255,255,255,0));
+      animation: xpShimmer 2.4s ease-in-out infinite;
+    }
+
+    /* Floating +XP / +Rs Reward Pop */
+    @keyframes xpFloatUp {
+      0% { opacity: 0; transform: translate(-50%, 16px) scale(0.82); }
+      18% { opacity: 1; transform: translate(-50%, 0) scale(1.06); }
+      32% { transform: translate(-50%, -4px) scale(1); }
+      80% { opacity: 1; transform: translate(-50%, -26px) scale(1); }
+      100% { opacity: 0; transform: translate(-50%, -48px) scale(0.95); }
+    }
+    .xp-pop {
+      position: fixed;
+      top: 76px;
+      left: 50%;
+      z-index: 60;
+      pointer-events: none;
+      animation: xpFloatUp 2.1s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    /* Bouncy badge unlock pop */
+    @keyframes badgePop {
+      0% { transform: scale(0.88); }
+      55% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
+    .badge-pop { animation: badgePop 0.48s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .badge-unlocked {
+      background: #ECFDF5;
+      border-color: #6EE7B7;
+      box-shadow: 0 6px 20px -10px rgba(5, 150, 105, 0.4);
+    }
+
+    /* Triple concentric SVG rings */
+    .ring-arc {
+      transition: stroke-dashoffset 0.95s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* Boss Resistance Meter bar */
+    .boss-bar {
+      transition: width 0.72s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.45s ease;
+    }
+
+    /* Concentric pulsing radar waves behind Scam Shield gauge */
+    @keyframes radarExpand {
+      0% { transform: scale(0.75); opacity: 0.65; }
+      100% { transform: scale(1.55); opacity: 0; }
+    }
+    .radar-ring {
+      position: absolute;
+      inset: 6px;
+      border-radius: 999px;
+      border: 2px solid rgba(225, 29, 72, 0.35);
+      pointer-events: none;
+      opacity: 0;
+    }
+    .radar-active .radar-ring { animation: radarExpand 1.8s cubic-bezier(0.16, 1, 0.3, 1) infinite; }
+    .radar-active .radar-ring.r2 { animation-delay: 0.6s; }
+    .radar-active .radar-ring.r3 { animation-delay: 1.2s; }
+
+    /* 7-bar dancing audio equalizer */
+    .wave span:nth-child(7) { animation-delay: .6s; }
+
+    /* Animated emerald liquid-wave Savings Goal Jar */
+    .jar-shell {
+      position: relative;
+      overflow: hidden;
+      background: #F8FAFC;
+      border: 2px solid #E2E8F0;
+      box-shadow: inset 0 2px 8px rgba(15, 23, 42, 0.04);
+    }
+    .jar-liquid {
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      background: linear-gradient(180deg, #10B981 0%, #059669 100%);
+      transition: height 0.85s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes liquidWaveSlide {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-50%); }
+    }
+    .jar-wave-svg {
+      position: absolute;
+      top: -11px;
+      left: 0;
+      width: 200%;
+      height: 14px;
+      animation: liquidWaveSlide 3.6s linear infinite;
+    }
+    .spend-bar-fill {
+      transition: width 0.65s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.35s ease;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -160,6 +285,7 @@ export const SAAS_HTML = `<!doctype html>
   </style>
 </head>
 <body class="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+  <canvas id="confettiCanvas" class="fixed inset-0 z-50 pointer-events-none"></canvas>
 
   <!-- ========================================================= -->
   <!-- DESKTOP LEFT RAIL (CLEAN MINIMAL FINTECH NAVIGATION)      -->
@@ -238,6 +364,27 @@ export const SAAS_HTML = `<!doctype html>
           <button id="topAccountBtn" type="button" title="Account & Settings" class="w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] flex items-center justify-center font-bold text-xs">
             <span id="topAvatarInitial">R</span>
           </button>
+        </div>
+      </div>
+      <!-- Compact Gamified Streak & Shield XP Bar -->
+      <div class="border-t border-slate-100 bg-[#F8FAFC]/90">
+        <div class="max-w-5xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3 text-xs">
+          <div class="flex items-center gap-2 shrink-0">
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700 font-extrabold">
+              <i data-lucide="flame" class="w-3.5 h-3.5 text-amber-500"></i>
+              <span id="gameStreakText">5-day streak</span>
+            </span>
+            <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857] font-extrabold">
+              <i data-lucide="award" class="w-3.5 h-3.5 text-[#059669]"></i>
+              <span id="gameLevelBadge">Lv.1 Aware Saver</span>
+            </span>
+          </div>
+          <div class="flex items-center gap-2.5 flex-1 max-w-xs">
+            <div class="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
+              <div id="gameXpBar" class="xp-fill h-full rounded-full bg-[#059669]" style="width:15%"></div>
+            </div>
+            <span id="gameXpLabel" class="font-mono-num text-[11px] font-bold text-slate-600 shrink-0">0 / 200 XP</span>
+          </div>
         </div>
       </div>
     </header>
@@ -320,6 +467,158 @@ export const SAAS_HTML = `<!doctype html>
               <button id="closeWeeklyBrief" type="button" class="text-xs text-slate-400 hover:text-slate-700">Hide</button>
             </div>
             <p id="weeklyBriefText"></p>
+          </div>
+        </div>
+
+        <!-- Apple-Fitness-Style Triple Protection Rings + 4 Achievement Badges -->
+        <div class="grid lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Triple Concentric SVG Rings Card -->
+          <div class="lg:col-span-5 card rounded-3xl p-5 flex items-center gap-5">
+            <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+              <svg class="w-32 h-32 -rotate-90" viewBox="0 0 128 128">
+                <!-- Outer Emerald Track & Ring (r=54, C=339.29) -->
+                <circle cx="64" cy="64" r="54" fill="none" stroke="#ECFDF5" stroke-width="9"></circle>
+                <circle id="ringLeaks" class="ring-arc" cx="64" cy="64" r="54" fill="none" stroke="#059669" stroke-width="9" stroke-linecap="round" stroke-dasharray="339.29" stroke-dashoffset="339.29"></circle>
+                <!-- Middle Amber Track & Ring (r=41, C=257.61) -->
+                <circle cx="64" cy="64" r="41" fill="none" stroke="#FFFBEB" stroke-width="9"></circle>
+                <circle id="ringNeg" class="ring-arc" cx="64" cy="64" r="41" fill="none" stroke="#F59E0B" stroke-width="9" stroke-linecap="round" stroke-dasharray="257.61" stroke-dashoffset="257.61"></circle>
+                <!-- Inner Coral/Rose Track & Ring (r=28, C=175.93) -->
+                <circle cx="64" cy="64" r="28" fill="none" stroke="#FFF1F2" stroke-width="9"></circle>
+                <circle id="ringShield" class="ring-arc" cx="64" cy="64" r="28" fill="none" stroke="#F43F5E" stroke-width="9" stroke-linecap="round" stroke-dasharray="175.93" stroke-dashoffset="175.93"></circle>
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center">
+                <span id="ringsPctLabel" class="font-mono-num text-sm font-extrabold text-slate-900">0%</span>
+                <span class="text-[9px] font-bold uppercase tracking-wider text-slate-400">Shield</span>
+              </div>
+            </div>
+            <div class="space-y-2 text-xs flex-1 min-w-0">
+              <div class="text-sm font-extrabold text-slate-900">Daily Shield Rings</div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-[#059669]"></span>Leaks Caught</span>
+                <strong id="ringLeaksCount" class="font-mono-num text-slate-900">0/3</strong>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Bills Negotiated</span>
+                <strong id="ringNegCount" class="font-mono-num text-slate-900">0/2</strong>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <span class="flex items-center gap-1.5 text-slate-600"><span class="w-2 h-2 rounded-full bg-rose-500"></span>Parents Shielded</span>
+                <strong id="ringShieldCount" class="font-mono-num text-slate-900">0/2</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Interactive Achievement Badges -->
+          <div class="lg:col-span-7 card rounded-3xl p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-sm font-extrabold text-slate-900">Household Achievements</div>
+                <div class="text-xs text-slate-500">Tap any badge to unlock it &amp; earn bonus Shield XP</div>
+              </div>
+              <span id="badgesUnlockedCount" class="font-mono-num text-xs font-bold text-[#059669]">0 / 4 unlocked</span>
+            </div>
+            <div id="badgesGrid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+          </div>
+        </div>
+
+        <!-- Real-Time Expenditure & Live "Skip & Save" Gamification Card -->
+        <div class="grid lg:grid-cols-12 gap-4 items-stretch">
+          <!-- Left: Real-Time Expenditure & Safe-to-Spend Today -->
+          <div class="lg:col-span-6 card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="space-y-3">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="text-[11px] font-bold uppercase tracking-wider text-slate-400">Real-Time Expenditure</div>
+                  <h2 class="text-base font-extrabold text-slate-900 mt-0.5">Safe to spend today</h2>
+                </div>
+                <div class="text-right">
+                  <div id="safeTodayAmt" class="font-mono-num text-2xl sm:text-3xl font-extrabold text-[#059669]">₹0</div>
+                  <div id="daysLeftLabel" class="text-[11px] text-slate-400">per day left this month</div>
+                </div>
+              </div>
+
+              <!-- Live Monthly Spend vs Budget Progress Bar -->
+              <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600">Monthly Spend</span>
+                  <span class="font-mono-num font-bold text-slate-900">
+                    <span id="liveSpentAmt">₹0</span>
+                    <span class="text-slate-400 font-normal"> / </span>
+                    <span id="liveBudgetAmt">₹35,000</span>
+                  </span>
+                </div>
+                <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div id="liveSpendBar" class="spend-bar-fill h-full rounded-full bg-[#059669]" style="width:0%"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 1-Tap Quick-Log Chips + Custom Spend Input -->
+            <div class="space-y-2.5">
+              <div class="text-[11px] font-bold text-slate-500">Quick-log a spend (updates Safe-to-Spend live)</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-spend-amt="120" data-spend-cat="Coffee" class="quick-spend-btn px-3 py-1.5 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-[#E11D48] border border-slate-200 text-xs font-bold text-slate-700">Coffee ₹120</button>
+                <button type="button" data-spend-amt="380" data-spend-cat="Food Delivery" class="quick-spend-btn px-3 py-1.5 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-[#E11D48] border border-slate-200 text-xs font-bold text-slate-700">Food Delivery ₹380</button>
+                <button type="button" data-spend-amt="210" data-spend-cat="Cab" class="quick-spend-btn px-3 py-1.5 rounded-full bg-slate-100 hover:bg-rose-50 hover:text-[#E11D48] border border-slate-200 text-xs font-bold text-slate-700">Cab ₹210</button>
+              </div>
+              <form id="customSpendForm" class="flex gap-2">
+                <input id="customSpendAmt" type="number" min="1" placeholder="₹ Amount" required class="w-24 sm:w-28 rounded-xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none px-3 py-2 font-mono-num text-xs font-bold text-slate-900" />
+                <input id="customSpendCat" placeholder="Category (e.g. Groceries)" class="flex-1 rounded-xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none px-3 py-2 text-xs text-slate-900" />
+                <button type="submit" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-200 text-xs font-extrabold text-slate-800">Log</button>
+              </form>
+              <div id="todaySpendTicker" class="text-[11px] text-slate-500 truncate">No quick spends logged yet today.</div>
+            </div>
+          </div>
+
+          <!-- Right: Real-Time "Skip Impulse & Bank It!" + Animated Liquid-Wave Savings Jar -->
+          <div class="lg:col-span-6 card rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-4">
+            <div class="flex items-center gap-4 sm:gap-5">
+              <!-- Animated Emerald Liquid-Wave Savings Goal Jar -->
+              <div class="jar-shell w-24 h-32 sm:w-28 sm:h-36 rounded-3xl shrink-0 flex flex-col items-center justify-center">
+                <div id="jarLiquid" class="jar-liquid" style="height:56%">
+                  <svg class="jar-wave-svg" viewBox="0 0 240 16" preserveAspectRatio="none">
+                    <path d="M0,8 C30,16 60,0 90,8 C120,16 150,0 180,8 C210,16 240,0 240,8 L240,16 L0,16 Z" fill="#10B981"></path>
+                  </svg>
+                </div>
+                <div class="relative z-10 text-center px-2 py-1 rounded-xl bg-white/85 backdrop-blur-xs border border-white/80 shadow-xs">
+                  <div id="jarPctText" class="font-mono-num text-sm font-extrabold text-[#047857]">57%</div>
+                  <div class="text-[9px] font-bold uppercase tracking-wider text-slate-500">Goal Jar</div>
+                </div>
+              </div>
+
+              <div class="min-w-0 flex-1 space-y-1.5">
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[11px] font-extrabold text-[#047857]">
+                  <i data-lucide="piggy-bank" class="w-3.5 h-3.5"></i>
+                  <span>Saved today: <span id="savedTodayAmt" class="font-mono-num">₹0</span></span>
+                </div>
+                <h2 class="text-base font-extrabold text-slate-900">Skip impulse &amp; bank it!</h2>
+                <div class="text-xs text-slate-600">
+                  Household Savings Goal:
+                  <strong id="jarSavedAmt" class="font-mono-num text-slate-900">₹14,200</strong>
+                  <span class="text-slate-400"> / </span>
+                  <span id="jarGoalAmt" class="font-mono-num text-slate-500">₹25,000</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3 Tactile 1-Tap Skip & Bank Challenge Chips -->
+            <div class="space-y-2">
+              <div class="text-[11px] font-bold text-slate-500">Tap any temptation you skipped to fill your jar (+120 XP)</div>
+              <div class="grid gap-2">
+                <button type="button" data-skip-amt="350" data-skip-label="Cooked instead of Zomato" class="skip-save-btn btn-3d w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-[#047857]">
+                  <span>Cooked instead of Zomato</span>
+                  <span class="font-mono-num px-2 py-0.5 rounded-lg bg-white text-[#059669] font-extrabold">+₹350</span>
+                </button>
+                <button type="button" data-skip-amt="180" data-skip-label="Skipped café coffee" class="skip-save-btn btn-3d w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-[#047857]">
+                  <span>Skipped café coffee</span>
+                  <span class="font-mono-num px-2 py-0.5 rounded-lg bg-white text-[#059669] font-extrabold">+₹180</span>
+                </button>
+                <button type="button" data-skip-amt="500" data-skip-label="Skipped impulse cart" class="skip-save-btn btn-3d w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-xs font-bold text-[#047857]">
+                  <span>Skipped impulse cart</span>
+                  <span class="font-mono-num px-2 py-0.5 rounded-lg bg-white text-[#059669] font-extrabold">+₹500</span>
+                </button>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -413,7 +712,7 @@ export const SAAS_HTML = `<!doctype html>
               <input id="xrayFileInput" type="file" accept="image/*,.pdf" class="hidden" />
             </label>
 
-            <button id="runXrayBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm">
+            <button id="runXrayBtn" type="button" class="btn-3d w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm">
               <i data-lucide="sparkles" class="w-4 h-4"></i>
               <span id="runXrayLabel">Run Money-Leak X-Ray</span>
             </button>
@@ -520,7 +819,7 @@ export const SAAS_HTML = `<!doctype html>
               </select>
             </div>
 
-            <button id="startNegBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm">
+            <button id="startNegBtn" type="button" class="btn-3d w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm">
               <i data-lucide="phone-call" class="w-4 h-4"></i>
               <span id="startNegLabel">Start Live AI Negotiation</span>
             </button>
@@ -552,9 +851,37 @@ export const SAAS_HTML = `<!doctype html>
                 <span class="text-slate-300">|</span>
                 <div class="flex items-center gap-1.5 text-[11px] font-bold text-[#059669]">
                   <span>Lekha</span>
-                  <span id="lekhaWave" class="wave text-[#059669]"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+                  <span id="lekhaWave" class="wave text-[#059669]"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
                 </div>
               </div>
+            </div>
+
+            <!-- Gamified "Beat the Bank Desk" Boss Resistance Meter -->
+            <div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-extrabold text-slate-800 flex items-center gap-1.5">
+                  <i data-lucide="swords" class="w-3.5 h-3.5 text-[#E11D48]"></i>
+                  <span>Bank Desk Resistance</span>
+                </span>
+                <span id="bossStatusPill" class="font-mono-num text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-[#E11D48]">100% Stubborn</span>
+              </div>
+              <div class="h-3 rounded-full bg-slate-200 overflow-hidden">
+                <div id="bossMeterBar" class="boss-bar h-full rounded-full bg-[#E11D48]" style="width:100%"></div>
+              </div>
+            </div>
+
+            <!-- Victory Celebration Banner (reveals when Boss hits 0%) -->
+            <div id="negVictoryBanner" class="hidden badge-pop p-4 rounded-2xl bg-emerald-50 border-2 border-emerald-300 flex flex-wrap items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-[#059669] text-white flex items-center justify-center shrink-0">
+                  <i data-lucide="trophy" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="text-sm font-extrabold text-[#047857]">FEE WAIVED — YOU BEAT THE DESK!</div>
+                  <div id="negVictorySub" class="text-xs font-semibold text-slate-700">+₹590 Won · +250 Shield XP earned</div>
+                </div>
+              </div>
+              <span class="px-3 py-1 rounded-full bg-white border border-emerald-200 font-mono-num text-xs font-extrabold text-[#059669]">0% Resistance</span>
             </div>
 
             <!-- Live Transcript Feed -->
@@ -625,7 +952,7 @@ export const SAAS_HTML = `<!doctype html>
               </div>
             </div>
 
-            <button id="runScamBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#E11D48] hover:bg-rose-700 text-white text-sm font-bold shadow-sm">
+            <button id="runScamBtn" type="button" class="btn-3d-rose w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#E11D48] hover:bg-rose-700 text-white text-sm font-bold shadow-sm">
               <i data-lucide="shield-alert" class="w-4 h-4"></i>
               <span id="runScamLabel">Check Threat &amp; Generate Parent Warning</span>
             </button>
@@ -656,8 +983,11 @@ export const SAAS_HTML = `<!doctype html>
             <!-- Threat Risk Gauge Card -->
             <div class="card rounded-3xl p-5 sm:p-6">
               <div class="flex flex-col sm:flex-row items-center gap-6">
-                <!-- Animated SVG Gauge 0-100 -->
-                <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                <!-- Animated SVG Gauge 0-100 with Concentric Pulsing Radar Waves -->
+                <div id="scamRadarWrap" class="relative w-36 h-36 shrink-0 flex items-center justify-center">
+                  <span class="radar-ring"></span>
+                  <span class="radar-ring r2"></span>
+                  <span class="radar-ring r3"></span>
                   <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
                     <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E8F0" stroke-width="10"></circle>
                     <circle id="gaugeArc" class="gauge-arc" cx="60" cy="60" r="50" fill="none" stroke="#059669" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
@@ -963,6 +1293,214 @@ export const SAAS_HTML = `<!doctype html>
       } catch (e) {}
     }
 
+
+    // ---------------------------------------------------------
+    // PERSISTENT GAMIFICATION ENGINE (XP, LEVELS, RINGS, BADGES, CONFETTI)
+    // ---------------------------------------------------------
+    var GAME_KEY = "lekha_game_v1";
+    var LEVELS = [
+      { lv: 1, name: "Aware Saver", min: 0, next: 200 },
+      { lv: 2, name: "Bill Hawk", min: 200, next: 500 },
+      { lv: 3, name: "Fee Slayer", min: 500, next: 900 },
+      { lv: 4, name: "Family Guardian", min: 900, next: 1500 },
+      { lv: 5, name: "Money Master", min: 1500, next: 2500 }
+    ];
+    var BADGE_DEFS = [
+      { id: "xray", name: "X-Ray Hunter", icon: "scan-line", tab: "xray", desc: "Run Money-Leak X-Ray" },
+      { id: "slayer", name: "Fee Slayer", icon: "swords", tab: "negotiator", desc: "Negotiate a fee live" },
+      { id: "scam", name: "Scam Blocker", icon: "shield-alert", tab: "shield", desc: "Block an Indian scam" },
+      { id: "parent", name: "Aai's Protector", icon: "heart-handshake", tab: "shield", desc: "Send parent voice alert" }
+    ];
+
+    function loadGame() {
+      try {
+        var raw = localStorage.getItem(GAME_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return { xp: 80, streak: 5, leaksCaught: 1, billsNeg: 0, parentsShielded: 0, badges: {} };
+    }
+    var GAME = loadGame();
+    function saveGame() {
+      try { localStorage.setItem(GAME_KEY, JSON.stringify(GAME)); } catch (e) {}
+    }
+
+    function getLevelInfo(xp) {
+      var cur = LEVELS[0];
+      for (var i = 0; i < LEVELS.length; i++) {
+        if (xp >= LEVELS[i].min) cur = LEVELS[i];
+      }
+      return cur;
+    }
+
+    function fireConfetti() {
+      if (prefersReduced) return;
+      var canvas = document.getElementById("confettiCanvas");
+      if (!canvas) return;
+      var ctx = canvas.getContext("2d");
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      var colors = ["#059669", "#10B981", "#F59E0B", "#F43F5E", "#3B82F6", "#34D399"];
+      var parts = [];
+      for (var i = 0; i < 64; i++) {
+        var angle = (Math.random() * Math.PI * 2);
+        var speed = 4 + Math.random() * 8;
+        parts.push({
+          x: canvas.width * 0.5,
+          y: canvas.height * 0.32,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 4,
+          size: 5 + Math.random() * 5,
+          rot: Math.random() * 360,
+          vr: (Math.random() - 0.5) * 12,
+          color: colors[i % colors.length],
+          alpha: 1
+        });
+      }
+      var frame = 0;
+      function step() {
+        frame++;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        var alive = false;
+        parts.forEach(function (pt) {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vy += 0.28;
+          pt.rot += pt.vr;
+          pt.alpha = Math.max(0, pt.alpha - 0.015);
+          if (pt.alpha > 0.02) {
+            alive = true;
+            ctx.save();
+            ctx.globalAlpha = pt.alpha;
+            ctx.translate(pt.x, pt.y);
+            ctx.rotate((pt.rot * Math.PI) / 180);
+            ctx.fillStyle = pt.color;
+            ctx.fillRect(-pt.size / 2, -pt.size / 2, pt.size, pt.size * 0.65);
+            ctx.restore();
+          }
+        });
+        if (alive && frame < 110) requestAnimationFrame(step);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function spawnXpPop(label) {
+      var el = document.createElement("div");
+      el.className = "xp-pop px-4 py-2 rounded-full bg-white border-2 border-[#059669] shadow-lg text-xs sm:text-sm font-extrabold text-[#047857]";
+      el.textContent = label;
+      document.body.appendChild(el);
+      setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2150);
+    }
+
+    function renderGameUI(justUnlockedId) {
+      var info = getLevelInfo(GAME.xp);
+      var span = Math.max(1, info.next - info.min);
+      var pct = Math.min(100, Math.round(((GAME.xp - info.min) / span) * 100));
+      document.getElementById("gameStreakText").textContent = GAME.streak + "-day streak";
+      document.getElementById("gameLevelBadge").textContent = "Lv." + info.lv + " " + info.name;
+      document.getElementById("gameXpBar").style.width = Math.max(6, pct) + "%";
+      document.getElementById("gameXpLabel").textContent = GAME.xp + " / " + info.next + " XP";
+
+      // Triple SVG Rings
+      var p1 = Math.min(1, GAME.leaksCaught / 3);
+      var p2 = Math.min(1, GAME.billsNeg / 2);
+      var p3 = Math.min(1, GAME.parentsShielded / 2);
+      var r1 = document.getElementById("ringLeaks");
+      var r2 = document.getElementById("ringNeg");
+      var r3 = document.getElementById("ringShield");
+      if (r1) r1.style.strokeDashoffset = String(339.29 * (1 - p1));
+      if (r2) r2.style.strokeDashoffset = String(257.61 * (1 - p2));
+      if (r3) r3.style.strokeDashoffset = String(175.93 * (1 - p3));
+      var overall = Math.round(((p1 + p2 + p3) / 3) * 100);
+      var pctEl = document.getElementById("ringsPctLabel");
+      if (pctEl) pctEl.textContent = overall + "%";
+      var c1 = document.getElementById("ringLeaksCount");
+      if (c1) c1.textContent = Math.min(3, GAME.leaksCaught) + "/3";
+      var c2 = document.getElementById("ringNegCount");
+      if (c2) c2.textContent = Math.min(2, GAME.billsNeg) + "/2";
+      var c3 = document.getElementById("ringShieldCount");
+      if (c3) c3.textContent = Math.min(2, GAME.parentsShielded) + "/2";
+
+      // 4 Achievement Badges
+      var unlockedTotal = BADGE_DEFS.filter(function (b) { return !!GAME.badges[b.id]; }).length;
+      var bc = document.getElementById("badgesUnlockedCount");
+      if (bc) bc.textContent = unlockedTotal + " / 4 unlocked";
+      var grid = document.getElementById("badgesGrid");
+      if (grid) {
+        grid.innerHTML = BADGE_DEFS.map(function (b) {
+          var on = !!GAME.badges[b.id];
+          var cls = on
+            ? ("badge-unlocked " + (justUnlockedId === b.id ? "badge-pop " : ""))
+            : "bg-[#F8FAFC] border-slate-200 opacity-75 hover:opacity-100";
+          return '<button type="button" data-badge-tab="' + b.tab + '" class="badge-tile p-3 rounded-2xl border text-left flex flex-col gap-1.5 ' + cls + '">'
+            + '<div class="flex items-center justify-between">'
+            + '<span class="w-7 h-7 rounded-xl flex items-center justify-center ' + (on ? 'bg-[#059669] text-white' : 'bg-white border border-slate-200 text-slate-400') + '"><i data-lucide="' + b.icon + '" class="w-3.5 h-3.5"></i></span>'
+            + '<span class="text-[10px] font-extrabold ' + (on ? 'text-[#047857]' : 'text-slate-400') + '">' + (on ? 'UNLOCKED' : 'LOCKED') + '</span>'
+            + '</div>'
+            + '<div class="text-xs font-extrabold text-slate-900 leading-tight">' + b.name + '</div>'
+            + '<div class="text-[10px] text-slate-500 leading-snug">' + b.desc + '</div>'
+            + '</button>';
+        }).join("");
+        grid.querySelectorAll(".badge-tile").forEach(function (btn) {
+          btn.addEventListener("click", function () { switchTab(btn.getAttribute("data-badge-tab")); });
+        });
+        if (window.lucide) lucide.createIcons();
+      }
+    }
+
+    function awardAction(opts) {
+      var prevLv = getLevelInfo(GAME.xp).lv;
+      GAME.xp += Number(opts.xp || 0);
+      if (opts.ring === "leaks") GAME.leaksCaught += 1;
+      if (opts.ring === "neg") GAME.billsNeg += 1;
+      if (opts.ring === "shield") GAME.parentsShielded += 1;
+      var newlyUnlocked = "";
+      if (opts.badge && !GAME.badges[opts.badge]) {
+        GAME.badges[opts.badge] = true;
+        newlyUnlocked = opts.badge;
+      }
+      saveGame();
+      renderGameUI(newlyUnlocked);
+      var newLv = getLevelInfo(GAME.xp).lv;
+      var popMsg = opts.label || ("+" + opts.xp + " Shield XP");
+      if (newLv > prevLv) popMsg += " · LEVEL UP!";
+      spawnXpPop(popMsg);
+      if (opts.confetti !== false) fireConfetti();
+    }
+
+    function updateBossMeter(turn, pushback, amount) {
+      var bar = document.getElementById("bossMeterBar");
+      var pill = document.getElementById("bossStatusPill");
+      var vic = document.getElementById("negVictoryBanner");
+      if (!bar || !pill) return;
+      var agreed = /agree|waive|full|accept/i.test(String(pushback || "")) || turn >= 3;
+      if (agreed) {
+        bar.style.width = "0%";
+        bar.style.backgroundColor = "#059669";
+        pill.textContent = "0% FEE WAIVED!";
+        pill.className = "font-mono-num text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857]";
+        if (vic) {
+          document.getElementById("negVictorySub").textContent = "+" + inr(amount || 590) + " Won · +250 Shield XP earned";
+          vic.classList.remove("hidden");
+        }
+        awardAction({ xp: 250, ring: "neg", badge: "slayer", label: "+250 XP · " + inr(amount || 590) + " Won!", confetti: true });
+      } else if (turn === 2) {
+        bar.style.width = "20%";
+        bar.style.backgroundColor = "#D97706";
+        pill.textContent = "20% Cornered";
+        pill.className = "font-mono-num text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700";
+        if (vic) vic.classList.add("hidden");
+        awardAction({ xp: 100, label: "+100 XP · Boss Cornered!", confetti: false });
+      } else {
+        bar.style.width = "55%";
+        bar.style.backgroundColor = "#F59E0B";
+        pill.textContent = "55% Softening";
+        pill.className = "font-mono-num text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-50 border border-amber-200 text-amber-700";
+        if (vic) vic.classList.add("hidden");
+        awardAction({ xp: 100, ring: "neg", badge: "slayer", label: "+100 XP · Resistance Down!", confetti: true });
+      }
+    }
+
     // ---------------------------------------------------------
     // NAVIGATION
     // ---------------------------------------------------------
@@ -1021,6 +1559,11 @@ export const SAAS_HTML = `<!doctype html>
       if (STATE.activeTab === "home") {
         document.getElementById("headerTitle").textContent = "Namaste, " + name.split(" ")[0];
       }
+      if (d.budgets && d.budgets.length) {
+        var sumB = d.budgets.reduce(function (a, b) { return a + Number(b.monthly_limit_inr || b.limit_inr || 0); }, 0);
+        if (sumB >= 5000) { EXP.monthlyBudget = sumB; saveExp(); }
+      }
+      renderSpendAndJar();
       renderHome();
     }
 
@@ -1118,7 +1661,7 @@ export const SAAS_HTML = `<!doctype html>
             headers: { "content-type": "application/json" },
             body: JSON.stringify({ status: "recovered", recovered_inr: amt })
           });
-          if (r.ok) { toast("Marked " + inr(amt) + " as saved!"); await loadDisputes(); }
+          if (r.ok) { awardAction({ xp: 200, label: "+200 XP · " + inr(amt) + " Saved!", confetti: true }); await loadDisputes(); }
         });
       });
     }
@@ -1228,6 +1771,7 @@ export const SAAS_HTML = `<!doctype html>
         }
 
         renderXrayResults(items);
+        if (items.length) awardAction({ xp: 150, ring: "leaks", badge: "xray", label: "+150 XP · " + items.length + " Leaks Spotted!", confetti: true });
       } catch (e) {
         toast("X-Ray could not finish right now. Please try again.");
       }
@@ -1427,6 +1971,7 @@ export const SAAS_HTML = `<!doctype html>
         feed.scrollTop = feed.scrollHeight;
 
         if (audio) playAudioB64(audio, d.content_type || "audio/wav", lWave);
+        updateBossMeter(turn, pushback, amount);
 
         var pbWrap = document.getElementById("negPushbackWrap");
         var pbChips = document.getElementById("negPushbackChips");
@@ -1504,6 +2049,8 @@ export const SAAS_HTML = `<!doctype html>
       var lang = document.getElementById("scamLang").value || "mr-IN";
       var lbl = document.getElementById("runScamLabel");
       lbl.textContent = "Checking threat & crafting voice warning...";
+      var radarEl = document.getElementById("scamRadarWrap");
+      if (radarEl) radarEl.classList.add("radar-active");
 
       try {
         var r = await fetch("/api/scam-shield", {
@@ -1560,6 +2107,8 @@ export const SAAS_HTML = `<!doctype html>
           return '<li class="flex items-start gap-2"><span class="text-[#E11D48] font-bold">•</span><span>' + esc(c) + '</span></li>';
         }).join("");
         document.getElementById("kit1930Report").value = report;
+        if (radarEl && score < 70) radarEl.classList.remove("radar-active");
+        awardAction({ xp: 300, ring: "shield", badge: "scam", label: "+300 XP · Scam Blocked!", confetti: true });
       } catch (e) {
         toast("Could not run scam check right now.");
       }
@@ -1609,6 +2158,7 @@ export const SAAS_HTML = `<!doctype html>
           });
           var d = await r.json();
           if (d.audio_base64) playAudioB64(d.audio_base64, d.content_type || "audio/wav", document.getElementById("scamWave"));
+          awardAction({ xp: 200, ring: "shield", badge: "parent", label: "+200 XP · Parent Protected!", confetti: true });
           toast("Voice alert sent to family member!");
           btn.textContent = "Sent ✓";
         });
@@ -1633,6 +2183,7 @@ export const SAAS_HTML = `<!doctype html>
       });
       var d = await r.json();
       if (d.audio_base64) playAudioB64(d.audio_base64, d.content_type || "audio/wav", document.getElementById("scamWave"));
+      awardAction({ xp: 200, ring: "shield", badge: "parent", label: "+200 XP · " + m.name + " Protected!", confetti: true });
       toast("Voice warning sent to " + m.name + "!");
     });
 
@@ -1718,7 +2269,107 @@ export const SAAS_HTML = `<!doctype html>
       toast("API key copied");
     });
 
+
+    // ---------------------------------------------------------
+    // REAL-TIME EXPENDITURE & LIVE "SKIP & SAVE" JAR ENGINE
+    // ---------------------------------------------------------
+    var EXP_KEY = "lekha_expenditure_v1";
+    function loadExp() {
+      try {
+        var raw = localStorage.getItem(EXP_KEY);
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return {
+        monthlyBudget: 35000,
+        quickSpent: 12450,
+        jarSaved: 14200,
+        jarGoal: 25000,
+        savedToday: 0,
+        lastSpendNote: ""
+      };
+    }
+    var EXP = loadExp();
+    function saveExp() {
+      try { localStorage.setItem(EXP_KEY, JSON.stringify(EXP)); } catch (e) {}
+    }
+
+    function renderSpendAndJar() {
+      var now = new Date();
+      var daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+      var daysLeft = Math.max(1, daysInMonth - now.getDate() + 1);
+      var billsSpend = (STATE.bills || []).reduce(function (a, b) { return a + Number(b.total_inr || 0); }, 0);
+      var totalSpent = EXP.quickSpent + billsSpend;
+      var remaining = Math.max(0, EXP.monthlyBudget - totalSpent);
+      var safeToday = Math.round(remaining / daysLeft);
+      var spendPct = Math.min(100, Math.round((totalSpent / Math.max(1, EXP.monthlyBudget)) * 100));
+
+      animateCurrency(document.getElementById("safeTodayAmt"), safeToday);
+      document.getElementById("daysLeftLabel").textContent = daysLeft + " day" + (daysLeft === 1 ? "" : "s") + " left this month";
+      document.getElementById("liveSpentAmt").textContent = inr(totalSpent);
+      document.getElementById("liveBudgetAmt").textContent = inr(EXP.monthlyBudget);
+      var sBar = document.getElementById("liveSpendBar");
+      if (sBar) {
+        sBar.style.width = spendPct + "%";
+        sBar.style.backgroundColor = spendPct >= 90 ? "#E11D48" : spendPct >= 70 ? "#F59E0B" : "#059669";
+      }
+      if (EXP.lastSpendNote) {
+        document.getElementById("todaySpendTicker").textContent = "Latest: " + EXP.lastSpendNote;
+      }
+
+      // Liquid-Wave Savings Goal Jar
+      var jarPct = Math.min(100, Math.round((EXP.jarSaved / Math.max(1, EXP.jarGoal)) * 100));
+      var liq = document.getElementById("jarLiquid");
+      if (liq) liq.style.height = Math.max(12, jarPct) + "%";
+      document.getElementById("jarPctText").textContent = jarPct + "%";
+      animateCurrency(document.getElementById("savedTodayAmt"), EXP.savedToday);
+      document.getElementById("jarSavedAmt").textContent = inr(EXP.jarSaved);
+      document.getElementById("jarGoalAmt").textContent = inr(EXP.jarGoal);
+    }
+
+    function logQuickSpend(amt, cat) {
+      var val = Math.max(1, Math.round(Number(amt || 0)));
+      if (!val) return;
+      EXP.quickSpent += val;
+      EXP.lastSpendNote = (cat || "Spend") + " · " + inr(val) + " logged just now";
+      saveExp();
+      renderSpendAndJar();
+      toast("Logged " + inr(val) + " (" + (cat || "Spend") + ") — Safe-to-Spend updated!");
+    }
+
+    document.querySelectorAll(".quick-spend-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        logQuickSpend(btn.getAttribute("data-spend-amt"), btn.getAttribute("data-spend-cat"));
+      });
+    });
+
+    document.getElementById("customSpendForm").addEventListener("submit", function (ev) {
+      ev.preventDefault();
+      var amt = document.getElementById("customSpendAmt").value;
+      var cat = (document.getElementById("customSpendCat").value || "General").trim();
+      logQuickSpend(amt, cat);
+      document.getElementById("customSpendForm").reset();
+    });
+
+    document.querySelectorAll(".skip-save-btn").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var amt = Number(btn.getAttribute("data-skip-amt") || 0);
+        var label = btn.getAttribute("data-skip-label") || "Skipped impulse";
+        EXP.jarSaved += amt;
+        EXP.savedToday += amt;
+        saveExp();
+        GAME.streak += 1;
+        renderSpendAndJar();
+        awardAction({
+          xp: 120,
+          label: "+120 XP · +" + inr(amt) + " Banked (" + label + ")!",
+          confetti: true
+        });
+      });
+    });
+
     // Boot
+    renderGameUI("");
+    renderSpendAndJar();
     switchTab("home");
     if (window.lucide) lucide.createIcons();
     Promise.all([loadMe(), loadDisputes(), loadFamily()]);

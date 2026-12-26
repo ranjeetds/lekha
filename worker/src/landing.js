@@ -330,6 +330,126 @@ export const LANDING_HTML = `<!DOCTYPE html>
     *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0ms !important; }
     html { scroll-behavior: auto; }
   }
+
+  /* ===== Gamification & kinetic layer ===== */
+  .btn-primary { position: relative; overflow: hidden; box-shadow: 0 4px 0 #047857, 0 10px 22px -12px rgba(5,150,105,0.55); }
+  .btn-primary:hover { box-shadow: 0 4px 0 #065F46, 0 14px 26px -12px rgba(5,150,105,0.6); }
+  .btn-primary:active { transform: translateY(3px); box-shadow: 0 1px 0 #047857; }
+  .btn-secondary { box-shadow: 0 3px 0 #E2E8F0; }
+  .btn-secondary:active { transform: translateY(2px); box-shadow: 0 1px 0 #E2E8F0; }
+  .btn-primary::after { content: ""; position: absolute; top: 0; bottom: 0; left: -60%; width: 40%; pointer-events: none; background: linear-gradient(105deg, rgba(255,255,255,0) 0%, rgba(255,255,255,0.38) 50%, rgba(255,255,255,0) 100%); transform: skewX(-18deg); animation: shimmer 4.2s var(--ease) infinite; }
+  @keyframes shimmer { 0% { left: -60%; } 28% { left: 130%; } 100% { left: 130%; } }
+
+  /* Floating chips */
+  .float-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+  .fchip { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; padding: 6px 11px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--line); box-shadow: 0 6px 16px -10px rgba(15,23,42,0.25); white-space: nowrap; animation: bob 5.2s ease-in-out infinite; }
+  .fchip.em { color: var(--em-h); border-color: var(--mint-b); background: var(--mint); }
+  .fchip.rose { color: var(--cr); border-color: var(--rose-b); background: var(--rose); }
+  .fchip.amber { color: #B45309; border-color: #FDE68A; background: #FFFBEB; }
+  .fchip:nth-child(2) { animation-delay: -1.7s; animation-duration: 6s; }
+  .fchip:nth-child(3) { animation-delay: -3.1s; animation-duration: 5.6s; }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+
+  /* Sliding tab pill */
+  .sim-tabs { position: relative; }
+  .tab-pill { position: absolute; top: 4px; bottom: 4px; left: 0; width: 0; border-radius: 12px; background: #FFFFFF; border: 1px solid var(--line); box-shadow: 0 1px 2px rgba(15,23,42,0.06), 0 4px 10px -6px rgba(15,23,42,0.12); transition: transform 520ms cubic-bezier(0.34, 1.56, 0.64, 1), width 520ms cubic-bezier(0.34, 1.56, 0.64, 1); z-index: 0; }
+  .sim-tab { position: relative; z-index: 1; transition: color 220ms ease, transform 220ms var(--ease); }
+  .sim-tab:active { transform: scale(0.96); }
+  .sim-tab[aria-selected="true"] { background: transparent; border-color: transparent; box-shadow: none; }
+
+  /* Mission HUD */
+  .hud { margin: 0 0 10px; padding: 12px 12px 10px; border: 1px solid var(--mint-b); border-radius: 18px; background: linear-gradient(180deg, #FFFFFF, var(--mint)); }
+  .hud-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .hud-title { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 700; letter-spacing: -0.01em; }
+  .hud-xp { font-family: var(--mono); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 600; color: var(--em-h); background: #FFFFFF; border: 1px solid var(--mint-b); border-radius: 999px; padding: 3px 9px; white-space: nowrap; }
+  .hud-xp.bump { animation: bump 520ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes bump { 0% { transform: scale(1); } 40% { transform: scale(1.16); } 100% { transform: scale(1); } }
+  .hud-track { position: relative; height: 10px; margin-top: 10px; border-radius: 10px; background: #FFFFFF; border: 1px solid var(--mint-b); overflow: hidden; }
+  .hud-track i { display: block; height: 100%; width: 0%; border-radius: 10px; background: linear-gradient(90deg, #34D399, #059669); transition: width 800ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .hud-missions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; }
+  .mission { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 32px; padding: 4px 6px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--line); font-size: 11.5px; font-weight: 600; color: var(--muted); transition: background 250ms ease, border-color 250ms ease, color 250ms ease; }
+  .mission .mk { width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid #CBD5E1; display: grid; place-items: center; flex: none; font-family: var(--mono); font-size: 9.5px; }
+  .mission .mk svg { display: none; }
+  .mission.done { background: var(--em); border-color: var(--em); color: #FFFFFF; box-shadow: 0 3px 0 #047857; }
+  .mission.done .mk { border-color: rgba(255,255,255,0.8); background: rgba(255,255,255,0.18); }
+  .mission.done .mk span { display: none; }
+  .mission.done .mk svg { display: block; }
+  .mission.pop { animation: pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes pop { 0% { transform: scale(1); } 35% { transform: scale(1.18); } 100% { transform: scale(1); } }
+  .mission .ml { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Unlock banner */
+  .unlock { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; margin-top: 12px; padding: 12px; border-radius: 18px; background: var(--mint); border: 1px solid var(--mint-b); transform-origin: center; animation: unlockIn 700ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes unlockIn { 0% { opacity: 0; transform: scale(0.86) translateY(10px); } 100% { opacity: 1; transform: none; } }
+  .unlock-ico { width: 42px; height: 42px; border-radius: 50%; background: var(--em); display: grid; place-items: center; box-shadow: 0 3px 0 #047857; }
+  .unlock b { display: block; font-size: 14.5px; font-weight: 800; letter-spacing: -0.02em; color: var(--em-h); }
+  .unlock span { display: block; font-size: 12px; color: var(--ink-2); margin-top: 1px; }
+  .unlock .btn { grid-column: 1 / -1; }
+
+  /* Toast */
+  .toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 80; transform: translate(-50%, 24px) scale(0.92); opacity: 0; pointer-events: none; display: inline-flex; align-items: center; gap: 10px; padding: 10px 16px 10px 12px; border-radius: 999px; background: #FFFFFF; border: 1px solid var(--mint-b); box-shadow: 0 18px 40px -18px rgba(15,23,42,0.28), 0 3px 0 #A7F3D0; font-size: 14px; font-weight: 700; color: var(--ink); white-space: nowrap; transition: transform 480ms cubic-bezier(0.34, 1.56, 0.64, 1), opacity 240ms ease; }
+  .toast.show { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  .toast .tx { font-family: var(--mono); color: var(--em-h); }
+  .toast .tp { font-family: var(--mono); font-size: 12.5px; color: #FFFFFF; background: var(--em); border-radius: 999px; padding: 3px 8px; }
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 79; }
+
+  /* Resistance meter */
+  .resist { margin-top: 12px; padding: 11px 12px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 14px; }
+  .resist-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 700; }
+  .resist-top .lbl { font-family: var(--mono); font-size: 12px; font-weight: 600; color: var(--cr); transition: color 300ms ease; }
+  .resist.mid .resist-top .lbl { color: #B45309; }
+  .resist.done .resist-top .lbl { color: var(--em-h); }
+  .resist-track { height: 10px; margin-top: 8px; border-radius: 10px; background: var(--pill); overflow: hidden; }
+  .resist-track i { display: block; height: 100%; width: 100%; border-radius: 10px; background: var(--cr); transition: width 700ms var(--ease), background 500ms ease; }
+  .resist.mid .resist-track i { background: #F59E0B; }
+  .resist.done .resist-track i { background: var(--em); }
+  .resist.done { animation: pop 620ms cubic-bezier(0.34, 1.56, 0.64, 1); border-color: var(--mint-b); }
+
+  /* Radar */
+  .gauge-wrap { position: relative; width: 132px; height: 132px; display: grid; place-items: center; }
+  .radar { position: absolute; inset: 0; pointer-events: none; }
+  .radar i { position: absolute; inset: 6px; border-radius: 50%; border: 2px solid var(--cr); opacity: 0; }
+  .gauge-wrap.alert .radar i { animation: radar 2.2s ease-out infinite; }
+  .gauge-wrap.alert .radar i:nth-child(2) { animation-delay: 0.73s; }
+  .gauge-wrap.alert .radar i:nth-child(3) { animation-delay: 1.46s; }
+  @keyframes radar { 0% { transform: scale(0.72); opacity: 0.55; } 100% { transform: scale(1.28); opacity: 0; } }
+  .gauge-wrap .gauge { position: relative; z-index: 1; }
+  .gauge-card { overflow: visible; }
+  #scamMr.spring { animation: springPop 680ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  @keyframes springPop { 0% { transform: scale(0.9); } 60% { transform: scale(1.04); } 100% { transform: scale(1); } }
+
+  /* Protection rings */
+  .rings-card { display: grid; grid-template-columns: 150px 1fr; gap: 18px; align-items: center; margin: 0 0 22px; padding: 18px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 24px; box-shadow: var(--sh-1); }
+  .rings { position: relative; width: 150px; height: 150px; }
+  .rings svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .rings circle { fill: none; stroke-width: 11; stroke-linecap: round; }
+  .rings .rt { stroke: var(--pill); }
+  .rings .rp { transition: stroke-dashoffset 1600ms var(--ease); }
+  .rings-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .rings-center b { font-family: var(--mono); font-size: 22px; font-weight: 600; }
+  .rings-center span { font-size: 11px; color: var(--muted); }
+  .ring-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ring-legend li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
+  .ring-legend i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .ring-legend .pct { margin-left: auto; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
+
+  /* Spring reveals */
+  .reveal { transform: translateY(22px) scale(0.96); transition: opacity 700ms var(--ease), transform 820ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  .reveal.in { transform: none; }
+
+  @media (max-width: 380px) {
+    .mission { font-size: 10.5px; }
+    .fchip { font-size: 11.5px; padding: 5px 9px; }
+  }
+  @media (min-width: 640px) {
+    .unlock { grid-template-columns: auto 1fr auto; }
+    .unlock .btn { grid-column: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .btn-primary::after { display: none; }
+    .fchip { animation: none; }
+    .gauge-wrap.alert .radar i { animation: none; opacity: 0.25; }
+  }
 </style>
 </head>
 <body>
@@ -374,12 +494,30 @@ export const LANDING_HTML = `<!DOCTYPE html>
             Watch 20s walkthrough
           </button>
         </div>
+        <div class="float-chips enter d4" aria-hidden="true">
+          <span class="fchip em">+₹590 waived</span>
+          <span class="fchip rose">₹14,999 scam blocked</span>
+          <span class="fchip amber">🔥 7-day shield streak</span>
+        </div>
         <p class="inline-err" id="demoErr" role="alert"></p>
       </div>
 
       <!-- LIVE SIMULATOR -->
       <div class="sim enter d4" id="live-demo">
+        <div class="hud" id="hud" aria-live="polite">
+          <div class="hud-top">
+            <span class="hud-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.5l7 2.6v5.2c0 4.2-2.9 7.5-7 9.2-4.1-1.7-7-5-7-9.2V6.1l7-2.6z" stroke="#059669" stroke-width="1.8" stroke-linejoin="round"/></svg>Household Shield Challenge</span>
+            <span class="hud-xp" id="hudXp">0/3 Missions · 0 XP</span>
+          </div>
+          <div class="hud-track" role="progressbar" aria-valuemin="0" aria-valuemax="700" aria-valuenow="0" id="hudBar"><i id="hudFill"></i></div>
+          <div class="hud-missions">
+            <span class="mission" id="mission0"><span class="mk"><span>1</span><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ml">Leak Hunter</span></span>
+            <span class="mission" id="mission1"><span class="mk"><span>2</span><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ml">Fee Slayer</span></span>
+            <span class="mission" id="mission2"><span class="mk"><span>3</span><svg width="10" height="10" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="ml">Parent Protector</span></span>
+          </div>
+        </div>
         <div class="sim-tabs" role="tablist" aria-label="Live demo">
+          <span class="tab-pill" id="tabPill" aria-hidden="true"></span>
           <button type="button" class="sim-tab" role="tab" data-mode="0" aria-selected="true"><span class="n">1.</span>X-Ray SMS</button>
           <button type="button" class="sim-tab" role="tab" data-mode="1" aria-selected="false"><span class="n">2.</span>Voice Negotiator</button>
           <button type="button" class="sim-tab" role="tab" data-mode="2" aria-selected="false"><span class="n">3.</span>Parent Scam Shield</button>
@@ -456,6 +594,10 @@ export const LANDING_HTML = `<!DOCTYPE html>
                 <div class="eq" aria-hidden="true"></div>
               </div>
             </div>
+            <div class="resist" id="resist">
+              <div class="resist-top"><span>Bank desk resistance</span><span class="lbl" id="resistLbl">100% Stubborn</span></div>
+              <div class="resist-track"><i id="resistBar"></i></div>
+            </div>
             <div class="progress" aria-hidden="true"><i id="negProgress"></i></div>
             <div class="transcript" aria-live="polite">
               <div class="bubble" id="negHi"><span class="lang">हिन्दी · Lekha</span><p id="negHiText">Press play to hear Lekha ask the bank to waive the ₹590 annual fee.</p></div>
@@ -478,12 +620,15 @@ export const LANDING_HTML = `<!DOCTYPE html>
           </div>
           <div class="shield-grid">
             <div class="gauge-card">
+              <div class="gauge-wrap" id="gaugeWrap">
+              <div class="radar" aria-hidden="true"><i></i><i></i><i></i></div>
               <div class="gauge" role="img" aria-label="Scam threat score">
                 <svg viewBox="0 0 132 132" aria-hidden="true">
                   <circle class="track" cx="66" cy="66" r="54" stroke-dasharray="254.5 339.3"/>
                   <circle class="arc" id="gaugeArc" cx="66" cy="66" r="54" stroke-dasharray="254.5 339.3" stroke-dashoffset="254.5"/>
                 </svg>
                 <div class="gauge-center"><b><span id="gaugeVal">0</span><small>/100</small></b><span id="gaugeLabel">CHECKING</span></div>
+              </div>
               </div>
               <div class="threat">
                 <b>Fake KYC collect request</b>
@@ -505,6 +650,11 @@ export const LANDING_HTML = `<!DOCTYPE html>
               </div>
             </div>
           </div>
+        </div>
+        <div class="unlock" id="unlockBanner" hidden>
+          <span class="unlock-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3.5l7 2.6v5.2c0 4.2-2.9 7.5-7 9.2-4.1-1.7-7-5-7-9.2V6.1l7-2.6z" fill="#FFFFFF" fill-opacity="0.25" stroke="#FFFFFF" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12.2l2.1 2.1 4-4.3" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+          <div><b>Household Shield Active!</b><span>All 3 missions complete · 700 XP</span></div>
+          <button type="button" class="btn btn-primary btn-md js-demo">Launch Your Full App →</button>
         </div>
       </div>
     </div>
@@ -566,6 +716,24 @@ export const LANDING_HTML = `<!DOCTYPE html>
         <span class="kicker">Act II · The solution</span>
         <h2>One 30-second loop that fights back for your whole family</h2>
         <p>Every leak Lekha spots flows straight into a voice action or a warning for your parents.</p>
+      </div>
+      <div class="rings-card reveal" id="ringsCard">
+        <div class="rings" role="img" aria-label="Protection rings">
+          <svg viewBox="0 0 150 150" aria-hidden="true">
+            <circle class="rt" cx="75" cy="75" r="64"/>
+            <circle class="rt" cx="75" cy="75" r="49"/>
+            <circle class="rt" cx="75" cy="75" r="34"/>
+            <circle class="rp" id="ring0" cx="75" cy="75" r="64" stroke="#059669" stroke-dasharray="402.1" stroke-dashoffset="402.1"/>
+            <circle class="rp" id="ring1" cx="75" cy="75" r="49" stroke="#F59E0B" stroke-dasharray="307.9" stroke-dashoffset="307.9"/>
+            <circle class="rp" id="ring2" cx="75" cy="75" r="34" stroke="#E11D48" stroke-dasharray="213.6" stroke-dashoffset="213.6"/>
+          </svg>
+          <div class="rings-center"><b class="num" id="ringsPct">0%</b><span>protected</span></div>
+        </div>
+        <ul class="ring-legend">
+          <li><i style="background:#059669"></i>Leaks Caught<span class="pct">92%</span></li>
+          <li><i style="background:#F59E0B"></i>Fees Waived<span class="pct">78%</span></li>
+          <li><i style="background:#E11D48"></i>Parents Shielded<span class="pct">96%</span></li>
+        </ul>
       </div>
       <div class="steps">
         <article class="stp reveal">
@@ -1286,6 +1454,8 @@ export const LANDING_HTML = `<!DOCTYPE html>
   }
 })();
 <\/script>
+<div class="toast" id="toast" role="status" aria-live="polite"><span class="tx" id="toastText"></span><span class="tp" id="toastXp"></span></div>
+<canvas id="confetti" aria-hidden="true"></canvas>
 </body>
 </html>`;
 
