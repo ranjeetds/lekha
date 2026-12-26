@@ -23,6 +23,18 @@ import {
   clearSessionCookieHeader,
   seedStarterData,
 } from "./auth.js";
+import {
+  createDictateJob,
+  getDictateJobStatus,
+  buildSamvaadAgentSpec,
+  handleSamvaadToolCall,
+  createContentStudioVoice,
+  cloneVoiceStreamContentStudio,
+  createContentStudioDubbingJob,
+  getCoworkDiscoveryManifest,
+  getCoworkOpenApiSpec,
+  handleCoworkMcpRequest,
+} from "./sarvam-studio.js";
 import { LANDING_HTML, authPageHtml } from "./landing.js";
 import { SAAS_HTML } from "./ui.js";
 
@@ -487,6 +499,35 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     const db = env.DB;
+
+    // Sarvam Cowork MCP Discovery & OpenAPI 3.1 Custom API Spec
+    if (request.method === "GET" && path === "/.well-known/mcp.json") {
+      return json(getCoworkDiscoveryManifest(url.origin), 200, { "access-control-allow-origin": "*" });
+    }
+    if (request.method === "GET" && path === "/openapi.json") {
+      return json(getCoworkOpenApiSpec(url.origin), 200, { "access-control-allow-origin": "*" });
+    }
+    if (request.method === "OPTIONS" && path === "/mcp") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization",
+        },
+      });
+    }
+    if (request.method === "POST" && path === "/mcp") {
+      try {
+        await ensureExtraTables(db);
+        const rpc = await request.json().catch(() => ({}));
+        const mcpUser = (await getSessionUser(request, db)) || (await getAuthenticatedUser(request, db).catch(() => null));
+        const resBody = await handleCoworkMcpRequest(rpc, db, mcpUser, env.SARVAM_API_KEY);
+        return json(resBody, 200, { "access-control-allow-origin": "*" });
+      } catch (e) {
+        return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: String(e?.message || e) } }, 200, { "access-control-allow-origin": "*" });
+      }
+    }
 
     // Public pages
     if (request.method === "GET" && path === "/") {
@@ -1031,10 +1072,84 @@ export default {
         if (!audio || typeof audio !== "object" || audio.size === 0) {
           return json({ error: "No audio received" }, 400);
         }
-        const transcript = await transcribeSaaras(audio, apiKey);
-        if (!transcript) return json({ error: "Could not transcribe audio" }, 400);
+        const dictateRes = await createDictateJob(audio, lang, apiKey);
+        const transcript = dictateRes?.transcript || "";
+        if (!transcript) {
+          return json({ dictate: dictateRes, transcript: "", message: "Sarvam Dictate job queued" });
+        }
         const result = await runAuditAndSave(db, user, `Spoken expense note: ${transcript}`, lang, true, apiKey);
-        return json({ transcript, ...result });
+        return json({ transcript, dictate: dictateRes, ...result });
+      }
+
+      if (request.method === "GET" && path.startsWith("/api/dictate/")) {
+        const jobId = decodeURIComponent(path.slice("/api/dictate/".length)).trim();
+        if (!jobId) return json({ error: "Missing job_id" }, 400);
+        return json(await getDictateJobStatus(jobId, apiKey));
+      }
+
+      // Sarvam Voice Agents (Samvaad) spec & live tool webhook
+      if (request.method === "GET" && path === "/api/voice-agents/spec") {
+        const latestBill = await db
+          .prepare("SELECT * FROM bills WHERE user_id = ? ORDER BY created_at DESC LIMIT 1")
+          .bind(user.id)
+          .first();
+        return json(buildSamvaadAgentSpec(url.origin, user, latestBill));
+      }
+
+      if (request.method === "POST" && path === "/api/voice-agents/tool") {
+        const body = await request.json().catch(() => ({}));
+        const toolName = String(body.tool || body.name || "cite_ccpa_guideline");
+        const out = await handleSamvaadToolCall(toolName, body.arguments || body, db, user.id);
+        return json(out);
+      }
+
+      // Sarvam Content Studio (Instant Voice Cloning + Dubbing API)
+      if (request.method === "POST" && path === "/api/content-studio/voices") {
+        const fd = await request.formData();
+        const refAudio = fd.get("ref_audio");
+        const name = String(fd.get("name") || `${user.name} Voice`);
+        if (!refAudio || typeof refAudio !== "object") return json({ error: "ref_audio file required" }, 400);
+        return json(await createContentStudioVoice(name, refAudio, apiKey));
+      }
+
+      if (request.method === "POST" && path === "/api/content-studio/voiceover") {
+        const ct = request.headers.get("content-type") || "";
+        if (ct.includes("multipart/form-data")) {
+          const fd = await request.formData();
+          const out = await cloneVoiceStreamContentStudio(
+            {
+              text: fd.get("text"),
+              languageCode: String(fd.get("language") || user.preferred_lang || "hi-IN"),
+              voiceId: fd.get("voice_id") ? String(fd.get("voice_id")) : undefined,
+              refAudioFile: fd.get("ref_audio") && typeof fd.get("ref_audio") === "object" ? fd.get("ref_audio") : undefined,
+            },
+            apiKey
+          );
+          return json(out);
+        }
+        const body = await request.json().catch(() => ({}));
+        const out = await cloneVoiceStreamContentStudio(
+          {
+            text: body.text || "Namaste, Lekha detected a billing overcharge on your recent receipt.",
+            languageCode: body.language || user.preferred_lang || "hi-IN",
+            voiceId: body.voice_id,
+          },
+          apiKey
+        );
+        return json(out);
+      }
+
+      if (request.method === "POST" && path === "/api/content-studio/dub") {
+        const body = await request.json().catch(() => ({}));
+        const out = await createContentStudioDubbingJob(
+          {
+            srcLang: body.src_lang || "en-IN",
+            targetLangs: body.target_langs || ["hi-IN", "mr-IN", "ta-IN"],
+            mediaUrl: body.media_url || `${url.origin}/assets/demo.mp4`,
+          },
+          apiKey
+        );
+        return json(out);
       }
 
       if (request.method === "POST" && path === "/api/search") {
