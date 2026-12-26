@@ -86,6 +86,8 @@ export const LANDING_HTML = `<!DOCTYPE html>
   .hero { position: relative; padding: 32px 0 56px; background: linear-gradient(180deg, #FFFFFF 0%, var(--off) 100%); overflow: hidden; }
   .hero::before { content: ""; position: absolute; inset: 0; pointer-events: none; background-image: linear-gradient(rgba(15,23,42,0.035) 1px, transparent 1px), linear-gradient(90deg, rgba(15,23,42,0.035) 1px, transparent 1px); background-size: 48px 48px; -webkit-mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #FFFFFF, transparent 75%); mask-image: radial-gradient(ellipse 70% 60% at 50% 0%, #FFFFFF, transparent 75%); }
   .hero-grid { position: relative; display: grid; gap: 32px; align-items: center; }
+  .hero-grid > * { min-width: 0; max-width: 100%; }
+  .sim { min-width: 0; }
   .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--em-h); background: var(--mint); border: 1px solid var(--mint-b); border-radius: 999px; padding: 6px 12px; }
   .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--em); }
   h1 { margin: 16px 0 14px; font-size: clamp(32px, 8.6vw, 40px); line-height: 1.06; font-weight: 800; letter-spacing: -0.04em; text-wrap: balance; }
@@ -428,7 +430,7 @@ export const LANDING_HTML = `<!DOCTYPE html>
   .rings-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
   .rings-center b { font-family: var(--mono); font-size: 22px; font-weight: 600; }
   .rings-center span { font-size: 11px; color: var(--muted); }
-  .ring-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .ring-legend { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; max-width: 320px; }
   .ring-legend li { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; }
   .ring-legend i { width: 12px; height: 12px; border-radius: 50%; flex: none; }
   .ring-legend .pct { margin-left: auto; font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); }
@@ -450,6 +452,7 @@ export const LANDING_HTML = `<!DOCTYPE html>
     .fchip { animation: none; }
     .gauge-wrap.alert .radar i { animation: none; opacity: 0.25; }
   }
+@media (max-width: 420px) { .gauge-card { grid-template-columns: 1fr !important; text-align: center; justify-items: center; } }
 </style>
 </head>
 <body>
@@ -1157,7 +1160,7 @@ export const LANDING_HTML = `<!DOCTYPE html>
 
   /* ---------- Waveforms ---------- */
   function buildEq(el) {
-    var hs = [10, 18, 26, 14, 22, 28, 16, 24, 12, 20, 26, 15];
+    var hs = [10, 20, 28, 16, 26, 18, 12];
     var s = "";
     for (var i = 0; i < hs.length; i++) s += '<i style="height:' + hs[i] + 'px;animation-delay:' + (i * 80) + 'ms;animation-duration:' + (700 + (i % 4) * 120) + 'ms"></i>';
     el.innerHTML = s;
@@ -1441,6 +1444,259 @@ export const LANDING_HTML = `<!DOCTYPE html>
     if (videoOverlay.classList.contains("open")) closeOverlay(videoOverlay);
     else if (authOverlay.classList.contains("open")) closeOverlay(authOverlay);
   });
+
+
+  /* ---------- Gamification ---------- */
+  var missions = [false, false, false];
+  var missionXp = [200, 250, 250];
+  var xpShown = 0;
+  var xpToken = 0;
+  var toastTimer = null;
+
+  function movePill() {
+    var tabs = document.querySelectorAll(".sim-tab");
+    var pill = $("tabPill");
+    var t = tabs[mode];
+    if (!t || !pill) return;
+    pill.style.width = t.offsetWidth + "px";
+    pill.style.transform = "translateX(" + t.offsetLeft + "px)";
+  }
+  window.addEventListener("resize", movePill);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(movePill);
+  setTimeout(movePill, 80);
+  setTimeout(movePill, 600);
+
+  var _setMode = setMode;
+  setMode = function (m) {
+    _setMode(m);
+    movePill();
+    if (m === 1 || m === 2) setTimeout(function () { if (mode === m) completeMission(m); }, reduceMotion ? 0 : 380);
+  };
+
+  /* Confetti */
+  var confettiParts = [];
+  var confettiRunning = false;
+  function burstConfetti(count, originEl) {
+    if (reduceMotion) return;
+    var canvas = $("confetti");
+    if (!canvas || !canvas.getContext) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = window.innerWidth * dpr;
+    canvas.height = window.innerHeight * dpr;
+    var ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    var ox = window.innerWidth / 2, oy = window.innerHeight * 0.45;
+    if (originEl) {
+      var r = originEl.getBoundingClientRect();
+      if (r.width && r.bottom > 0 && r.top < window.innerHeight) { ox = r.left + r.width / 2; oy = Math.max(80, r.top + Math.min(r.height / 2, 140)); }
+    }
+    var colors = ["#059669", "#F59E0B", "#34D399", "#A7F3D0", "#FFFFFF", "#FDE68A"];
+    for (var i = 0; i < count; i++) {
+      var ang = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.2;
+      var sp = 6 + Math.random() * 8;
+      confettiParts.push({
+        x: ox + (Math.random() - 0.5) * 30, y: oy,
+        vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp,
+        w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+        rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+        color: colors[i % colors.length], life: 0, ttl: 90 + Math.random() * 40,
+        round: Math.random() > 0.6
+      });
+    }
+    window.__confettiBursts = (window.__confettiBursts || 0) + 1;
+    if (!confettiRunning) { confettiRunning = true; requestAnimationFrame(confettiStep); }
+  }
+  function confettiStep() {
+    var canvas = $("confetti");
+    var ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    var alive = [];
+    for (var i = 0; i < confettiParts.length; i++) {
+      var p = confettiParts[i];
+      p.life++;
+      p.vy += 0.22;
+      p.vx *= 0.985;
+      p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+      if (p.life > p.ttl || p.y > window.innerHeight + 20) continue;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, 1 - p.life / p.ttl);
+      ctx.translate(p.x, p.y);
+      ctx.rotate(p.rot);
+      ctx.fillStyle = p.color;
+      if (p.round) { ctx.beginPath(); ctx.arc(0, 0, p.w / 2, 0, Math.PI * 2); ctx.fill(); }
+      else { ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h * (0.6 + 0.4 * Math.abs(Math.cos(p.rot)))); }
+      if (p.color === "#FFFFFF") { ctx.strokeStyle = "#A7F3D0"; ctx.lineWidth = 1; ctx.stroke(); }
+      ctx.restore();
+      alive.push(p);
+    }
+    confettiParts = alive;
+    if (confettiParts.length) requestAnimationFrame(confettiStep);
+    else { confettiRunning = false; ctx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+  }
+
+  function showToast(text, xp) {
+    var t = $("toast");
+    if (!t) return;
+    $("toastText").textContent = text;
+    $("toastXp").textContent = "+" + xp + " XP";
+    t.classList.remove("show");
+    void t.offsetWidth;
+    t.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2800);
+  }
+
+  function totalXp() {
+    var x = 0;
+    for (var i = 0; i < 3; i++) if (missions[i]) x += missionXp[i];
+    return Math.min(700, x);
+  }
+  function doneCount() {
+    var n = 0;
+    for (var i = 0; i < 3; i++) if (missions[i]) n++;
+    return n;
+  }
+  function hudText(n, xp) {
+    return n === 3 ? "3/3 · 700 XP · Shield Unlocked!" : n + "/3 Missions · " + xp + " XP";
+  }
+  function rollXp(from, to, n) {
+    var label = $("hudXp");
+    var token = ++xpToken;
+    if (reduceMotion || from === to) { label.textContent = hudText(n, to); return; }
+    var start = null, dur = 700;
+    function step(ts) {
+      if (token !== xpToken) return;
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      var v = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+      label.textContent = p < 1 ? n + "/3 Missions · " + v + " XP" : hudText(n, to);
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+    setTimeout(function () { if (token === xpToken) label.textContent = hudText(n, to); }, dur + 250);
+  }
+  function renderHud() {
+    var xp = totalXp();
+    var n = doneCount();
+    var label = $("hudXp");
+    if (xp !== xpShown) {
+      rollXp(xpShown, xp, n);
+      label.classList.remove("bump"); void label.offsetWidth; label.classList.add("bump");
+    } else {
+      label.textContent = hudText(n, xp);
+    }
+    xpShown = xp;
+    $("hudFill").style.width = Math.round((xp / 700) * 100) + "%";
+    $("hudBar").setAttribute("aria-valuenow", String(xp));
+    for (var i = 0; i < 3; i++) {
+      var m = $("mission" + i);
+      if (missions[i] && !m.classList.contains("done")) {
+        m.classList.add("done");
+        m.classList.remove("pop"); void m.offsetWidth; m.classList.add("pop");
+      }
+    }
+    if (n === 3 && $("unlockBanner").hidden) {
+      $("unlockBanner").hidden = false;
+      setTimeout(function () { burstConfetti(150, $("unlockBanner")); }, reduceMotion ? 0 : 300);
+    }
+  }
+
+  var toastCopy = ["+₹1,635 spotted", "+₹590", "₹14,999 blocked"];
+  function completeMission(i) {
+    missions[i] = true;
+    renderHud();
+    burstConfetti(doneCount() === 3 ? 90 : 70, $("live-demo"));
+    showToast(toastCopy[i], missionXp[i]);
+  }
+
+  /* Mission 1: when the SMS X-Ray result lands (initial auto-scan or any re-run) */
+  var _renderWaterfall = renderWaterfall;
+  renderWaterfall = function (vals) {
+    _renderWaterfall(vals);
+    setTimeout(function () { completeMission(0); }, reduceMotion ? 0 : 650);
+  };
+
+  /* Mission 2: Bank Desk Resistance meter synced to Lekha's voice */
+  function setResist(pct, label, state) {
+    var box = $("resist");
+    box.classList.remove("mid", "done");
+    if (state) box.classList.add(state);
+    $("resistBar").style.width = pct + "%";
+    $("resistLbl").textContent = label;
+  }
+  function resistAt(p) {
+    p = Math.max(0, Math.min(1, p));
+    var v;
+    if (p < 0.45) v = 100 - (100 - 52) * (p / 0.45);
+    else v = 52 - 52 * ((p - 0.45) / 0.55);
+    v = Math.round(v);
+    if (p >= 0.97) setResist(0, "0% Fee Waived!", "done");
+    else if (p >= 0.3) setResist(v, v + "% Reviewing loyalty", "mid");
+    else setResist(v, v + "% Stubborn", "");
+  }
+  var _playNeg = playNeg;
+  playNeg = function () {
+    setResist(100, "100% Stubborn", "");
+    _playNeg();
+  };
+  (function () {
+    var bar = $("negProgress");
+    if (!window.MutationObserver) return;
+    var mo = new MutationObserver(function () {
+      var w = parseFloat(bar.style.width) || 0;
+      resistAt(w / 100);
+    });
+    mo.observe(bar, { attributes: true, attributeFilter: ["style"] });
+  })();
+  $("negReplay").addEventListener("click", function () { completeMission(1); });
+  $("negPlay").addEventListener("click", function () { completeMission(1); });
+
+  /* Mission 3: radar + Marathi spring pop */
+  function fireShieldFx() {
+    var gw = $("gaugeWrap");
+    gw.classList.remove("alert"); void gw.offsetWidth; gw.classList.add("alert");
+  }
+  var mr = $("scamMr");
+  if (window.MutationObserver) {
+    var mo2 = new MutationObserver(function () {
+      if (mr.classList.contains("in") && !mr.classList.contains("spring")) {
+        mr.classList.remove("spring"); void mr.offsetWidth; mr.classList.add("spring");
+      }
+    });
+    mo2.observe(mr, { attributes: true, attributeFilter: ["class"] });
+  }
+  function onScamAction() { fireShieldFx(); completeMission(2); }
+  $("scamPlay").addEventListener("click", onScamAction);
+  $("scamReplay").addEventListener("click", onScamAction);
+
+  /* Act II protection rings */
+  function drawRings() {
+    var targets = [0.92, 0.78, 0.96];
+    var circ = [402.1, 307.9, 213.6];
+    for (var i = 0; i < 3; i++) {
+      $("ring" + i).style.strokeDashoffset = String(circ[i] * (1 - targets[i]));
+    }
+    var el = $("ringsPct");
+    if (reduceMotion) { el.textContent = "89%"; return; }
+    var start = null, dur = 1600, token = 1;
+    function step(ts) {
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      el.textContent = Math.round(89 * (1 - Math.pow(1 - p, 3))) + "%";
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+    setTimeout(function () { el.textContent = "89%"; }, dur + 250);
+  }
+  var ringsCard = $("ringsCard");
+  if ("IntersectionObserver" in window && !reduceMotion) {
+    var rio = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) { if (en.isIntersecting) { drawRings(); rio.unobserve(en.target); } });
+    }, { threshold: 0.35 });
+    rio.observe(ringsCard);
+  } else {
+    drawRings();
+  }
 
   /* ---------- Scroll reveals ---------- */
   var reveals = document.querySelectorAll(".reveal");
