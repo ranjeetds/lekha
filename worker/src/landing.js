@@ -4,396 +4,273 @@ export const LANDING_HTML = `<!DOCTYPE html>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <meta name="theme-color" content="#FFFFFF" />
-<meta name="description" content="Lekha v3 finds illegal charges on your bills, tracks what you recover, and protects your family in 10+ Indian languages. Powered by Sarvam AI." />
-<title>Lekha v3 — Find the charges you can get back</title>
+<meta name="description" content="Lekha — your family's everyday money saver and bill protector. Spot unfair charges, catch silent auto-pays, and protect your parents in their own language." />
+<title>Lekha — Your family's everyday money saver &amp; bill protector</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <style>
   :root {
     --bg: #FFFFFF;
-    --band: #FAFAFA;
-    --well: #F8FAFC;
-    --chip: #F1F5F9;
+    --off: #F8FAFC;
     --ink: #0F172A;
     --ink-2: #475569;
     --muted: #64748B;
     --line: #E2E8F0;
-    --line-soft: rgba(15, 23, 42, 0.08);
     --em: #059669;
     --em-h: #047857;
-    --em-t: #ECFDF5;
-    --em-b: #A7F3D0;
-    --rose: #DC2626;
-    --rose-t: #FEF2F2;
-    --rose-b: #FECACA;
+    --mint: #ECFDF5;
+    --mint-b: #A7F3D0;
+    --rose: #FFF1F2;
+    --rose-b: #FECDD3;
+    --rose-t: #BE123C;
     --sh-1: 0 1px 2px rgba(15, 23, 42, 0.04);
-    --sh-2: 0 12px 32px -12px rgba(15, 23, 42, 0.08);
-    --sans: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
-    --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    --sh-2: 0 24px 48px -24px rgba(15, 23, 42, 0.16), 0 2px 6px rgba(15, 23, 42, 0.04);
+    --display: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
   }
   *, *::before, *::after { box-sizing: border-box; }
   html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-  body {
-    margin: 0;
-    font-family: var(--sans);
-    background: var(--bg);
-    color: var(--ink);
-    -webkit-font-smoothing: antialiased;
-    text-rendering: optimizeLegibility;
-    overflow-x: hidden;
-  }
-  ::selection { background: var(--em-t); color: var(--em-h); }
+  body { margin: 0; font-family: var(--body); background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; overflow-x: hidden; }
+  ::selection { background: var(--mint); color: var(--em-h); }
   a { color: inherit; text-decoration: none; }
   button { font: inherit; cursor: pointer; }
   img, svg, video { display: block; max-width: 100%; }
-  .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .num { font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1; }
+  h1, h2, h3 { font-family: var(--display); margin: 0; letter-spacing: -0.035em; }
+  :focus-visible { outline: 2px solid var(--em); outline-offset: 3px; border-radius: 8px; }
   .wrap { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 20px; }
-  :focus-visible { outline: 2px solid var(--em); outline-offset: 2px; border-radius: 8px; }
-
-  /* ---------- Nav ---------- */
-  .nav {
-    position: sticky; top: 0; z-index: 40;
-    background: rgba(255, 255, 255, 0.9);
-    -webkit-backdrop-filter: saturate(180%) blur(14px);
-    backdrop-filter: saturate(180%) blur(14px);
-    border-bottom: 1px solid var(--line);
-  }
-  .nav-in { height: 60px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-  .brand { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
-  .brand-mark { width: 30px; height: 30px; flex: none; }
-  .brand-name { font-weight: 800; font-size: 17px; letter-spacing: -0.03em; }
-  .brand-ver {
-    font-family: var(--mono); font-size: 10.5px; font-weight: 500; color: var(--em-h);
-    background: var(--em-t); border: 1px solid var(--em-b); border-radius: 999px; padding: 2px 7px;
-  }
-  .nav-links { display: none; gap: 28px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); }
-  .nav-links a:hover { color: var(--ink); }
-  .nav-actions { display: flex; align-items: center; gap: 6px; flex: none; }
-  .nav-signin { font-size: 13.5px; font-weight: 600; color: var(--ink-2); padding: 9px 10px; border-radius: 10px; white-space: nowrap; background: none; border: 0; }
-  .nav-signin:hover { color: var(--ink); background: var(--well); }
-
-  /* ---------- Buttons ---------- */
-  .btn {
-    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    border-radius: 12px; font-weight: 600; font-size: 14.5px; line-height: 1;
-    padding: 0 18px; height: 46px; border: 1px solid transparent; white-space: nowrap;
-    transition: background 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms ease, color 160ms ease;
-  }
-  .btn:active { transform: translateY(1px); }
-  .btn[disabled] { opacity: 0.7; cursor: progress; }
-  .btn-primary { background: var(--em); color: #FFFFFF; box-shadow: 0 1px 2px rgba(5, 150, 105, 0.25), 0 8px 20px -10px rgba(5, 150, 105, 0.55); }
-  .btn-primary:hover { background: var(--em-h); }
-  .btn-secondary { background: #FFFFFF; color: var(--ink); border-color: var(--line); box-shadow: var(--sh-1); }
-  .btn-secondary:hover { border-color: #CBD5E1; background: var(--band); }
-  .btn-sm { height: 38px; padding: 0 14px; font-size: 13px; border-radius: 10px; }
-  .btn-block { width: 100%; }
-  .spin { width: 15px; height: 15px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); border-top-color: #FFFFFF; animation: spin 0.7s linear infinite; }
-  @keyframes spin { to { transform: rotate(360deg); } }
-
-  /* ---------- Hero ---------- */
-  .hero { position: relative; padding: 28px 0 40px; }
-  .hero::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 0;
-    background-image: linear-gradient(var(--line-soft) 1px, transparent 1px), linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
-    background-size: 44px 44px;
-    -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #FFFFFF 0%, transparent 75%);
-    mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, #FFFFFF 0%, transparent 75%);
-    opacity: 0.7;
-  }
-  .hero-grid { position: relative; z-index: 1; display: grid; gap: 28px; }
-  .eyebrow {
-    display: inline-flex; align-items: center; gap: 8px;
-    font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.04em;
-    color: var(--em-h); background: #FFFFFF; border: 1px solid var(--em-b);
-    border-radius: 999px; padding: 6px 11px 6px 9px; box-shadow: var(--sh-1);
-  }
-  .eyebrow .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--em); box-shadow: 0 0 0 3px var(--em-t); }
-  h1 {
-    margin: 16px 0 12px; font-weight: 800; letter-spacing: -0.045em; line-height: 1.04;
-    font-size: clamp(34px, 9.6vw, 44px); color: var(--ink);
-  }
-  h1 .accent { color: var(--em); }
-  .sub { margin: 0; font-size: 16px; line-height: 1.55; color: var(--ink-2); max-width: 34em; }
-  .hero-cta { display: grid; gap: 10px; margin-top: 22px; }
-  .hero-cta-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
-  .btn-text { background: none; border: 0; color: var(--ink-2); font-weight: 600; font-size: 14px; padding: 4px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
-  .btn-text:hover { color: var(--em-h); }
-  .hero-note { margin: 12px 0 0; font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
-  .hero-err { margin: 8px 0 0; font-size: 13px; color: var(--rose); min-height: 0; }
-  .hero-err:empty { display: none; }
-
-  /* ---------- Receipt X-Ray ---------- */
-  .xray { display: grid; gap: 12px; }
-  .presets {
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
-    padding: 4px; background: var(--chip); border: 1px solid var(--line); border-radius: 14px;
-  }
-  .preset {
-    border: 1px solid transparent; background: transparent; border-radius: 10px;
-    padding: 8px 6px; min-height: 48px; color: var(--ink-2);
-    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
-    transition: background 160ms ease, color 160ms ease, box-shadow 160ms ease, border-color 160ms ease;
-  }
-  .preset .p-name { font-size: 12px; font-weight: 600; line-height: 1.2; text-align: center; }
-  .only-d { display: none; }
-  .preset .p-name, .preset .p-sub { white-space: nowrap; }
-  .preset .p-sub { font-family: var(--mono); font-size: 10px; color: var(--muted); line-height: 1.2; }
-  .preset:hover { color: var(--ink); }
-  .preset[aria-selected="true"] { background: #FFFFFF; color: var(--ink); border-color: var(--line); box-shadow: var(--sh-1), 0 4px 12px -6px rgba(15,23,42,0.10); }
-  .preset[aria-selected="true"] .p-sub { color: var(--em-h); }
-
-  .receipt-well {
-    position: relative; background: var(--well); border: 1px solid var(--line); border-radius: 22px;
-    padding: 18px 14px 20px;
-  }
-  .receipt {
-    position: relative; background: #FFFFFF; border: 1px solid var(--line); border-radius: 6px;
-    box-shadow: var(--sh-2), var(--sh-1);
-    padding: 22px 18px 18px; overflow: hidden;
-    --perf: 7px;
-  }
-  .receipt::before, .receipt::after {
-    content: ""; position: absolute; left: 0; right: 0; height: 8px; pointer-events: none;
-    background: radial-gradient(circle at 7px 0, var(--well) 4px, transparent 4.5px) 0 0 / 14px 8px repeat-x;
-  }
-  .receipt::before { top: -1px; }
-  .receipt::after { bottom: -1px; transform: rotate(180deg); }
-  .scan {
-    position: absolute; left: 0; right: 0; top: 0; height: 64px; pointer-events: none; z-index: 3;
-    background: linear-gradient(to bottom, rgba(5, 150, 105, 0) 0%, rgba(5, 150, 105, 0.10) 80%, rgba(5, 150, 105, 0.85) 100%);
-    opacity: 0; transform: translateY(-64px);
-  }
-  .receipt.scanning .scan { animation: scan 1.05s cubic-bezier(0.4, 0, 0.2, 1) forwards; }
-  @keyframes scan {
-    0% { opacity: 0; transform: translateY(-64px); }
-    12% { opacity: 1; }
-    88% { opacity: 1; }
-    100% { opacity: 0; transform: translateY(var(--scan-h, 520px)); }
-  }
-  .r-head { text-align: center; padding-bottom: 12px; border-bottom: 1px dashed #CBD5E1; }
-  .r-merchant { font-family: var(--mono); font-weight: 600; font-size: 13.5px; letter-spacing: 0.06em; text-transform: uppercase; }
-  .r-meta { margin-top: 4px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); letter-spacing: 0.04em; }
-  .r-lines { list-style: none; margin: 0; padding: 8px 0; }
-  .r-line {
-    position: relative; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: baseline;
-    padding: 8px 8px; border-radius: 8px; margin: 2px 0;
-    font-family: var(--mono); font-size: 12.5px; color: var(--ink-2); font-variant-numeric: tabular-nums;
-    opacity: 0; transform: translateY(4px);
-    transition: opacity 320ms ease, transform 320ms ease, background 200ms ease;
-  }
-  .r-line.in { opacity: 1; transform: none; }
-  .r-line .amt { color: var(--ink); font-weight: 500; white-space: nowrap; }
-  .r-line.total { border-top: 1px dashed #CBD5E1; border-radius: 0; margin-top: 6px; padding-top: 11px; color: var(--ink); font-weight: 600; }
-  .r-line.total .amt { font-weight: 600; }
-  .r-line.flag {
-    background: var(--rose-t); color: #7F1D1D;
-    box-shadow: inset 3px 0 0 var(--rose);
-    padding-left: 12px;
-  }
-  .r-line.flag .amt { color: var(--rose); font-weight: 600; }
-  .r-line .lbl { min-width: 0; overflow-wrap: anywhere; }
-  .r-tag {
-    grid-column: 1 / -1; display: inline-flex; align-items: center; gap: 5px; justify-self: start;
-    font-family: var(--sans); font-size: 11px; font-weight: 600; color: var(--rose);
-    margin-top: 2px;
-  }
-  .r-foot { border-top: 1px dashed #CBD5E1; padding-top: 14px; display: grid; gap: 10px; }
-  .cite {
-    display: flex; align-items: flex-start; gap: 8px;
-    font-size: 11.5px; line-height: 1.45; color: var(--ink-2);
-    background: var(--band); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px;
-  }
-  .cite svg { flex: none; margin-top: 1px; color: var(--em); }
-  .cite b { font-family: var(--mono); font-weight: 500; color: var(--ink); font-size: 11px; }
-  .recover-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-  .recover {
-    display: inline-flex; align-items: baseline; gap: 8px;
-    background: var(--em-t); border: 1px solid var(--em-b); color: var(--em-h);
-    border-radius: 12px; padding: 8px 12px;
-  }
-  .recover .k { font-size: 11.5px; font-weight: 600; letter-spacing: 0.01em; }
-  .recover .v { font-family: var(--mono); font-weight: 600; font-size: 20px; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
-  .recover.pop .v { animation: pop 420ms cubic-bezier(0.2, 0.9, 0.3, 1.3); }
-  @keyframes pop { 0% { transform: scale(0.86); opacity: 0.4; } 100% { transform: scale(1); opacity: 1; } }
-  .recover-link {
-    background: none; border: 0; padding: 6px 0; font-size: 13px; font-weight: 600; color: var(--em-h);
-    display: inline-flex; align-items: center; gap: 4px;
-  }
-  .recover-link:hover { color: var(--em); text-decoration: underline; text-underline-offset: 3px; }
-  .xray-status { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-family: var(--mono); font-size: 10.5px; color: var(--muted); padding: 0 4px; }
-  .xray-status .live { display: inline-flex; align-items: center; gap: 6px; }
-  .xray-status .live i { width: 6px; height: 6px; border-radius: 50%; background: var(--em); display: inline-block; }
-
-  /* ---------- Sections ---------- */
-  section.band { background: var(--band); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  .sec { padding: 64px 0; }
-  .sec-head { max-width: 620px; margin-bottom: 28px; }
-  .kicker { font-family: var(--mono); font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--em-h); }
-  h2 { margin: 10px 0 0; font-size: clamp(26px, 6.4vw, 38px); line-height: 1.1; letter-spacing: -0.04em; font-weight: 800; }
-  .sec-head p { margin: 10px 0 0; color: var(--ink-2); font-size: 15.5px; line-height: 1.55; }
-
-  .pillars { display: grid; gap: 14px; }
-  .pillar {
-    background: #FFFFFF; border: 1px solid var(--line); border-radius: 20px; padding: 22px 20px 20px;
-    box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 14px;
-    transition: transform 200ms ease, box-shadow 200ms ease, border-color 200ms ease;
-  }
-  .pillar:hover { transform: translateY(-3px); box-shadow: var(--sh-2); border-color: #CBD5E1; }
-  .pillar-top { display: flex; align-items: center; justify-content: space-between; }
-  .pico { width: 42px; height: 42px; border-radius: 12px; background: var(--em-t); border: 1px solid var(--em-b); display: grid; place-items: center; color: var(--em-h); }
-  .pnum { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-  .pillar h3 { margin: 0; font-size: 19px; letter-spacing: -0.03em; font-weight: 700; }
-  .pillar h3 small { display: block; margin-top: 3px; font-size: 12.5px; font-weight: 600; color: var(--em-h); letter-spacing: 0; }
-  .pillar p { margin: 0; font-size: 14px; line-height: 1.55; color: var(--ink-2); }
-  .micro { margin-top: auto; background: var(--well); border: 1px solid var(--line); border-radius: 14px; padding: 12px; }
-
-  .flow { display: grid; gap: 6px; }
-  .flow-step { display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; font-size: 12.5px; font-weight: 600; }
-  .flow-step .n { font-family: var(--mono); font-size: 10.5px; color: var(--em-h); background: var(--em-t); border-radius: 6px; padding: 2px 6px; }
-  .flow-step .r { margin-left: auto; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
-  .flow-step.good .r { color: var(--em-h); font-weight: 600; }
-  .flow-arrow { height: 8px; margin-left: 20px; border-left: 1px dashed #CBD5E1; }
-
-  .langs { display: flex; flex-wrap: wrap; gap: 6px; }
-  .lang { font-size: 12.5px; font-weight: 600; background: #FFFFFF; border: 1px solid var(--line); border-radius: 999px; padding: 5px 10px; color: var(--ink); }
-  .lang.more { color: var(--em-h); background: var(--em-t); border-color: var(--em-b); font-family: var(--mono); font-size: 11.5px; }
-  .voice { margin-top: 10px; display: flex; align-items: center; gap: 10px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 9px 11px; }
-  .voice .who { width: 28px; height: 28px; border-radius: 50%; background: var(--em-t); border: 1px solid var(--em-b); color: var(--em-h); display: grid; place-items: center; font-size: 12px; font-weight: 700; flex: none; }
-  .wave { display: flex; align-items: center; gap: 2.5px; height: 22px; flex: 1; }
-  .wave i { display: block; width: 3px; border-radius: 2px; background: var(--em); opacity: 0.85; transform-origin: center; animation: wv 1.4s ease-in-out infinite; }
-  @keyframes wv { 0%, 100% { transform: scaleY(0.45); } 50% { transform: scaleY(1); } }
-  .voice .vl { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-
-  .brief { background: #FFFFFF; border: 1px solid var(--line); border-radius: 12px; padding: 11px 12px; }
-  .brief-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-  .brief-top b { color: var(--em-h); font-weight: 500; }
-  .player { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-  .play { width: 32px; height: 32px; border-radius: 50%; background: var(--em); display: grid; place-items: center; flex: none; }
-  .track { flex: 1; height: 4px; border-radius: 4px; background: var(--chip); position: relative; overflow: hidden; }
-  .track i { position: absolute; left: 0; top: 0; bottom: 0; width: 38%; background: var(--em); border-radius: 4px; }
-  .dur { font-family: var(--mono); font-size: 10.5px; color: var(--muted); }
-  .brief-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 10px; }
-  .brief-stats div { background: var(--well); border: 1px solid var(--line); border-radius: 9px; padding: 7px 9px; }
-  .brief-stats span { display: block; font-size: 10.5px; color: var(--muted); }
-  .brief-stats b { font-family: var(--mono); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
-  .brief-stats b.g { color: var(--em-h); }
-
-  /* ---------- Sarvam strip ---------- */
-  .sarvam { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
-  .sv {
-    display: flex; flex-direction: column; gap: 3px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 14px;
-    padding: 12px 13px; box-shadow: var(--sh-1);
-    transition: border-color 160ms ease, transform 160ms ease, box-shadow 160ms ease;
-  }
-  .sv:hover { border-color: var(--em-b); transform: translateY(-2px); box-shadow: var(--sh-2); }
-  .sv b { font-size: 13.5px; font-weight: 700; letter-spacing: -0.01em; display: flex; align-items: center; gap: 7px; }
-  .sv b::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--em); flex: none; }
-  .sv span { font-family: var(--mono); font-size: 10.5px; color: var(--muted); padding-left: 13px; }
-
-  /* ---------- Closing CTA ---------- */
-  .cta-card {
-    background: #FFFFFF; border: 1px solid var(--line); border-radius: 24px; padding: 32px 22px;
-    text-align: center; box-shadow: var(--sh-2); position: relative; overflow: hidden;
-  }
-  .cta-card::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: radial-gradient(ellipse 60% 70% at 50% 0%, var(--em-t) 0%, transparent 70%);
-  }
-  .cta-card > * { position: relative; }
-  .cta-card h2 { margin-top: 0; }
-  .cta-card p { margin: 10px auto 0; color: var(--ink-2); font-size: 15px; max-width: 30em; }
-  .cta-actions { display: grid; gap: 10px; margin: 22px auto 0; max-width: 420px; }
-
-  /* ---------- Footer ---------- */
-  footer { border-top: 1px solid var(--line); background: var(--bg); padding: 28px 0 32px; }
-  .foot { display: flex; flex-direction: column; gap: 14px; align-items: flex-start; }
-  .foot-note { font-size: 12.5px; color: var(--muted); }
-  .foot-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; font-weight: 500; color: var(--ink-2); }
-  .foot-links a:hover, .foot-links button:hover { color: var(--ink); }
-  .foot-links button { background: none; border: 0; padding: 0; font-size: 13px; font-weight: 500; color: var(--ink-2); }
-
-  /* ---------- Modals ---------- */
-  .overlay {
-    position: fixed; inset: 0; z-index: 60; display: none; align-items: flex-end; justify-content: center;
-    background: rgba(15, 23, 42, 0.22); padding: 0;
-  }
-  .overlay.open { display: flex; animation: fade 180ms ease; }
-  @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
-  .modal {
-    width: 100%; max-width: 440px; background: #FFFFFF; border: 1px solid var(--line);
-    border-radius: 22px 22px 0 0; box-shadow: 0 24px 60px -20px rgba(15, 23, 42, 0.25);
-    padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); position: relative;
-    animation: up 240ms cubic-bezier(0.2, 0.8, 0.2, 1);
-    max-height: 92vh; overflow: auto;
-  }
-  @keyframes up { from { transform: translateY(18px); opacity: 0; } to { transform: none; opacity: 1; } }
-  .modal-x {
-    position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 10px;
-    border: 1px solid var(--line); background: #FFFFFF; color: var(--ink-2); display: grid; place-items: center;
-  }
-  .modal-x:hover { background: var(--well); color: var(--ink); }
-  .modal h2 { font-size: 21px; margin: 12px 0 4px; }
-  .modal .m-sub { margin: 0 0 16px; font-size: 13.5px; color: var(--ink-2); }
-  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--chip); border: 1px solid var(--line); border-radius: 12px; margin-top: 6px; }
-  .tab { border: 1px solid transparent; background: transparent; border-radius: 9px; height: 38px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
-  .tab[aria-selected="true"] { background: #FFFFFF; color: var(--ink); border-color: var(--line); box-shadow: var(--sh-1); }
-  .field { display: grid; gap: 6px; margin-bottom: 12px; }
-  .field label { font-size: 12.5px; font-weight: 600; color: var(--ink); }
-  .field input, .field select {
-    height: 46px; width: 100%; border-radius: 11px; border: 1px solid var(--line); background: #FFFFFF;
-    padding: 0 13px; font: inherit; font-size: 15px; color: var(--ink);
-    transition: border-color 150ms ease, box-shadow 150ms ease;
-  }
-  .field input:focus, .field select:focus { outline: none; border-color: var(--em); box-shadow: 0 0 0 3px var(--em-t); }
-  .form-err { margin: 0 0 12px; font-size: 13px; color: var(--rose); background: var(--rose-t); border: 1px solid var(--rose-b); border-radius: 10px; padding: 9px 11px; }
-  .form-err:empty, .form-err[hidden] { display: none; }
-  .divider { display: flex; align-items: center; gap: 10px; margin: 16px 0 12px; color: var(--muted); font-size: 12px; }
-  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
-  .video-modal { max-width: 860px; }
-  .video-frame { margin-top: 14px; background: var(--well); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
-  .video-frame video { width: 100%; height: auto; max-height: 72vh; background: var(--well); }
   [hidden] { display: none !important; }
 
-  /* ---------- Entrance ---------- */
-  .enter { opacity: 0; transform: translateY(12px); animation: enter 640ms cubic-bezier(0.22, 1, 0.36, 1) forwards; }
-  .d1 { animation-delay: 60ms; } .d2 { animation-delay: 140ms; } .d3 { animation-delay: 220ms; } .d4 { animation-delay: 300ms; }
+  /* Nav */
+  .nav { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,0.86); -webkit-backdrop-filter: saturate(180%) blur(16px); backdrop-filter: saturate(180%) blur(16px); border-bottom: 1px solid var(--line); }
+  .nav-in { height: 64px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .brand { display: inline-flex; align-items: center; gap: 10px; }
+  .brand-mark { width: 30px; height: 30px; flex: none; }
+  .brand-name { font-family: var(--display); font-weight: 800; font-size: 19px; letter-spacing: -0.04em; }
+  .nav-links { display: none; gap: 30px; font-size: 14px; font-weight: 500; color: var(--ink-2); }
+  .nav-links a { transition: color 160ms ease; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-actions { display: flex; align-items: center; gap: 4px; flex: none; }
+  .nav-signin { background: none; border: 0; font-size: 14px; font-weight: 600; color: var(--ink-2); padding: 10px 12px; border-radius: 999px; white-space: nowrap; transition: color 160ms ease, background 160ms ease; }
+  .nav-signin:hover { color: var(--ink); background: var(--off); }
+
+  /* Buttons */
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 50px; padding: 0 22px; border-radius: 999px; font-weight: 600; font-size: 15px; line-height: 1; border: 1px solid transparent; white-space: nowrap; transition: background 180ms ease, border-color 180ms ease, box-shadow 220ms var(--ease), transform 220ms var(--ease), color 180ms ease; }
+  .btn:hover { transform: translateY(-1px); }
+  .btn:active { transform: translateY(0) scale(0.985); }
+  .btn[disabled] { opacity: 0.75; cursor: progress; transform: none; }
+  .btn-primary { background: var(--em); color: #FFFFFF; box-shadow: 0 1px 2px rgba(5,150,105,0.2), 0 10px 24px -12px rgba(5,150,105,0.6); }
+  .btn-primary:hover { background: var(--em-h); box-shadow: 0 1px 2px rgba(5,150,105,0.2), 0 14px 28px -12px rgba(5,150,105,0.65); }
+  .btn-secondary { background: #FFFFFF; color: var(--ink); border-color: var(--line); box-shadow: var(--sh-1); }
+  .btn-secondary:hover { border-color: #CBD5E1; background: var(--off); }
+  .btn-sm { height: 40px; padding: 0 16px; font-size: 14px; }
+  .btn-block { width: 100%; }
+  .text-link { display: inline-flex; align-items: center; gap: 8px; background: none; border: 0; padding: 4px 0; color: var(--ink-2); font-size: 14px; font-weight: 500; transition: color 160ms ease; }
+  .text-link:hover { color: var(--em-h); }
+  .text-link .play-dot { width: 24px; height: 24px; border-radius: 50%; background: var(--mint); border: 1px solid var(--mint-b); display: grid; place-items: center; }
+  .spin { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.45); border-top-color: #FFFFFF; animation: spin 0.7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .inline-err { margin: 10px 0 0; font-size: 13.5px; color: var(--rose-t); }
+  .inline-err:empty { display: none; }
+
+  /* Hero */
+  .hero { padding: 36px 0 56px; background: linear-gradient(180deg, #FFFFFF 0%, var(--off) 100%); }
+  .hero-grid { display: grid; gap: 40px; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; color: var(--em-h); background: var(--mint); border: 1px solid var(--mint-b); border-radius: 999px; padding: 6px 12px; }
+  .eyebrow i { width: 6px; height: 6px; border-radius: 50%; background: var(--em); }
+  h1 { text-wrap: balance; margin: 18px 0 16px; font-size: clamp(34px, 9vw, 42px); line-height: 1.06; font-weight: 800; letter-spacing: -0.04em; }
+  .sub { margin: 0; font-size: 16.5px; line-height: 1.6; color: var(--ink-2); max-width: 33em; }
+  .hero-cta { display: grid; gap: 10px; margin-top: 26px; }
+  .hero-walk { margin-top: 16px; }
+  .trust { margin: 22px 0 0; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13px; color: var(--muted); }
+  .trust span { display: inline-flex; align-items: center; gap: 6px; }
+
+  /* Phone card */
+  .stage { position: relative; display: flex; justify-content: center; }
+  .stage::before { content: ""; position: absolute; inset: 8% 4% 0; background: radial-gradient(ellipse at 50% 40%, rgba(5,150,105,0.10), transparent 68%); filter: blur(10px); pointer-events: none; }
+  .phone-float { position: relative; width: 100%; max-width: 400px; animation: float 7s ease-in-out infinite; }
+  @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .phone { background: #FFFFFF; border: 1px solid var(--line); border-radius: 30px; box-shadow: var(--sh-2); padding: 14px; transition: transform 400ms var(--ease), box-shadow 400ms var(--ease); }
+  .phone:hover { transform: translateY(-4px); box-shadow: 0 32px 60px -26px rgba(15,23,42,0.22), 0 2px 6px rgba(15,23,42,0.04); }
+  .app-head { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 12px; }
+  .app-hello { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--mint); border: 1px solid var(--mint-b); color: var(--em-h); display: grid; place-items: center; font-family: var(--display); font-weight: 700; font-size: 13px; }
+  .app-hello b { display: block; font-family: var(--display); font-size: 14px; font-weight: 700; letter-spacing: -0.02em; }
+  .app-hello span { display: block; font-size: 12px; color: var(--muted); }
+  .app-pill { font-size: 11.5px; font-weight: 600; color: var(--em-h); background: var(--mint); border-radius: 999px; padding: 4px 9px; }
+  .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; background: var(--off); border: 1px solid var(--line); border-radius: 999px; }
+  .chip { border: 1px solid transparent; background: transparent; border-radius: 999px; height: 38px; padding: 0 4px; font-size: 12.5px; font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: background 220ms ease, color 220ms ease, box-shadow 220ms ease, border-color 220ms ease; }
+  .chip:hover { color: var(--ink); }
+  .chip[aria-selected="true"] { background: #FFFFFF; color: var(--ink); border-color: var(--line); box-shadow: 0 1px 2px rgba(15,23,42,0.06), 0 4px 10px -6px rgba(15,23,42,0.12); }
+  .bill { position: relative; overflow: hidden; margin-top: 12px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 20px; padding: 16px 14px 14px; }
+  .sweep { position: absolute; top: 0; bottom: 0; left: 0; width: 45%; pointer-events: none; z-index: 2; opacity: 0; transform: translateX(-110%); background: linear-gradient(90deg, rgba(236,253,245,0) 0%, rgba(167,243,208,0.38) 50%, rgba(236,253,245,0) 100%); }
+  .bill.sweeping .sweep { animation: sweep 1s var(--ease) forwards; }
+  @keyframes sweep { 0% { opacity: 0; transform: translateX(-110%); } 15% { opacity: 1; } 85% { opacity: 1; } 100% { opacity: 0; transform: translateX(240%); } }
+  .bill-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+  .bill-merchant { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .bill-ico { width: 36px; height: 36px; border-radius: 11px; background: var(--off); border: 1px solid var(--line); display: grid; place-items: center; color: var(--ink-2); flex: none; }
+  .bill-merchant b { display: block; font-family: var(--display); font-size: 14.5px; font-weight: 700; letter-spacing: -0.02em; }
+  .bill-merchant span { display: block; font-size: 12px; color: var(--muted); }
+  .bill-total { font-family: var(--display); font-weight: 700; font-size: 15px; white-space: nowrap; }
+  .rows { list-style: none; margin: 0; padding: 8px 0 4px; display: grid; gap: 2px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 8px; border-radius: 12px; font-size: 13.5px; color: var(--ink-2); opacity: 0; transform: translateY(6px); transition: opacity 420ms var(--ease), transform 420ms var(--ease), background 300ms ease; }
+  .row.in { opacity: 1; transform: none; }
+  .row .amt { color: var(--ink); font-weight: 500; white-space: nowrap; }
+  .row.flag { background: var(--rose); border: 1px solid var(--rose-b); color: var(--ink); align-items: flex-start; padding: 11px 12px; margin: 4px 0; }
+  .row.flag .lbl b { display: block; font-weight: 600; color: var(--ink); font-size: 13.5px; line-height: 1.35; }
+  .row.flag .lbl span { display: inline-flex; margin-top: 5px; font-size: 12px; font-weight: 600; color: var(--rose-t); background: #FFFFFF; border: 1px solid var(--rose-b); border-radius: 999px; padding: 2px 8px; }
+  .row.flag .amt { color: var(--rose-t); font-weight: 600; padding-top: 1px; }
+  .saved { margin-top: 10px; display: flex; align-items: center; justify-content: space-between; gap: 10px; background: var(--mint); border: 1px solid var(--mint-b); border-radius: 16px; padding: 12px 14px; opacity: 0; transform: translateY(6px); transition: opacity 480ms var(--ease), transform 480ms var(--ease); }
+  .saved.in { opacity: 1; transform: none; }
+  .saved .k { display: flex; align-items: center; gap: 8px; font-size: 13.5px; font-weight: 600; color: var(--em-h); }
+  .saved .v { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.03em; color: var(--em-h); white-space: nowrap; }
+  .saved .v small { font-size: 13px; font-weight: 600; }
+  .card-foot { display: flex; justify-content: center; padding: 12px 4px 2px; }
+  .card-foot button { background: none; border: 0; font-size: 13.5px; font-weight: 600; color: var(--em-h); padding: 6px 8px; border-radius: 8px; transition: color 160ms ease; }
+  .card-foot button:hover { color: var(--em); text-decoration: underline; text-underline-offset: 3px; }
+
+  /* Sections */
+  .sec { padding: 72px 0; }
+  .sec-head { max-width: 640px; margin-bottom: 32px; }
+  .sec-head.center { margin-left: auto; margin-right: auto; text-align: center; }
+  .kicker { font-size: 13px; font-weight: 600; color: var(--em-h); letter-spacing: 0.01em; }
+  h2 { margin-top: 10px; font-size: clamp(28px, 6.6vw, 40px); line-height: 1.1; font-weight: 800; letter-spacing: -0.04em; }
+  .sec-head p { margin: 12px 0 0; font-size: 16px; line-height: 1.6; color: var(--ink-2); }
+
+  /* Problem / Solution */
+  .ps { display: grid; gap: 16px; }
+  .ps-card { background: #FFFFFF; border: 1px solid var(--line); border-radius: 24px; padding: 14px 14px 24px; box-shadow: var(--sh-1); display: flex; flex-direction: column; transition: transform 400ms var(--ease), box-shadow 400ms var(--ease); }
+  .ps-card:hover { transform: translateY(-4px); box-shadow: var(--sh-2); }
+  .frame { position: relative; overflow: hidden; border-radius: 16px; border: 1px solid var(--line); background: var(--off); aspect-ratio: 4 / 3; }
+  .frame img { width: 100%; height: 100%; object-fit: cover; transition: transform 700ms var(--ease); }
+  .ps-card:hover .frame img, .step:hover .frame img { transform: scale(1.035); }
+  .ps-body { padding: 22px 8px 0; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 600; border-radius: 999px; padding: 5px 10px; }
+  .tag.rose { color: var(--rose-t); background: var(--rose); border: 1px solid var(--rose-b); }
+  .tag.mint { color: var(--em-h); background: var(--mint); border: 1px solid var(--mint-b); }
+  .ps-body h3 { margin-top: 14px; font-size: 23px; font-weight: 700; line-height: 1.2; }
+  .ps-body > p { margin: 10px 0 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+  .plist { list-style: none; margin: 18px 0 0; padding: 0; display: grid; gap: 10px; }
+  .plist li { display: flex; gap: 10px; align-items: flex-start; font-size: 14.5px; line-height: 1.5; color: var(--ink); }
+  .plist .ic { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; flex: none; margin-top: 1px; }
+  .plist.rose .ic { background: var(--rose); border: 1px solid var(--rose-b); color: var(--rose-t); }
+  .plist.mint .ic { background: var(--mint); border: 1px solid var(--mint-b); color: var(--em-h); }
+  .ps-note { margin: 20px 0 0; padding: 12px 14px; border-radius: 14px; font-size: 14px; line-height: 1.55; }
+  .ps-note.rose { background: var(--rose); border: 1px solid var(--rose-b); color: #9F1239; }
+  .ps-note.mint { background: var(--mint); border: 1px solid var(--mint-b); color: var(--em-h); }
+  .ps-note b { font-weight: 700; }
+  .ps-arrow { display: none; }
+
+  /* Steps */
+  .band { background: var(--off); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .steps { display: grid; gap: 16px; }
+  .step { background: #FFFFFF; border: 1px solid var(--line); border-radius: 24px; padding: 24px 22px 22px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--sh-1); transition: transform 400ms var(--ease), box-shadow 400ms var(--ease); }
+  .step:hover { transform: translateY(-4px); box-shadow: var(--sh-2); }
+  .step-top { display: flex; align-items: center; justify-content: space-between; }
+  .step-ico { width: 46px; height: 46px; border-radius: 14px; background: var(--mint); border: 1px solid var(--mint-b); color: var(--em-h); display: grid; place-items: center; }
+  .step-n { font-family: var(--display); font-weight: 700; font-size: 14px; color: #94A3B8; letter-spacing: 0.02em; }
+  .step h3 { font-size: 20px; font-weight: 700; line-height: 1.25; margin-top: 6px; }
+  .step p { margin: 0; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
+  .step .frame { margin-top: auto; aspect-ratio: 16 / 10; }
+  .mini { margin-top: auto; background: var(--off); border: 1px solid var(--line); border-radius: 16px; padding: 12px; display: grid; gap: 8px; }
+  .mini-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 11px; padding: 9px 11px; font-size: 13px; font-weight: 500; }
+  .mini-row .m { color: var(--muted); font-size: 12px; }
+  .mini-badge { font-size: 12px; font-weight: 600; color: var(--em-h); background: var(--mint); border: 1px solid var(--mint-b); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
+  .mini-badge.rose { color: var(--rose-t); background: var(--rose); border-color: var(--rose-b); }
+  .bar { height: 6px; border-radius: 6px; background: #EEF2F6; overflow: hidden; flex: 1; }
+  .bar i { display: block; height: 100%; border-radius: 6px; background: var(--em); transform-origin: left; transform: scaleX(0); transition: transform 1100ms var(--ease) 300ms; }
+  .in .bar i, .bar.full i { transform: scaleX(1); }
+  .mini-cat { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; font-size: 12.5px; color: var(--ink-2); }
+  .mini-cat b { font-weight: 600; color: var(--ink); font-size: 12.5px; }
+
+  /* Outcomes */
+  .outcomes { display: grid; gap: 14px; }
+  .outcome { background: #FFFFFF; border: 1px solid var(--line); border-radius: 22px; padding: 22px; box-shadow: var(--sh-1); transition: transform 400ms var(--ease), box-shadow 400ms var(--ease), border-color 300ms ease; }
+  .outcome:hover { transform: translateY(-5px); box-shadow: var(--sh-2); border-color: #D6DEE8; }
+  .outcome-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+  .outcome-cat { font-size: 13.5px; font-weight: 600; color: var(--ink-2); }
+  .outcome-badge { font-size: 12.5px; font-weight: 600; color: var(--em-h); background: var(--mint); border: 1px solid var(--mint-b); border-radius: 999px; padding: 5px 10px; white-space: nowrap; }
+  .outcome-amt { margin-top: 18px; font-family: var(--display); font-weight: 800; font-size: 36px; letter-spacing: -0.04em; line-height: 1; }
+  .outcome-amt small { font-size: 16px; font-weight: 600; color: var(--muted); letter-spacing: -0.01em; }
+  .outcome p { margin: 12px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--ink-2); }
+
+  /* Bottom CTA */
+  .cta-band { background: var(--off); border-top: 1px solid var(--line); padding: 72px 0; text-align: center; }
+  .cta-band h2 { margin-top: 0; }
+  .cta-band p { margin: 12px auto 0; max-width: 30em; color: var(--ink-2); font-size: 16px; line-height: 1.6; }
+  .cta-actions { display: grid; gap: 10px; max-width: 420px; margin: 26px auto 0; }
+
+  /* Footer */
+  footer { background: #FFFFFF; border-top: 1px solid var(--line); padding: 32px 0 36px; }
+  .foot { display: flex; flex-direction: column; gap: 18px; }
+  .foot-brand p { margin: 8px 0 0; font-size: 13.5px; color: var(--ink-2); }
+  .foot-quiet { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 12.5px; color: var(--muted); }
+  .foot-quiet a { color: var(--muted); text-decoration: underline; text-decoration-color: #CBD5E1; text-underline-offset: 3px; transition: color 160ms ease; }
+  .foot-quiet a:hover { color: var(--ink-2); }
+
+  /* Modals */
+  .overlay { position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-end; justify-content: center; padding: 0; background: rgba(15, 23, 42, 0.28); opacity: 0; visibility: hidden; transition: opacity 260ms ease, visibility 0s linear 320ms; }
+  .overlay.open { opacity: 1; visibility: visible; transition: opacity 260ms ease, visibility 0s; }
+  .modal { width: 100%; max-width: 440px; background: #FFFFFF; border: 1px solid var(--line); border-radius: 26px 26px 0 0; box-shadow: 0 30px 70px -24px rgba(15,23,42,0.3); padding: 22px 20px calc(22px + env(safe-area-inset-bottom)); position: relative; max-height: 92vh; overflow: auto; transform: translateY(16px) scale(0.96); opacity: 0; transition: transform 380ms var(--ease), opacity 260ms ease; }
+  .overlay.open .modal { transform: none; opacity: 1; }
+  .modal-x { position: absolute; top: 14px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: #FFFFFF; color: var(--ink-2); display: grid; place-items: center; transition: background 160ms ease, color 160ms ease; }
+  .modal-x:hover { background: var(--off); color: var(--ink); }
+  .modal h2 { font-size: 22px; margin: 14px 0 4px; font-weight: 700; }
+  .modal .m-sub { margin: 0 0 18px; font-size: 14px; color: var(--ink-2); }
+  .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; margin-top: 30px; background: var(--off); border: 1px solid var(--line); border-radius: 999px; }
+  .tab { border: 1px solid transparent; background: transparent; border-radius: 999px; height: 38px; font-size: 14px; font-weight: 600; color: var(--ink-2); transition: background 200ms ease, color 200ms ease; }
+  .tab[aria-selected="true"] { background: #FFFFFF; color: var(--ink); border-color: var(--line); box-shadow: var(--sh-1); }
+  .field { display: grid; gap: 6px; margin-bottom: 13px; }
+  .field label { font-size: 13px; font-weight: 600; color: var(--ink); }
+  .field input, .field select { height: 48px; width: 100%; border-radius: 12px; border: 1px solid var(--line); background: #FFFFFF; padding: 0 14px; font: inherit; font-size: 15px; color: var(--ink); transition: border-color 150ms ease, box-shadow 150ms ease; }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--em); box-shadow: 0 0 0 4px var(--mint); }
+  .form-err { margin: 0 0 12px; font-size: 13.5px; color: var(--rose-t); background: var(--rose); border: 1px solid var(--rose-b); border-radius: 12px; padding: 10px 12px; }
+  .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; color: var(--muted); font-size: 12.5px; }
+  .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+  .video-modal { max-width: 880px; }
+  .video-frame { margin-top: 16px; background: var(--off); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+  .video-frame video { width: 100%; height: auto; max-height: 72vh; background: var(--off); }
+
+  /* Motion */
+  .enter { opacity: 0; transform: translateY(14px); animation: enter 800ms var(--ease) forwards; }
+  .d1 { animation-delay: 80ms; } .d2 { animation-delay: 160ms; } .d3 { animation-delay: 240ms; } .d4 { animation-delay: 340ms; }
   @keyframes enter { to { opacity: 1; transform: none; } }
-  .reveal { opacity: 0; transform: translateY(14px); transition: opacity 600ms cubic-bezier(0.22, 1, 0.36, 1), transform 600ms cubic-bezier(0.22, 1, 0.36, 1); }
+  .reveal { opacity: 0; transform: translateY(14px); transition: opacity 760ms var(--ease), transform 760ms var(--ease); transition-delay: var(--rd, 0ms); }
   .reveal.in { opacity: 1; transform: none; }
 
-  /* ---------- Responsive ---------- */
   @media (min-width: 640px) {
-    .only-m { display: none; }
-    .only-d { display: inline; }
     .wrap { padding: 0 28px; }
-    .hero { padding: 48px 0 64px; }
-    .hero-cta { display: flex; flex-wrap: wrap; align-items: center; }
+    .hero { padding: 64px 0 88px; }
+    .hero-cta { display: flex; flex-wrap: wrap; }
     .hero-cta .btn-block { width: auto; }
-    .hero-cta-row { display: contents; }
-    .sarvam { grid-template-columns: repeat(3, 1fr); }
-    .overlay { align-items: center; padding: 20px; }
-    .modal { border-radius: 22px; padding: 26px 26px 24px; }
-    .cta-actions { grid-template-columns: 1fr 1fr; max-width: 460px; }
-    .foot { flex-direction: row; justify-content: space-between; align-items: center; }
+    .overlay { align-items: center; padding: 24px; }
+    .modal { border-radius: 26px; padding: 26px 28px 26px; transform: scale(0.96); }
+    .overlay.open .modal { transform: scale(1); }
+    .cta-actions { grid-template-columns: auto auto; justify-content: center; max-width: none; }
+    .foot { flex-direction: row; justify-content: space-between; align-items: flex-end; }
+    .foot-quiet { justify-content: flex-end; }
   }
   @media (min-width: 960px) {
     .nav-links { display: flex; }
-    .hero-grid { grid-template-columns: minmax(0, 1.02fr) minmax(0, 0.98fr); gap: 56px; align-items: center; }
-    h1 { font-size: 60px; margin-top: 20px; }
-    .sub { font-size: 17.5px; }
-    .pillars { grid-template-columns: repeat(3, 1fr); gap: 18px; }
-    .sarvam { grid-template-columns: repeat(4, 1fr); gap: 10px; }
-    .sec { padding: 88px 0; }
-    .receipt-well { padding: 26px 26px 28px; }
+    .hero-grid { grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 64px; }
+    h1 { font-size: 58px; }
+    .sub { font-size: 18px; }
+    .ps { grid-template-columns: 1fr 1fr; gap: 22px; }
+    .steps { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .outcomes { grid-template-columns: repeat(3, 1fr); gap: 20px; }
+    .sec { padding: 104px 0; }
+    .cta-band { padding: 96px 0; }
   }
-  @media (max-width: 359px) {
-    .preset .p-sub { display: none; }
-    .brand-ver { display: none; }
+  @media (max-width: 374px) {
+    .chip { font-size: 11.5px; }
+    .nav-signin { padding: 10px 8px; }
   }
   @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+    *, *::before, *::after { animation-duration: 0.001ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; transition-delay: 0ms !important; }
     html { scroll-behavior: auto; }
+    .phone-float { animation: none; }
   }
 </style>
 </head>
@@ -403,22 +280,20 @@ export const LANDING_HTML = `<!DOCTYPE html>
   <div class="wrap nav-in">
     <a href="/" class="brand" aria-label="Lekha home">
       <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
-        <rect x="0.5" y="0.5" width="31" height="31" rx="9" fill="#ECFDF5" stroke="#A7F3D0"/>
-        <path d="M9 7.5h14v15.2l-2.33-1.6-2.34 1.6-2.33-1.6-2.33 1.6L11.33 21.1 9 22.7V7.5z" fill="#FFFFFF" stroke="#059669" stroke-width="1.6" stroke-linejoin="round"/>
-        <path d="M12.5 12h7M12.5 15.5h4.5" stroke="#059669" stroke-width="1.6" stroke-linecap="round"/>
-        <path d="M17.2 18.6l1.6 1.6 3-3.2" stroke="#059669" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="1" y="1" width="30" height="30" rx="9" fill="#ECFDF5" stroke="#A7F3D0"/>
+        <path d="M9.5 10.5h9M9.5 15h13M9.5 19.5h6" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+        <path d="M18.5 20.5l2.2 2.2 4-4.4" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
       </svg>
       <span class="brand-name">Lekha</span>
-      <span class="brand-ver">v3</span>
     </a>
     <nav class="nav-links" aria-label="Sections">
-      <a href="#xray">Receipt X-Ray</a>
-      <a href="#pillars">What it does</a>
-      <a href="#sarvam">Sarvam AI</a>
+      <a href="#why">Why Lekha</a>
+      <a href="#how">How it works</a>
+      <a href="#stories">Household stories</a>
     </nav>
     <div class="nav-actions">
       <button type="button" class="nav-signin" data-open-auth="login">Sign in</button>
-      <button type="button" class="btn btn-primary btn-sm js-demo">Instant Demo</button>
+      <button type="button" class="btn btn-primary btn-sm js-demo">Try free</button>
     </div>
   </div>
 </header>
@@ -428,209 +303,229 @@ export const LANDING_HTML = `<!DOCTYPE html>
   <section class="hero">
     <div class="wrap hero-grid">
       <div class="hero-copy">
-        <div class="eyebrow enter"><span class="dot"></span>LEKHA v3 · RECOVERY AUTOPILOT</div>
-        <h1 class="enter d1">Find the charges <span class="accent">you can get back.</span></h1>
-        <p class="sub enter d2">Lekha reads your bills, flags illegal fees, and prepares the refund claim.</p>
+        <div class="eyebrow enter"><i></i>Built for Indian households</div>
+        <h1 class="enter d1">Stop overpaying on everyday bills and forgotten subscriptions.</h1>
+        <p class="sub enter d2">Snap any restaurant, hospital, or utility bill to spot unfair charges in seconds, track auto-pays, and send voice alerts to your parents in their own language.</p>
         <div class="hero-cta enter d3">
-          <button type="button" class="btn btn-primary btn-block js-demo" id="heroDemo">
-            <span class="lbl">Launch Instant Demo</span>
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9.5M9 4.5L12.5 8 9 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </button>
-          <div class="hero-cta-row">
-            <button type="button" class="btn btn-secondary" data-open-video>
-              <svg width="15" height="15" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.6" stroke="#059669" stroke-width="1.4"/><path d="M6.6 5.6v4.8L10.6 8 6.6 5.6z" fill="#059669"/></svg>
-              Watch preview
-            </button>
-            <button type="button" class="btn btn-secondary" data-open-auth="login">Sign in</button>
-          </div>
-          <button type="button" class="btn-text" data-open-auth="signup">New here? Create account →</button>
+          <button type="button" class="btn btn-primary btn-block js-demo" id="heroDemo"><span>Try interactive demo</span></button>
+          <button type="button" class="btn btn-secondary btn-block" data-open-auth="signup">Create free account</button>
         </div>
-        <p class="hero-note enter d3">
-          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="#059669" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          No sign-up needed for the demo. Built on 11 Sarvam AI products.
+        <div class="hero-walk enter d3">
+          <button type="button" class="text-link" data-open-video>
+            <span class="play-dot" aria-hidden="true"><svg width="9" height="10" viewBox="0 0 9 10"><path d="M1 1.2v7.6L8 5 1 1.2z" fill="#047857"/></svg></span>
+            Watch 20s walkthrough
+          </button>
+        </div>
+        <p class="trust enter d3">
+          <span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>Free to try</span>
+          <span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>No card needed</span>
+          <span><svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3.5 8.5l3 3 6-6.5" stroke="#059669" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>11 Indian languages</span>
         </p>
-        <p class="hero-err" id="demoErr" role="alert"></p>
+        <p class="inline-err" id="demoErr" role="alert"></p>
       </div>
 
-      <!-- Receipt X-Ray -->
-      <div class="xray enter d4" id="xray">
-        <div class="presets" role="tablist" aria-label="Sample bills">
-          <button type="button" class="preset" role="tab" data-preset="0" aria-selected="true">
-            <span class="p-name"><span class="only-m">Bawarchi</span><span class="only-d">Bawarchi Bistro</span></span><span class="p-sub">₹295 service charge</span>
-          </button>
-          <button type="button" class="preset" role="tab" data-preset="1" aria-selected="false">
-            <span class="p-name"><span class="only-m">Apollo</span><span class="only-d">Apollo Diagnostics</span></span><span class="p-sub">Overbill</span>
-          </button>
-          <button type="button" class="preset" role="tab" data-preset="2" aria-selected="false">
-            <span class="p-name">UPI Autopay</span><span class="p-sub">Hidden trap</span>
-          </button>
-        </div>
-
-        <div class="receipt-well">
-          <div class="receipt" id="receipt" aria-live="polite">
-            <div class="scan" aria-hidden="true"></div>
-            <div class="r-head">
-              <div class="r-merchant" id="rMerchant">Bawarchi Spice Bistro</div>
-              <div class="r-meta" id="rMeta">RECEIPT X-RAY · TAX INVOICE</div>
-            </div>
-            <ul class="r-lines" id="rLines"></ul>
-            <div class="r-foot">
-              <div class="cite" id="rCite"></div>
-              <div class="recover-row">
-                <div class="recover" id="recoverBadge"><span class="k">₹ Recoverable</span><span class="v" id="recoverVal">₹0</span></div>
-                <button type="button" class="recover-link js-demo">Recover this in Instant Demo
-                  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M3 8h9.5M9 4.5L12.5 8 9 11.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                </button>
+      <!-- Consumer bill preview -->
+      <div class="stage enter d4">
+        <div class="phone-float">
+          <div class="phone" id="billCard">
+            <div class="app-head">
+              <div class="app-hello">
+                <span class="avatar" aria-hidden="true">श</span>
+                <div><b>Sharma household</b><span>Bills checked this week</span></div>
               </div>
+              <span class="app-pill">3 bills</span>
+            </div>
+            <div class="chips" role="tablist" aria-label="Example bills">
+              <button type="button" class="chip" role="tab" data-bill="0" aria-selected="true">Dinner bill</button>
+              <button type="button" class="chip" role="tab" data-bill="1" aria-selected="false">Hospital bill</button>
+              <button type="button" class="chip" role="tab" data-bill="2" aria-selected="false">OTT auto-pay</button>
+            </div>
+            <div class="bill" id="bill" aria-live="polite">
+              <div class="sweep" aria-hidden="true"></div>
+              <div class="bill-top">
+                <div class="bill-merchant">
+                  <span class="bill-ico" id="billIco" aria-hidden="true"></span>
+                  <div><b id="billName">Bawarchi Bistro</b><span id="billKind">Dinner with family</span></div>
+                </div>
+                <span class="bill-total num" id="billTotal">₹2,450</span>
+              </div>
+              <ul class="rows" id="billRows"></ul>
+              <div class="saved" id="savedPill">
+                <span class="k"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><circle cx="8" cy="8" r="6.6" stroke="#047857" stroke-width="1.4"/><path d="M5.2 8.2l1.9 1.9 3.7-4" stroke="#047857" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Back in your pocket</span>
+                <span class="v num" id="savedVal">₹295</span>
+              </div>
+            </div>
+            <div class="card-foot">
+              <button type="button" class="js-demo">Try with your own bill →</button>
             </div>
           </div>
         </div>
-        <div class="xray-status"><span class="live"><i></i><span id="xraySrc">Receipt X-Ray</span></span><span>Tap a bill to scan</span></div>
       </div>
     </div>
   </section>
 
-  <!-- PILLARS -->
-  <section class="band sec" id="pillars">
+  <!-- PROBLEM → SOLUTION -->
+  <section class="sec" id="why">
     <div class="wrap">
       <div class="sec-head reveal">
-        <span class="kicker">Lekha v3</span>
-        <h2>Three ways Lekha protects your money.</h2>
+        <span class="kicker">The problem and the fix</span>
+        <h2>Small charges add up. Lekha catches them for you.</h2>
       </div>
-      <div class="pillars">
-        <article class="pillar reveal">
-          <div class="pillar-top">
-            <div class="pico" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M6 3.5h12v16l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4v-16z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 8h6M9 11h4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="16.5" cy="15.5" r="3.2" fill="#ECFDF5" stroke="currentColor" stroke-width="1.5"/><path d="M18.9 17.9l2 2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            </div>
-            <span class="pnum">01</span>
-          </div>
-          <h3>Recovery Autopilot<small>India's DoNotPay</small></h3>
-          <p>From flagged line item to a ready-to-file complaint.</p>
-          <div class="micro flow">
-            <div class="flow-step"><span class="n">1</span>Receipt X-Ray<span class="r">2 flagged</span></div>
-            <div class="flow-arrow"></div>
-            <div class="flow-step good"><span class="n">2</span>₹ Recovered tracker<span class="r">₹295</span></div>
-            <div class="flow-arrow"></div>
-            <div class="flow-step"><span class="n">3</span>NCH 1915 / CCPA packet<span class="r">1-tap</span></div>
+      <div class="ps">
+        <article class="ps-card reveal">
+          <div class="frame"><img src="/assets/problem-leaks.jpg" alt="A crumpled receipt, a renewal calendar and coins slipping from a wallet" loading="lazy" width="1152" height="864" /></div>
+          <div class="ps-body">
+            <span class="tag rose">The problem</span>
+            <h3>Where your money quietly disappears</h3>
+            <ul class="plist rose">
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>Unfair 10% service charges added to dinner bills</li>
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>Inflated hospital and lab line items</li>
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>Silent UPI and OTT auto-renewals</li>
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M3 3l6 6M9 3l-6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>Parents caught by confusing English billing traps</li>
+            </ul>
+            <p class="ps-note rose">This quietly costs Indian households <b class="num">₹15,000–₹30,000</b> a year, simply because fighting each <b class="num">₹295</b> overcharge feels like too much effort.</p>
           </div>
         </article>
 
-        <article class="pillar reveal">
-          <div class="pillar-top">
-            <div class="pico" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3.2l7 2.6v5.4c0 4.3-2.9 7.6-7 9.1-4.1-1.5-7-4.8-7-9.1V5.8l7-2.6z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 12.2l2.1 2.1 4-4.3" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-            </div>
-            <span class="pnum">02</span>
-          </div>
-          <h3>Family Guard Mode<small>Voice alerts for Aai &amp; Papa</small></h3>
-          <p>Warns parents before they approve a bad charge, in their own language.</p>
-          <div class="micro">
-            <div class="langs">
-              <span class="lang">मराठी</span><span class="lang">हिन्दी</span><span class="lang">தமிழ்</span><span class="lang">తెలుగు</span><span class="lang more">+10</span>
-            </div>
-            <div class="voice">
-              <span class="who">आ</span>
-              <span class="wave" aria-hidden="true"></span>
-              <span class="vl">mr-IN</span>
-            </div>
-          </div>
-        </article>
-
-        <article class="pillar reveal">
-          <div class="pillar-top">
-            <div class="pico" aria-hidden="true">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 13v-1a8 8 0 0116 0v1" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><rect x="3" y="12.5" width="4" height="6.5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><rect x="17" y="12.5" width="4" height="6.5" rx="1.6" stroke="currentColor" stroke-width="1.6"/><path d="M19 19c0 1.4-1.6 2.2-4 2.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
-            </div>
-            <span class="pnum">03</span>
-          </div>
-          <h3>Autonomous Family CFO<small>Powered by Sarvam Cowork MCP</small></h3>
-          <p>A weekly spoken brief on spending and money you can recover.</p>
-          <div class="micro">
-            <div class="brief">
-              <div class="brief-top"><span>WEEKLY BRIEF</span><b>Audio · हिन्दी</b></div>
-              <div class="player">
-                <span class="play" aria-hidden="true"><svg width="12" height="12" viewBox="0 0 12 12"><path d="M3.5 2.2v7.6L9.5 6 3.5 2.2z" fill="#FFFFFF"/></svg></span>
-                <span class="track"><i></i></span>
-                <span class="dur">0:48</span>
-              </div>
-              <div class="brief-stats">
-                <div><span>Recovered</span><b class="g">₹1,240</b></div>
-                <div><span>Pending claims</span><b>2</b></div>
-              </div>
-            </div>
+        <article class="ps-card reveal" style="--rd:120ms">
+          <div class="frame"><img src="/assets/solution-scan.jpg" alt="A phone scanning a bill, with rupee coins and a protective shield" loading="lazy" width="1152" height="864" /></div>
+          <div class="ps-body">
+            <span class="tag mint">The solution</span>
+            <h3>One calm shield for your whole household</h3>
+            <ul class="plist mint">
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Spots unfair charges in seconds</li>
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Drafts a polite refund message you can send in one tap</li>
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Tracks every recurring auto-pay before it renews</li>
+              <li><span class="ic" aria-hidden="true"><svg width="11" height="11" viewBox="0 0 12 12" fill="none"><path d="M2.5 6.3l2.3 2.3 4.7-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>Sends warm voice alerts to your parents in their own language</li>
+            </ul>
+            <p class="ps-note mint">One place for every bill, renewal and family alert, so <b>nothing slips through quietly</b>.</p>
           </div>
         </article>
       </div>
     </div>
   </section>
 
-  <!-- SARVAM -->
-  <section class="sec" id="sarvam">
+  <!-- 3 STEPS -->
+  <section class="sec band" id="how">
     <div class="wrap">
       <div class="sec-head reveal">
-        <span class="kicker">Powered by Sarvam AI</span>
-        <h2>All 11 Sarvam products, working together.</h2>
+        <span class="kicker">How it works</span>
+        <h2>How Lekha saves you money every week</h2>
       </div>
-      <div class="sarvam reveal">
-        <div class="sv"><b>Sarvam 105B</b><span>Reasoning</span></div>
-        <div class="sv"><b>Token Factory</b><span>Inference</span></div>
-        <div class="sv"><b>Sarvam Prism</b><span>Vision</span></div>
-        <div class="sv"><b>Saaras v3</b><span>Speech to text</span></div>
-        <div class="sv"><b>Bulbul v3</b><span>Text to speech</span></div>
-        <div class="sv"><b>Dictate v2</b><span>Voice typing</span></div>
-        <div class="sv"><b>Mayura</b><span>Translation</span></div>
-        <div class="sv"><b>Document AI</b><span>Bill extraction</span></div>
-        <div class="sv"><b>Samvaad Voice Agents</b><span>Voice agents</span></div>
-        <div class="sv"><b>Content Studio</b><span>Voice &amp; audio</span></div>
-        <div class="sv"><b>Sarvam Cowork</b><span>MCP agent</span></div>
+      <div class="steps">
+        <article class="step reveal">
+          <div class="step-top">
+            <span class="step-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M4 8V6a2 2 0 012-2h2M16 4h2a2 2 0 012 2v2M20 16v2a2 2 0 01-2 2h-2M8 20H6a2 2 0 01-2-2v-2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M8 12h8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+            <span class="step-n">01</span>
+          </div>
+          <h3>Spot and claim unfair charges</h3>
+          <p>Snap a bill, see what's optional or overcharged, and send a polite WhatsApp refund request in one tap.</p>
+          <div class="mini">
+            <div class="mini-row"><span>Dinner bill</span><span class="mini-badge rose num">₹295 optional</span></div>
+            <div class="mini-row"><span>Refund request drafted</span><span class="mini-badge">WhatsApp · 1 tap</span></div>
+          </div>
+        </article>
+
+        <article class="step reveal" style="--rd:120ms">
+          <div class="step-top">
+            <span class="step-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="15" rx="3" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M8 3.5v3M16 3.5v3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 13v2.5l1.8 1" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+            <span class="step-n">02</span>
+          </div>
+          <h3>Catch silent auto-pays</h3>
+          <p>See every recurring UPI mandate and OTT renewal before it hits your bank, with clear monthly category budgets.</p>
+          <div class="mini">
+            <div class="mini-row"><span>StreamMax renewal <span class="m">· in 3 days</span></span><span class="mini-badge num">₹699</span></div>
+            <div class="mini-cat"><span>Dining</span><span class="bar"><i style="width:62%"></i></span><b class="num">₹4,200</b></div>
+            <div class="mini-cat"><span>Streaming</span><span class="bar"><i style="width:34%"></i></span><b class="num">₹1,499</b></div>
+          </div>
+        </article>
+
+        <article class="step reveal" style="--rd:240ms">
+          <div class="step-top">
+            <span class="step-ico" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M12 3.5l7 2.6v5.2c0 4.2-2.9 7.5-7 9.2-4.1-1.7-7-5-7-9.2V6.1l7-2.6z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M9 12.2l2.1 2.1 4-4.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+            <span class="step-n">03</span>
+          </div>
+          <h3>Protect your whole family</h3>
+          <p>Send warm voice alerts to Aai or Papa in Marathi, Hindi, Tamil, Telugu, and 7 more languages whenever a suspicious charge shows up.</p>
+          <div class="frame"><img src="/assets/family-guard.jpg" alt="A mother and son smiling at a voice alert on a phone" loading="lazy" width="1152" height="864" /></div>
+        </article>
       </div>
     </div>
   </section>
 
-  <!-- CLOSING CTA -->
-  <section class="sec" style="padding-top:0">
+  <!-- OUTCOMES -->
+  <section class="sec" id="stories">
     <div class="wrap">
-      <div class="cta-card reveal">
-        <h2>See what your bills owe you.</h2>
-        <p>Open the demo household and try Recovery Autopilot in one tap.</p>
-        <div class="cta-actions">
-          <button type="button" class="btn btn-primary js-demo">Launch Instant Demo</button>
-          <button type="button" class="btn btn-secondary" data-open-auth="signup">Create account</button>
-        </div>
-        <p class="hero-err" id="demoErr2" role="alert" style="text-align:center"></p>
+      <div class="sec-head reveal">
+        <span class="kicker">Everyday wins</span>
+        <h2>Real savings from ordinary household bills</h2>
       </div>
+      <div class="outcomes">
+        <article class="outcome reveal">
+          <div class="outcome-top"><span class="outcome-cat">Dinner out</span><span class="outcome-badge num">Saved ₹295</span></div>
+          <div class="outcome-amt num">₹295</div>
+          <p>Spotted an optional service charge added silently to the family dinner bill.</p>
+        </article>
+        <article class="outcome reveal" style="--rd:120ms">
+          <div class="outcome-top"><span class="outcome-cat">Lab &amp; hospital bill</span><span class="outcome-badge num">Saved ₹650</span></div>
+          <div class="outcome-amt num">₹650</div>
+          <p>Flagged duplicate test consumables before paying at the counter.</p>
+        </article>
+        <article class="outcome reveal" style="--rd:240ms">
+          <div class="outcome-top"><span class="outcome-cat">Forgotten OTT renewals</span><span class="outcome-badge num">Saved ₹1,499/yr</span></div>
+          <div class="outcome-amt num">₹1,499<small>/yr</small></div>
+          <p>Cancelled two unused annual subscriptions before auto-debit.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOTTOM CTA -->
+  <section class="cta-band">
+    <div class="wrap reveal">
+      <h2>Start saving in 30 seconds</h2>
+      <p>Try the demo household and see what Lekha finds on everyday bills.</p>
+      <div class="cta-actions">
+        <button type="button" class="btn btn-primary js-demo">Try interactive demo</button>
+        <button type="button" class="btn btn-secondary" data-open-auth="login">Sign in</button>
+      </div>
+      <p class="inline-err" id="demoErr2" role="alert"></p>
     </div>
   </section>
 </main>
 
 <footer>
   <div class="wrap foot">
-    <div style="display:flex;align-items:center;gap:10px">
-      <span class="brand-name" style="font-size:15px">Lekha v3</span>
-      <span class="foot-note">· Sarvam Year-End Hackathon</span>
+    <div class="foot-brand">
+      <a href="/" class="brand" aria-label="Lekha home">
+        <svg class="brand-mark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="30" height="30" rx="9" fill="#ECFDF5" stroke="#A7F3D0"/>
+          <path d="M9.5 10.5h9M9.5 15h13M9.5 19.5h6" stroke="#059669" stroke-width="2" stroke-linecap="round"/>
+          <path d="M18.5 20.5l2.2 2.2 4-4.4" stroke="#059669" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <span class="brand-name">Lekha</span>
+      </a>
+      <p>Your family's everyday money saver &amp; bill protector.</p>
     </div>
-    <div class="foot-links">
-      <a href="#xray">Receipt X-Ray</a>
-      <a href="#pillars">What it does</a>
-      <button type="button" data-open-auth="login">Sign in</button>
-      <a href="https://github.com/ranjeetds/lekha" target="_blank" rel="noopener">GitHub</a>
+    <div class="foot-quiet">
+      <span>Powered by Sarvam AI across 11 Indian languages</span>
+      <a href="/.well-known/mcp.json">Developer &amp; API</a>
     </div>
   </div>
 </footer>
 
 <!-- AUTH MODAL -->
-<div class="overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle">
+<div class="overlay" id="authOverlay" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true">
   <div class="modal">
     <button type="button" class="modal-x" data-close aria-label="Close">
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     </button>
-    <div class="tabs" role="tablist" style="margin-top:34px">
+    <div class="tabs" role="tablist">
       <button type="button" class="tab" id="tabLogin" role="tab" aria-selected="true">Sign in</button>
       <button type="button" class="tab" id="tabSignup" role="tab" aria-selected="false">Create account</button>
     </div>
     <h2 id="authTitle">Welcome back</h2>
-    <p class="m-sub" id="authSub">Sign in to your Lekha workspace.</p>
+    <p class="m-sub" id="authSub">Sign in to your Lekha household.</p>
     <form id="authForm" novalidate>
       <div class="field" id="nameField" hidden>
         <label for="nameInput">Full name</label>
@@ -666,18 +561,18 @@ export const LANDING_HTML = `<!DOCTYPE html>
       <button type="submit" class="btn btn-primary btn-block" id="submitBtn">Sign in</button>
     </form>
     <div class="divider">or</div>
-    <button type="button" class="btn btn-secondary btn-block js-demo">Launch Instant Demo</button>
+    <button type="button" class="btn btn-secondary btn-block js-demo">Try interactive demo</button>
   </div>
 </div>
 
 <!-- VIDEO MODAL -->
-<div class="overlay" id="videoOverlay" role="dialog" aria-modal="true" aria-labelledby="videoTitle">
+<div class="overlay" id="videoOverlay" role="dialog" aria-modal="true" aria-labelledby="videoTitle" aria-hidden="true">
   <div class="modal video-modal">
     <button type="button" class="modal-x" data-close aria-label="Close">
       <svg width="14" height="14" viewBox="0 0 14 14" fill="none"><path d="M2 2l10 10M12 2L2 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
     </button>
-    <h2 id="videoTitle">Lekha in action</h2>
-    <p class="m-sub">A short preview of bill auditing and recovery.</p>
+    <h2 id="videoTitle" style="margin-top:4px; padding-right:40px">See Lekha in action</h2>
+    <p class="m-sub">A short walkthrough of checking a bill and getting money back.</p>
     <div class="video-frame">
       <video id="demoVideo" controls playsinline preload="metadata" src="/assets/demo.mp4"></video>
     </div>
@@ -688,7 +583,6 @@ export const LANDING_HTML = `<!DOCTYPE html>
 (function () {
   "use strict";
 
-  /* ---------- helpers ---------- */
   function $(id) { return document.getElementById(id); }
   function esc(s) {
     return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
@@ -701,12 +595,11 @@ export const LANDING_HTML = `<!DOCTYPE html>
   }
   var reduceMotion = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Instant Demo ---------- */
+  /* ---------- Demo ---------- */
   var demoBusy = false;
   function setDemoErr(msg) {
-    var a = $("demoErr"), b = $("demoErr2");
-    if (a) a.textContent = msg || "";
-    if (b) b.textContent = msg || "";
+    if ($("demoErr")) $("demoErr").textContent = msg || "";
+    if ($("demoErr2")) $("demoErr2").textContent = msg || "";
   }
   function launchDemo(btn) {
     if (demoBusy) return;
@@ -714,10 +607,7 @@ export const LANDING_HTML = `<!DOCTYPE html>
     setDemoErr("");
     var buttons = document.querySelectorAll(".js-demo");
     var saved = [];
-    for (var i = 0; i < buttons.length; i++) {
-      saved.push(buttons[i].innerHTML);
-      buttons[i].disabled = true;
-    }
+    for (var i = 0; i < buttons.length; i++) { saved.push(buttons[i].innerHTML); buttons[i].disabled = true; }
     if (btn) btn.innerHTML = '<span class="spin" aria-hidden="true"></span><span>Opening demo…</span>';
     fetch("/api/auth/demo", { method: "POST", credentials: "same-origin" })
       .then(function (resp) {
@@ -728,10 +618,7 @@ export const LANDING_HTML = `<!DOCTYPE html>
       })
       .catch(function (err) {
         demoBusy = false;
-        for (var j = 0; j < buttons.length; j++) {
-          buttons[j].disabled = false;
-          buttons[j].innerHTML = saved[j];
-        }
+        for (var j = 0; j < buttons.length; j++) { buttons[j].disabled = false; buttons[j].innerHTML = saved[j]; }
         setDemoErr(err && err.message ? err.message : "Network error. Please try again.");
       });
   }
@@ -740,217 +627,184 @@ export const LANDING_HTML = `<!DOCTYPE html>
     (function (b) { b.addEventListener("click", function () { launchDemo(b); }); })(demoBtns[di]);
   }
 
-  /* ---------- Receipt X-Ray ---------- */
-  var PRESETS = [
+  /* ---------- Bill preview ---------- */
+  var ICONS = {
+    dinner: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M7 3v7a2 2 0 002 2v9M5 3v5M9 3v5M17 3c-1.7 1.2-2.5 3.4-2.5 6 0 1.7.8 3 2.5 3v9" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    hospital: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="4" y="4" width="16" height="16" rx="4" stroke="currentColor" stroke-width="1.6"/><path d="M12 8.5v7M8.5 12h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>',
+    ott: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none"><rect x="3.5" y="5" width="17" height="12" rx="2.5" stroke="currentColor" stroke-width="1.6"/><path d="M9 20h6M10.5 9l4 2.5-4 2.5V9z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>'
+  };
+  var BILLS = [
     {
-      merchant: "Bawarchi Spice Bistro",
-      meta: "RECEIPT X-RAY · RESTAURANT BILL",
+      name: "Bawarchi Bistro", kind: "Dinner with family", total: "₹2,450", icon: "dinner", save: 295, suffix: "",
       text: "Paneer Tikka Masala — ₹450\\nDal Makhani — ₹380\\nButter Naan x4 — ₹240\\nService Charge 10% (Mandatory) — ₹250\\nGST on Service Charge 18% — ₹45\\nTotal Paid — ₹2,450",
-      fallback: {
-        lines: [
-          { text: "Paneer Tikka Masala — ₹450", amount_inr: 450, severity: "ok", tag: "", law: "" },
-          { text: "Dal Makhani — ₹380", amount_inr: 380, severity: "ok", tag: "", law: "" },
-          { text: "Butter Naan x4 — ₹240", amount_inr: 240, severity: "ok", tag: "", law: "" },
-          { text: "Service Charge 10% (Mandatory) — ₹250", amount_inr: 250, severity: "danger", tag: "Illegal Service Charge", law: "CCPA Guidelines (4 Jul 2022) — F. No. J-25/57/2022-CCPA" },
-          { text: "GST on Service Charge 18% — ₹45", amount_inr: 45, severity: "danger", tag: "GST on Service Charge", law: "CCPA Guidelines (4 Jul 2022) & CGST Act" },
-          { text: "Total Paid — ₹2,450", amount_inr: 2450, severity: "ok", tag: "", law: "" }
-        ],
-        summary: { total_flagged_lines: 2, estimated_recoverable_inr: 295, primary_law: "CCPA Guidelines (4 Jul 2022) — F. No. J-25/57/2022-CCPA" }
-      }
+      rows: [
+        { label: "Paneer tikka, dal makhani & naan", amt: "₹1,070" },
+        { flag: true, label: "Optional 10% service charge", note: "Save ₹295", amt: "₹295" },
+        { label: "Taxes and other items", amt: "₹1,085" }
+      ]
     },
     {
-      merchant: "Apollo Diagnostics Pune",
-      meta: "RECEIPT X-RAY · DIAGNOSTICS BILL",
+      name: "Apollo Diagnostics", kind: "Lab tests for Papa", total: "₹1,900", icon: "hospital", save: 650, suffix: "",
       text: "CBC Blood Panel — ₹450\\nLipid Profile — ₹800\\nDuplicate Sample Handling Fee — ₹450\\nExtra Convenience Fee — ₹200\\nTotal — ₹1,900",
-      fallback: {
-        lines: [
-          { text: "CBC Blood Panel — ₹450", amount_inr: 450, severity: "ok", tag: "", law: "" },
-          { text: "Lipid Profile — ₹800", amount_inr: 800, severity: "ok", tag: "", law: "" },
-          { text: "Duplicate Sample Handling Fee — ₹450", amount_inr: 450, severity: "warn", tag: "Hidden / Duplicate Fee", law: "CCPA Dark Patterns Guidelines 2023 (Drip Pricing)" },
-          { text: "Extra Convenience Fee — ₹200", amount_inr: 200, severity: "warn", tag: "Hidden / Duplicate Fee", law: "CCPA Dark Patterns Guidelines 2023 (Drip Pricing)" },
-          { text: "Total — ₹1,900", amount_inr: 1900, severity: "ok", tag: "", law: "" }
-        ],
-        summary: { total_flagged_lines: 2, estimated_recoverable_inr: 650, primary_law: "CCPA Dark Patterns Guidelines 2023 (Drip Pricing)" }
-      }
+      rows: [
+        { label: "Blood panel & lipid profile", amt: "₹1,250" },
+        { flag: true, label: "Duplicate billing & unlisted consumables", note: "Save ₹650", amt: "₹650" }
+      ]
     },
     {
-      merchant: "StreamMax OTT India",
-      meta: "RECEIPT X-RAY · UPI AUTOPAY DEBIT",
+      name: "Recurring UPI AutoPay", kind: "Monthly subscriptions", total: "₹748/mo", icon: "ott", save: 748, suffix: "/mo",
       text: "Free Trial Ended — Auto-Renew Mandate\\nUPI Autopay Monthly Plan — ₹699\\nPlatform Convenience Fee — ₹49",
-      fallback: {
-        lines: [
-          { text: "Free Trial Ended — Auto-Renew Mandate", amount_inr: 0, severity: "warn", tag: "UPI Autopay / OTT Trap", law: "RBI e-Mandate Framework (2021) & CCPA Dark Patterns Guidelines 2023" },
-          { text: "UPI Autopay Monthly Plan — ₹699", amount_inr: 699, severity: "warn", tag: "UPI Autopay / OTT Trap", law: "RBI e-Mandate Framework (2021) & CCPA Dark Patterns Guidelines 2023" },
-          { text: "Platform Convenience Fee — ₹49", amount_inr: 49, severity: "warn", tag: "Hidden / Duplicate Fee", law: "CCPA Dark Patterns Guidelines 2023 (Drip Pricing)" }
-        ],
-        summary: { total_flagged_lines: 3, estimated_recoverable_inr: 748, primary_law: "RBI e-Mandate Framework (2021) & CCPA Dark Patterns Guidelines 2023" }
-      }
+      rows: [
+        { label: "Streaming plan you still watch", amt: "₹199" },
+        { flag: true, label: "Unused streaming renewals", note: "Save ₹748/mo", amt: "₹748" }
+      ]
     }
   ];
 
-  var receipt = $("receipt");
+  var bill = $("bill");
   var runId = 0;
-
-  function splitLine(text) {
-    var t = String(text || "");
-    var m = t.match(/^(.*?)\s+[—-]\s+(₹?\s?[\d,]+(?:\.\d{1,2})?)$/);
-    if (m) {
-      var amt = m[2].replace(/\s/g, "");
-      if (amt.charAt(0) !== "₹") amt = "₹" + amt;
-      return { label: m[1], amt: amt };
-    }
-    return { label: t, amt: "" };
-  }
+  var shownSave = 0;
+  var countToken = 0;
 
   function normalize(data) {
     if (!data) return null;
-    var p = data.lines;
-    if (p && Array.isArray(p.lines)) return { lines: p.lines, summary: p.summary || {} };
-    if (Array.isArray(p)) return { lines: p, summary: data.summary || {} };
-    if (Array.isArray(data)) return { lines: data, summary: {} };
+    if (Array.isArray(data.lines)) return { lines: data.lines, summary: data.summary || {} };
+    if (data.lines && Array.isArray(data.lines.lines)) return { lines: data.lines.lines, summary: data.lines.summary || {} };
     return null;
   }
 
-  function fetchAnnotation(preset) {
+  function checkBill(b) {
     var ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
     var timer = setTimeout(function () { if (ctrl) ctrl.abort(); }, 2500);
     return fetch("/api/annotate", {
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: "same-origin",
-      body: JSON.stringify({ text: preset.text }),
+      body: JSON.stringify({ text: b.text }),
       signal: ctrl ? ctrl.signal : undefined
     }).then(function (resp) {
-      if (!resp.ok) throw new Error("annotate " + resp.status);
+      if (!resp.ok) throw new Error("status " + resp.status);
       return resp.json();
     }).then(function (data) {
       clearTimeout(timer);
       var n = normalize(data);
-      if (!n || !n.lines.length) throw new Error("empty");
-      n.source = "live";
-      return n;
+      var amt = n && n.summary ? Number(n.summary.estimated_recoverable_inr) : NaN;
+      return isFinite(amt) && amt > 0 ? amt : b.save;
     }).catch(function () {
       clearTimeout(timer);
-      var f = preset.fallback;
-      return { lines: f.lines, summary: f.summary, source: "local" };
+      return b.save;
     });
   }
 
-  function countUp(el, target) {
-    el.textContent = inr(target);
+  function countTo(el, from, to, suffix) {
+    var token = ++countToken;
+    var tail = suffix ? '<small>' + esc(suffix) + '</small>' : "";
+    if (reduceMotion || typeof requestAnimationFrame !== "function" || from === to) {
+      el.innerHTML = inr(to) + tail;
+      return;
+    }
+    var start = null, dur = 750;
+    function step(ts) {
+      if (token !== countToken) return;
+      if (start === null) start = ts;
+      var p = Math.min(1, (ts - start) / dur);
+      var eased = 1 - Math.pow(1 - p, 3);
+      el.innerHTML = inr(from + (to - from) * eased) + tail;
+      if (p < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+    setTimeout(function () { if (token === countToken) el.innerHTML = inr(to) + tail; }, dur + 250);
   }
 
-  function renderReceipt(preset, result, id) {
+  function renderBill(b, amount, id) {
     if (id !== runId) return;
-    $("rMerchant").textContent = preset.merchant;
-    $("rMeta").textContent = preset.meta;
-    var ul = $("rLines");
+    $("billName").textContent = b.name;
+    $("billKind").textContent = b.kind;
+    $("billTotal").textContent = b.total;
+    $("billIco").innerHTML = ICONS[b.icon];
     var html = "";
-    var flagged = [];
-    for (var i = 0; i < result.lines.length; i++) {
-      var l = result.lines[i];
-      var parts = splitLine(l.text);
-      var isFlag = l.severity === "danger" || l.severity === "warn";
-      var isTotal = /^total\\b/i.test(String(l.text || "").trim());
-      if (isFlag) flagged.push(l);
-      html += '<li class="r-line' + (isFlag ? " flag" : "") + (isTotal ? " total" : "") + '">'
-        + '<span class="lbl">' + esc(parts.label) + '</span>'
-        + '<span class="amt">' + esc(parts.amt) + '</span>'
-        + (isFlag && l.tag ? '<span class="r-tag"><svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2L14.4 13.4H1.6L8 2.2z" stroke="#DC2626" stroke-width="1.5" stroke-linejoin="round"/><path d="M8 6.4v3.2M8 11.4v.2" stroke="#DC2626" stroke-width="1.5" stroke-linecap="round"/></svg>' + esc(l.tag) + '</span>' : "")
-        + '</li>';
+    for (var i = 0; i < b.rows.length; i++) {
+      var r = b.rows[i];
+      if (r.flag) {
+        html += '<li class="row flag"><span class="lbl"><b>' + esc(r.label) + '</b><span class="num">' + esc(r.note) + '</span></span><span class="amt num">' + esc(r.amt) + '</span></li>';
+      } else {
+        html += '<li class="row"><span class="lbl">' + esc(r.label) + '</span><span class="amt num">' + esc(r.amt) + '</span></li>';
+      }
     }
-    ul.innerHTML = html;
-
-    var law = (result.summary && result.summary.primary_law) || (flagged[0] && flagged[0].law) || "Consumer Protection Act, 2019";
-    var count = (result.summary && result.summary.total_flagged_lines != null) ? result.summary.total_flagged_lines : flagged.length;
-    $("rCite").innerHTML = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 1.8l5.2 2v3.9c0 3.1-2.1 5.5-5.2 6.6-3.1-1.1-5.2-3.5-5.2-6.6V3.8l5.2-2z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><path d="M5.8 8l1.6 1.6 2.9-3.1" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-      + '<span><b>' + esc(law) + '</b> · ' + esc(count) + ' line' + (count === 1 ? "" : "s") + ' flagged</span>';
-
-    var rec = result.summary && result.summary.estimated_recoverable_inr;
-    if (rec == null) {
-      rec = 0;
-      for (var k = 0; k < flagged.length; k++) rec += Number(flagged[k].amount_inr || 0);
-    }
-    var badge = $("recoverBadge");
-    badge.classList.remove("pop");
-    void badge.offsetWidth;
-    badge.classList.add("pop");
-    countUp($("recoverVal"), rec);
-
-    $("xraySrc").textContent = result.source === "live" ? "Live · /api/annotate" : "Receipt X-Ray · sample bill";
-
-    var items = ul.querySelectorAll(".r-line");
-    for (var j = 0; j < items.length; j++) {
+    $("billRows").innerHTML = html;
+    var pill = $("savedPill");
+    pill.classList.remove("in");
+    var rows = $("billRows").querySelectorAll(".row");
+    for (var j = 0; j < rows.length; j++) {
       (function (el, idx) {
-        setTimeout(function () { if (id === runId) el.classList.add("in"); }, reduceMotion ? 0 : 260 + idx * 90);
-      })(items[j], j);
+        setTimeout(function () { if (id === runId) el.classList.add("in"); }, reduceMotion ? 0 : 180 + idx * 110);
+      })(rows[j], j);
     }
+    setTimeout(function () {
+      if (id !== runId) return;
+      pill.classList.add("in");
+      countTo($("savedVal"), shownSave, amount, b.suffix);
+      shownSave = amount;
+    }, reduceMotion ? 0 : 180 + rows.length * 110 + 80);
   }
 
-  function runPreset(idx) {
-    var preset = PRESETS[idx];
-    if (!preset) return;
+  function showBill(idx) {
+    var b = BILLS[idx];
+    if (!b) return;
     var id = ++runId;
-    var tabs = document.querySelectorAll(".preset");
-    for (var i = 0; i < tabs.length; i++) tabs[i].setAttribute("aria-selected", String(i === idx));
-
-    receipt.classList.remove("scanning");
-    void receipt.offsetWidth;
-    receipt.style.setProperty("--scan-h", receipt.offsetHeight + "px");
-    receipt.classList.add("scanning");
-
-    var pending = document.querySelectorAll("#rLines .r-line");
-    for (var p = 0; p < pending.length; p++) pending[p].style.opacity = "0.35";
-
+    var chips = document.querySelectorAll(".chip");
+    for (var i = 0; i < chips.length; i++) chips[i].setAttribute("aria-selected", String(i === idx));
+    bill.classList.remove("sweeping");
+    void bill.offsetWidth;
+    bill.classList.add("sweeping");
     var started = Date.now();
-    fetchAnnotation(preset).then(function (result) {
-      var wait = reduceMotion ? 0 : Math.max(0, 650 - (Date.now() - started));
-      setTimeout(function () { renderReceipt(preset, result, id); }, wait);
+    checkBill(b).then(function (amount) {
+      var wait = reduceMotion ? 0 : Math.max(0, 380 - (Date.now() - started));
+      setTimeout(function () { renderBill(b, amount, id); }, wait);
     });
   }
 
-  var presetBtns = document.querySelectorAll(".preset");
-  for (var pi = 0; pi < presetBtns.length; pi++) {
-    (function (b) {
-      b.addEventListener("click", function () { runPreset(Number(b.getAttribute("data-preset"))); });
-    })(presetBtns[pi]);
+  var chipBtns = document.querySelectorAll(".chip");
+  for (var ci = 0; ci < chipBtns.length; ci++) {
+    (function (c) { c.addEventListener("click", function () { showBill(Number(c.getAttribute("data-bill"))); }); })(chipBtns[ci]);
   }
-  receipt.addEventListener("animationend", function (e) {
-    if (e.animationName === "scan") receipt.classList.remove("scanning");
-  });
-  setTimeout(function () { runPreset(0); }, 350);
+  bill.addEventListener("animationend", function (e) { if (e.animationName === "sweep") bill.classList.remove("sweeping"); });
+  setTimeout(function () { showBill(0); }, 420);
 
   /* ---------- Modals ---------- */
   var authOverlay = $("authOverlay");
   var videoOverlay = $("videoOverlay");
   var video = $("demoVideo");
   var lastFocus = null;
+  var isSignupMode = false;
 
   function openOverlay(ov) {
     lastFocus = document.activeElement;
     ov.classList.add("open");
+    ov.setAttribute("aria-hidden", "false");
     document.body.style.overflow = "hidden";
-    var f = ov.querySelector("input:not([type=hidden]), button");
+    var f = ov.querySelector(".modal-x");
     if (ov === authOverlay) f = isSignupMode ? $("nameInput") : $("emailInput");
-    setTimeout(function () { if (f) f.focus(); }, 60);
+    setTimeout(function () { if (f) f.focus({ preventScroll: true }); }, 80);
   }
   function closeOverlay(ov) {
+    if (!ov.classList.contains("open")) return;
     ov.classList.remove("open");
+    ov.setAttribute("aria-hidden", "true");
     if (ov === videoOverlay && video) { try { video.pause(); } catch (e) {} }
     if (!authOverlay.classList.contains("open") && !videoOverlay.classList.contains("open")) document.body.style.overflow = "";
-    if (lastFocus && lastFocus.focus) lastFocus.focus();
+    if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
   }
 
   /* ---------- Auth ---------- */
-  var isSignupMode = false;
   function setAuthMode(signup) {
     isSignupMode = !!signup;
     $("tabLogin").setAttribute("aria-selected", String(!isSignupMode));
     $("tabSignup").setAttribute("aria-selected", String(isSignupMode));
     $("nameField").hidden = !isSignupMode;
     $("langField").hidden = !isSignupMode;
-    $("authTitle").textContent = isSignupMode ? "Create your account" : "Welcome back";
-    $("authSub").textContent = isSignupMode ? "Start auditing bills and recovering charges." : "Sign in to your Lekha workspace.";
+    $("authTitle").textContent = isSignupMode ? "Create your free account" : "Welcome back";
+    $("authSub").textContent = isSignupMode ? "Start protecting your household's money today." : "Sign in to your Lekha household.";
     $("submitBtn").textContent = isSignupMode ? "Create account" : "Sign in";
     $("passInput").setAttribute("autocomplete", isSignupMode ? "new-password" : "current-password");
     showErr("");
@@ -960,7 +814,6 @@ export const LANDING_HTML = `<!DOCTYPE html>
     e.textContent = msg || "";
     e.hidden = !msg;
   }
-
   var authOpeners = document.querySelectorAll("[data-open-auth]");
   for (var ai = 0; ai < authOpeners.length; ai++) {
     (function (b) {
@@ -983,10 +836,7 @@ export const LANDING_HTML = `<!DOCTYPE html>
     if (isSignupMode) {
       payload.name = $("nameInput").value.trim();
       payload.preferred_lang = $("langInput").value;
-      if (!payload.name || !email || password.length < 6) {
-        showErr("Name, valid email, and password (6+ chars) are required.");
-        return;
-      }
+      if (!payload.name || !email || password.length < 6) { showErr("Name, valid email, and password (6+ chars) are required."); return; }
     } else if (!email || !password) {
       showErr("Enter your email and password.");
       return;
@@ -1001,7 +851,7 @@ export const LANDING_HTML = `<!DOCTYPE html>
       body: JSON.stringify(payload)
     }).then(function (resp) {
       return resp.json().catch(function () { return {}; }).then(function (data) {
-        if (!resp.ok) throw new Error(data.error || "Authentication failed");
+        if (!resp.ok) throw new Error(data.error || "Something went wrong. Please try again.");
         window.location.href = "/app";
       });
     }).catch(function (err) {
@@ -1016,12 +866,9 @@ export const LANDING_HTML = `<!DOCTYPE html>
   for (var vi = 0; vi < vidOpeners.length; vi++) {
     vidOpeners[vi].addEventListener("click", function () { openOverlay(videoOverlay); });
   }
-
   var closers = document.querySelectorAll("[data-close]");
-  for (var ci = 0; ci < closers.length; ci++) {
-    closers[ci].addEventListener("click", function (e) {
-      closeOverlay(e.currentTarget.closest(".overlay"));
-    });
+  for (var xi = 0; xi < closers.length; xi++) {
+    closers[xi].addEventListener("click", function (e) { closeOverlay(e.currentTarget.closest(".overlay")); });
   }
   [authOverlay, videoOverlay].forEach(function (ov) {
     ov.addEventListener("click", function (e) { if (e.target === ov) closeOverlay(ov); });
@@ -1032,28 +879,17 @@ export const LANDING_HTML = `<!DOCTYPE html>
     else if (authOverlay.classList.contains("open")) closeOverlay(authOverlay);
   });
 
-  /* ---------- Reveal on scroll ---------- */
+  /* ---------- Scroll reveals ---------- */
   var reveals = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window && !reduceMotion) {
     var io = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
         if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
       });
-    }, { threshold: 0.12 });
+    }, { threshold: 0.14, rootMargin: "0px 0px -6% 0px" });
     reveals.forEach(function (el) { io.observe(el); });
   } else {
     reveals.forEach(function (el) { el.classList.add("in"); });
-  }
-
-  /* ---------- Voice waveform bars ---------- */
-  var wave = document.querySelector(".wave");
-  if (wave) {
-    var hs = [8, 14, 20, 11, 17, 22, 13, 9, 18, 21, 12, 16, 7, 15, 19, 10, 14, 8];
-    var s = "";
-    for (var w = 0; w < hs.length; w++) {
-      s += '<i style="height:' + hs[w] + 'px;animation-delay:' + (w * 70) + 'ms"></i>';
-    }
-    wave.innerHTML = s;
   }
 })();
 <\/script>
