@@ -7,3 +7,6 @@ account_id = "4194da7f9650860bd1f6d964c9a26805"
 binding = "DB"
 database_name = "lekha-db"
 database_id = "9b15d90a-edbc-463f-8389-1c10088bc711"
+
+[assets]
+directory = "./public"

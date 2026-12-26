@@ -446,3 +446,68 @@ Output ONLY valid JSON.`,
     refund_likelihood_pct: Number.isFinite(pct) ? Math.max(0, Math.min(100, Math.round(pct))) : 65,
   };
 }
+
+// 12. Sarvam 105B Subscription & Recurring Trap Radar Audit
+export async function auditSubscriptions105B(subscriptions, prismScores, apiKey) {
+  const resp = await fetch(`${SARVAM_BASE}/v2/chat/completions`, {
+    method: "POST",
+    headers: {
+      "api-subscription-key": apiKey,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      model: "sarvam-105b",
+      temperature: 0.2,
+      reasoning_effort: "low",
+      max_tokens: 1400,
+      response_format: { type: "json_object" },
+      messages: [
+        {
+          role: "system",
+          content: `You are Lekha's Subscription & Recurring Trap Auditor for Indian households.
+Analyze the user's recurring subscriptions and return STRICT JSON with exact keys:
+{
+  "total_monthly_inr": number,
+  "total_annual_inr": number,
+  "estimated_annual_savings_inr": number,
+  "flagged_traps": [
+    {
+      "id": string,
+      "merchant": string,
+      "leak_flag": string (short punchy flag like "Unused 28d — pause or downgrade" or "Duplicate delivery fee overlap"),
+      "monthly_savings_inr": number,
+      "action": string (concrete 1-sentence India-specific cancellation/downgrade/bundle step)
+    }
+  ],
+  "summary_en": string (2 crisp sentences summarizing total recurring burn and top annual savings)
+}
+Output ONLY valid JSON.`,
+        },
+        {
+          role: "user",
+          content: `Prism signals: ${JSON.stringify(prismScores)}\n\nSubscriptions:\n${JSON.stringify(subscriptions)}`,
+        },
+      ],
+    }),
+  });
+  if (!resp.ok) {
+    throw new Error(`Sarvam 105B subscription audit failed (${resp.status}): ${await resp.text()}`);
+  }
+  const data = await resp.json();
+  const content = (data?.choices?.[0]?.message?.content || "{}").trim();
+  const cleaned = content.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+  let parsed = {};
+  try {
+    parsed = JSON.parse(cleaned);
+  } catch {
+    const m = cleaned.match(/\{[\s\S]*\}/);
+    parsed = m ? JSON.parse(m[0]) : {};
+  }
+  return {
+    total_monthly_inr: Number(parsed.total_monthly_inr || 0),
+    total_annual_inr: Number(parsed.total_annual_inr || 0),
+    estimated_annual_savings_inr: Number(parsed.estimated_annual_savings_inr || 0),
+    flagged_traps: Array.isArray(parsed.flagged_traps) ? parsed.flagged_traps : [],
+    summary_en: String(parsed.summary_en || "Subscription audit complete. Review the flagged recurring traps.").trim(),
+  };
+}

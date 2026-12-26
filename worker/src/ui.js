@@ -6,63 +6,108 @@ export const SAAS_HTML = `<!DOCTYPE html>
 <title>Workspace — Lekha AI Spend Auditor</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script src="https://cdn.tailwindcss.com"></script>
+<script src="https://unpkg.com/lucide@latest"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
 <style>
-  body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
-  .font-mono { font-family: 'JetBrains Mono', ui-monospace, monospace; }
-  .nav-item.active { background: rgba(99, 102, 241, 0.18); color: #ffffff; border-color: rgba(129, 140, 248, 0.4); }
+  :root { color-scheme: light; }
+  body { font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif; }
+  .font-mono, .tabular { font-family: 'JetBrains Mono', ui-monospace, monospace; font-variant-numeric: tabular-nums; }
+  body { background: #FAFAFA; color: #111827; }
+  .nav-item { color: #4b5563; }
+  .nav-item:hover { background: #f3f4f6; color: #111827; }
+  .nav-item.active {
+    background: #ecfdf5;
+    color: #065f46;
+    border-color: #a7f3d0;
+    font-weight: 600;
+  }
+  .nav-item.active i, .nav-item.active svg { color: #059669; }
+  @keyframes viewEnter {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  main > section:not(.hidden) { animation: viewEnter 0.28s cubic-bezier(0.22, 1, 0.36, 1); }
+  @keyframes shimmer {
+    0% { background-position: -200% 0; }
+    100% { background-position: 200% 0; }
+  }
+  .shimmer {
+    background: linear-gradient(90deg, rgba(148,163,184,0.12) 25%, rgba(148,163,184,0.24) 50%, rgba(148,163,184,0.12) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s infinite linear;
+  }
+  @media print {
+    aside, header, button, #toastStack, #flexCardModal { display: none !important; }
+    body, main { background: #ffffff !important; color: #0f172a !important; padding: 0 !important; margin: 0 !important; }
+    section { display: block !important; page-break-inside: avoid; }
+    #view-auditor, #view-budgets, #view-coach, #view-bots, #view-exports { display: none !important; }
+  }
 </style>
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased">
 <div class="min-h-screen flex flex-col lg:flex-row">
   <!-- Sidebar -->
-  <aside class="lg:w-64 bg-slate-950 text-slate-300 flex flex-col shrink-0 border-r border-slate-800">
-    <div class="p-5 border-b border-slate-800/80 flex items-center justify-between">
+  <aside class="lg:w-64 bg-white text-gray-700 flex flex-col shrink-0 border-r border-gray-200">
+    <div class="p-5 border-b border-gray-200 flex items-center justify-between">
       <a href="/" class="flex items-center gap-3">
-        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-violet-600 flex items-center justify-center text-white font-bold text-lg shadow-lg">ले</div>
+        <div class="w-9 h-9 rounded-xl bg-[#059669] flex items-center justify-center text-white font-bold text-base">ले</div>
         <div>
-          <div class="font-bold text-white tracking-tight leading-none text-lg">Lekha</div>
-          <div class="text-[11px] text-slate-400 mt-1">Cloud D1 Workspace</div>
+          <div class="font-bold text-gray-900 tracking-tight leading-none text-base">Lekha</div>
+          <div class="text-[10px] font-mono uppercase tracking-wider text-[#059669] mt-1">Cloud D1 · 10 AI</div>
         </div>
       </a>
     </div>
 
-    <nav class="p-3 space-y-1 flex-1">
-      <button data-view="dashboard" class="nav-item active w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
-        <span class="flex items-center gap-2.5"><span>📊</span> Overview</span>
+    <nav class="p-3 space-y-1 flex-1 overflow-y-auto">
+      <div class="px-3 pt-1 pb-1 text-[10px] font-mono uppercase tracking-widest text-slate-500">Workspace</div>
+      <button data-view="dashboard" class="nav-item active w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview</span>
       </button>
-      <button data-view="auditor" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
-        <span class="flex items-center gap-2.5"><span>🧾</span> Auditor &amp; Dictate</span>
-        <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-500/25 text-indigo-300">10 AI</span>
+      <button data-view="auditor" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="scan-line" class="w-4 h-4"></i> Auditor &amp; Dictate</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">10 AI</span>
       </button>
-      <button data-view="ledger" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
-        <span class="flex items-center gap-2.5"><span>📚</span> Spend Ledger</span>
+      <button data-view="ledger" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="book-open" class="w-4 h-4"></i> Spend Ledger</span>
         <span id="navLedgerCount" class="text-[11px] font-mono text-slate-400">0</span>
       </button>
-      <button data-view="budgets" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
-        <span class="flex items-center gap-2.5"><span>🎯</span> Budgets &amp; Goals</span>
+      <button data-view="subscriptions" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="radar" class="w-4 h-4"></i> Subscriptions</span>
+        <span id="navSubCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200">0</span>
       </button>
-      <button data-view="disputes" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
-        <span class="flex items-center gap-2.5"><span>⚖️</span> Dispute Center</span>
-        <span id="navDisputeCount" class="text-[10px] px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 font-semibold">0</span>
+      <button data-view="disputes" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="scale" class="w-4 h-4"></i> Dispute Center</span>
+        <span id="navDisputeCount" class="text-[10px] font-mono px-1.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 font-semibold">0</span>
       </button>
-      <button data-view="coach" class="nav-item w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium border border-transparent hover:bg-slate-900 transition">
-        <span class="flex items-center gap-2.5"><span>🎙️</span> Voice Coach</span>
+      <button data-view="budgets" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="target" class="w-4 h-4"></i> Budgets &amp; Goals</span>
+      </button>
+      <button data-view="coach" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="mic" class="w-4 h-4"></i> Voice Coach</span>
+      </button>
+
+      <div class="px-3 pt-4 pb-1 text-[10px] font-mono uppercase tracking-widest text-slate-500">Automation &amp; Platform</div>
+      <button data-view="bots" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="bot" class="w-4 h-4"></i> Bots &amp; Channels</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">LIVE</span>
+      </button>
+      <button data-view="exports" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="code-2" class="w-4 h-4"></i> Exports &amp; API</span>
       </button>
     </nav>
 
     <!-- User Profile Footer -->
-    <div class="p-4 m-3 rounded-xl bg-slate-900 border border-slate-800 space-y-2">
+    <div class="p-4 m-3 rounded-xl bg-[#FAFAFA] border border-gray-200 space-y-2">
       <div class="flex items-center justify-between">
         <div class="min-w-0">
-          <div id="userName" class="text-xs font-bold text-white truncate">Loading...</div>
-          <div id="userEmail" class="text-[11px] text-slate-400 truncate"></div>
+          <div id="userName" class="text-xs font-semibold text-gray-900 truncate">Loading...</div>
+          <div id="userEmail" class="text-[11px] text-gray-500 truncate"></div>
         </div>
-        <span id="userPlan" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Free</span>
+        <span id="userPlan" class="text-[10px] font-semibold px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">Free</span>
       </div>
-      <button id="logoutBtn" class="w-full py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-300 font-medium transition">Sign Out</button>
+      <button id="logoutBtn" class="w-full py-1.5 rounded-lg bg-white hover:bg-gray-100 border border-gray-200 text-xs text-gray-700 font-medium transition">Sign Out</button>
     </div>
   </aside>
 
@@ -100,13 +145,13 @@ export const SAAS_HTML = `<!DOCTYPE html>
 
       <!-- VIEW 1: DASHBOARD -->
       <section id="view-dashboard" class="space-y-6">
-        <div class="rounded-2xl bg-gradient-to-r from-slate-950 via-indigo-950 to-slate-900 border border-indigo-500/30 p-4 sm:p-5 text-white flex flex-wrap items-center justify-between gap-3 shadow-md">
+        <div class="rounded-2xl bg-white border border-gray-200 p-4 sm:p-5 text-gray-900 flex flex-wrap items-center justify-between gap-3 shadow-sm">
           <div class="space-y-0.5">
-            <div class="text-[11px] font-mono uppercase tracking-wider text-emerald-300">10 Live Sarvam AI Services · Cloud D1</div>
+            <div class="text-[11px] font-mono uppercase tracking-wider text-[#059669]">10 Live Sarvam AI Services · Cloud D1</div>
             <div class="text-sm sm:text-base font-bold">Share your household savings streak with friends &amp; family</div>
           </div>
-          <button id="openFlexCardBtn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shadow-sm transition">
-            💎 Shareable Savings Flex Card (PNG)
+          <button id="openFlexCardBtn" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition">
+            Shareable Savings Flex Card (PNG)
           </button>
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -204,7 +249,7 @@ export const SAAS_HTML = `<!DOCTYPE html>
             <button id="auditBtn" type="button" class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold text-sm shadow-sm transition disabled:opacity-50">
               Run 7-Service Sarvam Audit &amp; Save to Cloud
             </button>
-            <div id="pipelineSteps" class="hidden p-3 rounded-xl bg-slate-900 text-slate-200 text-[11px] font-mono"></div>
+            <div id="pipelineSteps" class="hidden p-3 rounded-xl bg-[#FAFAFA] text-slate-200 text-[11px] font-mono"></div>
           </div>
 
           <div class="lg:col-span-7 space-y-4">
@@ -262,7 +307,7 @@ export const SAAS_HTML = `<!DOCTYPE html>
         <div class="bg-gradient-to-r from-indigo-50 via-white to-violet-50 rounded-2xl border border-indigo-200 p-4 shadow-sm space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 class="text-xs font-bold text-indigo-950">🔎 Semantic Ledger Search (EmbeddingGemma 2)</h2>
+              <h2 class="text-xs font-bold text-indigo-950">Semantic Ledger Search (EmbeddingGemma 2)</h2>
               <p class="text-[11px] text-slate-600">Search by meaning across all bills — e.g. "service charge", "duplicate subscription", "medical 80D", "late fee".</p>
             </div>
             <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 font-semibold">POST /api/search</span>
@@ -336,21 +381,21 @@ export const SAAS_HTML = `<!DOCTYPE html>
           <div id="disputeTotalBadge" class="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-xs font-bold text-rose-700 font-mono">₹0 Recoverable</div>
         </div>
         <!-- Live Merchant Negotiation Roleplay (beats MolBhav) -->
-        <div class="bg-slate-950 text-slate-100 rounded-2xl border border-indigo-500/30 p-5 shadow-lg space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 pb-3">
+        <div class="bg-white text-gray-900 rounded-2xl border border-gray-200 p-5 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-gray-200 pb-3">
             <div>
-              <div class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-emerald-400">
+              <div class="inline-flex items-center gap-1.5 text-[10px] font-mono uppercase tracking-wider text-[#059669]">
                 <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span> Live Refund Roleplay · 105B Conversations + Saaras v4 + Bulbul v3
               </div>
-              <h3 class="text-sm sm:text-base font-bold text-white mt-0.5">⚖️ Live Merchant Negotiation Simulator</h3>
+              <h3 class="text-sm sm:text-base font-bold text-gray-900 mt-0.5">Live Merchant Negotiation Simulator</h3>
               <p class="text-xs text-slate-400">Pick any flagged bill and rehearse your refund call by voice or text before calling the merchant.</p>
             </div>
             <div class="w-44 space-y-1">
               <div class="flex items-center justify-between text-[11px] font-mono">
                 <span class="text-slate-400">Refund Odds</span>
-                <span id="negLikelihoodPct" class="text-emerald-400 font-bold">--%</span>
+                <span id="negLikelihoodPct" class="text-[#059669] font-bold">--%</span>
               </div>
-              <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div class="h-2 rounded-full bg-gray-200 overflow-hidden">
                 <div id="negLikelihoodBar" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-300" style="width: 0%"></div>
               </div>
             </div>
@@ -359,25 +404,25 @@ export const SAAS_HTML = `<!DOCTYPE html>
           <div class="grid md:grid-cols-12 gap-3 items-end">
             <div class="md:col-span-5">
               <label class="block text-[11px] font-medium text-slate-400 mb-1">Flagged Bill to Negotiate</label>
-              <select id="negBillSelect" class="w-full rounded-xl bg-slate-900 border border-slate-700 px-3 py-2 text-xs text-white focus:outline-none focus:border-indigo-400"></select>
+              <select id="negBillSelect" class="w-full rounded-xl bg-white border border-gray-300 px-3 py-2 text-xs text-gray-900 focus:outline-none focus:border-[#059669]"></select>
             </div>
             <div class="md:col-span-7 flex flex-wrap gap-1.5">
-              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 transition">CCPA says service charge is voluntary — please remove it</button>
-              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 transition">I was billed twice; please issue an instant UPI refund</button>
-              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-700 text-[11px] text-slate-200 transition">Can I speak to the manager for a revised GST bill?</button>
+              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-[#FAFAFA] hover:bg-gray-100 border border-gray-200 text-[11px] text-gray-700 transition">CCPA says service charge is voluntary — please remove it</button>
+              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-[#FAFAFA] hover:bg-gray-100 border border-gray-200 text-[11px] text-gray-700 transition">I was billed twice; please issue an instant UPI refund</button>
+              <button type="button" class="neg-chip px-2.5 py-1.5 rounded-lg bg-[#FAFAFA] hover:bg-gray-100 border border-gray-200 text-[11px] text-gray-700 transition">Can I speak to the manager for a revised GST bill?</button>
             </div>
           </div>
 
           <div id="negTranscriptBox" class="space-y-2.5 max-h-72 overflow-y-auto pr-1">
-            <div class="p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-400">
+            <div class="p-3 rounded-xl bg-[#FAFAFA] border border-gray-200 text-xs text-gray-600">
               Select a flagged bill above and type or speak your opening line. The AI plays the merchant/support rep while coaching your refund odds live.
             </div>
           </div>
 
           <div class="flex flex-wrap sm:flex-nowrap gap-2">
-            <button id="negMicBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-indigo-500/20 hover:bg-indigo-500/30 border border-indigo-400/40 text-indigo-200 text-xs font-semibold shrink-0 transition">🎙️ Speak</button>
-            <input id="negInput" type="text" placeholder="Type your negotiation line in any language..." class="flex-1 rounded-xl bg-slate-900 border border-slate-700 px-3.5 py-2.5 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-400" />
-            <button id="negSendBtn" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 text-xs font-extrabold shrink-0 transition">Negotiate →</button>
+            <button id="negMicBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#059669] text-xs font-semibold shrink-0 transition">🎙️ Speak</button>
+            <input id="negInput" type="text" placeholder="Type your negotiation line in any language..." class="flex-1 rounded-xl bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#059669]" />
+            <button id="negSendBtn" type="button" class="px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold shrink-0 transition">Negotiate →</button>
           </div>
         </div>
 
@@ -407,7 +452,261 @@ export const SAAS_HTML = `<!DOCTYPE html>
         </div>
       </section>
 
+
+      <!-- VIEW 7: SUBSCRIPTIONS & TRAP RADAR -->
+      <section id="view-subscriptions" class="hidden space-y-5">
+        <div class="rounded-2xl bg-white text-gray-900 border border-gray-200 p-5 flex flex-wrap items-center justify-between gap-4 shadow-sm">
+          <div>
+            <div class="text-[10px] font-mono uppercase tracking-widest text-[#059669]">Recurring Spend Intelligence · Sarvam Prism + 105B</div>
+            <h2 class="text-base font-bold mt-0.5">Subscriptions &amp; Trap Radar</h2>
+            <p class="text-xs text-slate-400 mt-0.5">Track Indian OTT, fitness, and delivery memberships. Detect unused renewals and duplicate plans before they charge.</p>
+          </div>
+          <div class="flex items-center gap-2.5">
+            <button id="runSubAuditBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition shadow-lg shadow-emerald-500/20">
+              <i data-lucide="sparkles" class="w-4 h-4"></i> Run AI Subscription Audit
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
+            <div class="text-xs font-medium text-slate-500">Monthly Recurring Burn</div>
+            <div id="subKpiMonthly" class="text-2xl font-bold text-slate-900 mt-1 font-mono tabular">₹0</div>
+            <div class="text-xs text-slate-500 mt-1">Active subscriptions in D1</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-rose-200 p-5 shadow-sm bg-gradient-to-br from-white to-rose-50/40">
+            <div class="text-xs font-medium text-rose-700">Flagged Traps</div>
+            <div id="subKpiTraps" class="text-2xl font-bold text-rose-700 mt-1 font-mono tabular">0</div>
+            <div class="text-xs text-rose-600/80 mt-1">Unused or overlapping plans</div>
+          </div>
+          <div class="bg-white rounded-2xl border border-emerald-200 p-5 shadow-sm bg-gradient-to-br from-white to-emerald-50/40">
+            <div class="text-xs font-medium text-emerald-700">Est. Annual Savings</div>
+            <div id="subKpiAnnualSavings" class="text-2xl font-bold text-emerald-700 mt-1 font-mono tabular">₹0</div>
+            <div class="text-xs text-emerald-600/80 mt-1">If flagged traps are cancelled</div>
+          </div>
+        </div>
+
+        <div id="subAuditBanner" class="hidden rounded-2xl bg-emerald-50 text-emerald-950 border border-emerald-200 p-4 text-xs leading-relaxed"></div>
+
+        <div class="grid lg:grid-cols-12 gap-5">
+          <div class="lg:col-span-8 bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+              <h3 class="text-sm font-semibold text-slate-900">Active Recurring Subscriptions</h3>
+              <span id="subCountLabel" class="text-xs font-mono text-slate-500">0 plans</span>
+            </div>
+            <div id="subListContainer" class="divide-y divide-slate-100">
+              <div class="p-6 space-y-3">
+                <div class="h-12 rounded-xl shimmer"></div>
+                <div class="h-12 rounded-xl shimmer"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lg:col-span-4 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5 h-fit">
+            <h3 class="text-sm font-semibold text-slate-900">Add Subscription</h3>
+            <form id="addSubForm" class="space-y-3">
+              <div>
+                <label class="block text-[11px] font-medium text-slate-600 mb-1">Service / Merchant</label>
+                <input id="subMerchant" required placeholder="e.g. Cult.fit Elite, Swiggy One, Netflix" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:outline-none focus:border-emerald-500" />
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Amount (INR)</label>
+                  <input id="subAmount" type="number" required min="1" placeholder="649" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Cycle</label>
+                  <select id="subCycle" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                    <option value="monthly">Monthly</option>
+                    <option value="quarterly">Quarterly</option>
+                    <option value="annual">Annual</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Next Renewal</label>
+                  <input id="subRenewal" type="date" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Category</label>
+                  <select id="subCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white">
+                    <option>Subscriptions</option><option>Fitness</option><option>Dining</option><option>Telecom</option><option>Utilities</option>
+                  </select>
+                </div>
+              </div>
+              <button type="submit" class="w-full py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition">Add to Radar</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 8: BOTS & CHANNELS HUB -->
+      <section id="view-bots" class="hidden space-y-5">
+        <div class="rounded-2xl bg-white text-gray-900 border border-gray-200 p-6 shadow-sm flex flex-wrap items-center justify-between gap-4">
+          <div class="space-y-1.5 max-w-2xl">
+            <div class="inline-flex items-center gap-2 text-[10px] font-mono uppercase tracking-widest text-[#059669]">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#059669]"></span> Omnichannel Webhooks · Cloud D1 Sync
+            </div>
+            <h2 class="text-lg font-bold tracking-tight text-gray-900">Telegram &amp; WhatsApp AI Audit Bots</h2>
+            <p class="text-xs text-gray-600 leading-relaxed">
+              Connect your Telegram Bot or WhatsApp Cloud webhook so every receipt message or voice note is audited via Sarvam 105B + Prism, answered with Bulbul v3 voice audio, and synced straight into your Spend Ledger.
+            </p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-mono">
+            <span id="botEventsStat" class="px-3 py-1.5 rounded-lg bg-[#FAFAFA] border border-gray-200 text-gray-700">0 webhook events processed</span>
+            <span class="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[#059669]">D1 Live</span>
+          </div>
+        </div>
+
+        <div class="grid lg:grid-cols-12 gap-5">
+          <!-- Interactive Live Bot Simulator -->
+          <div class="lg:col-span-7 bg-white text-gray-900 rounded-2xl border border-gray-200 p-5 shadow-sm flex flex-col justify-between space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-gray-200 pb-3">
+              <div>
+                <h3 class="text-sm font-bold text-gray-900">Live Bot Sandbox Simulator</h3>
+                <p class="text-[11px] text-slate-400">Send a Hinglish, Marathi, or Tamil message — audits live via Sarvam AI and saves to D1.</p>
+              </div>
+              <select id="botSimPlatform" class="rounded-lg bg-white border border-gray-300 px-2.5 py-1.5 text-xs text-gray-900 font-semibold">
+                <option value="whatsapp">WhatsApp</option>
+                <option value="telegram">Telegram</option>
+              </select>
+            </div>
+
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="bot-sim-chip px-2.5 py-1.5 rounded-lg bg-[#FAFAFA] hover:bg-gray-100 border border-gray-200 text-[11px] text-gray-700 transition">Paid 2450 at Cafe Goodluck with 10% service charge</button>
+              <button type="button" class="bot-sim-chip px-2.5 py-1.5 rounded-lg bg-[#FAFAFA] hover:bg-gray-100 border border-gray-200 text-[11px] text-gray-700 transition">Apollo Pharmacy bill ₹1,890 duplicate strip charge — 80D eligible?</button>
+              <button type="button" class="bot-sim-chip px-2.5 py-1.5 rounded-lg bg-[#FAFAFA] hover:bg-gray-100 border border-gray-200 text-[11px] text-gray-700 transition">Zomato Gold renewal ₹999 double charged on HDFC card</button>
+            </div>
+
+            <div id="botSimFeed" class="space-y-2.5 min-h-[180px] max-h-72 overflow-y-auto pr-1">
+              <div class="p-3 rounded-xl bg-[#FAFAFA] border border-gray-200 text-xs text-gray-600">
+                Click a sample message above or type your own bill message to watch Lekha Bot audit it live, speak the Bulbul v3 reply, and append it to your Spend Ledger.
+              </div>
+            </div>
+
+            <div class="flex gap-2">
+              <input id="botSimInput" type="text" placeholder="Type a WhatsApp or Telegram bill message..." class="flex-1 rounded-xl bg-white border border-gray-300 px-3.5 py-2.5 text-xs text-gray-900 placeholder-gray-400 focus:outline-none focus:border-[#059669]" />
+              <button id="botSimSendBtn" type="button" class="px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shrink-0 transition">Simulate Bot</button>
+            </div>
+          </div>
+
+          <!-- Real Webhook & Token Config Cards -->
+          <div class="lg:col-span-5 space-y-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3.5">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">Telegram Bot Webhook</h3>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 font-semibold">READY</span>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-500 mb-1">Your Dedicated Webhook URL</label>
+                <div class="flex gap-1.5">
+                  <input id="tgWebhookUrl" readonly class="flex-1 rounded-xl bg-slate-50 border border-slate-300 px-3 py-2 text-[11px] font-mono text-slate-700" value="Loading..." />
+                  <button id="copyTgWebhookBtn" type="button" class="px-3 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-xs font-semibold">Copy</button>
+                </div>
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-500 mb-1">Telegram Bot Token (from @BotFather)</label>
+                <input id="tgBotToken" type="password" placeholder="123456:ABC-DEF1234ghIkl-zyx57W2v1u123ew11" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-medium text-slate-500 mb-1">Default Chat ID (Optional)</label>
+                <input id="tgChatId" placeholder="e.g. 987654321" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+              </div>
+              <button id="saveTgBotBtn" type="button" class="w-full py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition">Save Telegram Integration</button>
+            </div>
+
+            <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-3">
+              <div class="flex items-center justify-between">
+                <h3 class="text-sm font-bold text-slate-900">WhatsApp Cloud API</h3>
+                <span class="text-[10px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 border border-slate-200">META CLOUD</span>
+              </div>
+              <p class="text-xs text-slate-500">Connect a Meta WhatsApp Business Phone Number ID to route forwarded receipts directly into your Lekha D1 ledger.</p>
+              <input id="waTokenInput" type="password" placeholder="Meta Permanent Access Token" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+              <input id="waPhoneIdInput" placeholder="WhatsApp Phone Number ID" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-mono" />
+              <button id="saveWaBotBtn" type="button" class="w-full py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs font-semibold transition">Save WhatsApp Config</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 9: EXPORTS & DEVELOPER API -->
+      <section id="view-exports" class="hidden space-y-5">
+        <div class="grid md:grid-cols-2 gap-5">
+          <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h2 class="text-sm font-bold text-slate-900">Executive Exports &amp; Tax Reports</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Download your full D1 Spend Ledger or print a clean CA-ready audit summary.</p>
+              </div>
+            </div>
+            <div class="grid sm:grid-cols-2 gap-3 pt-1">
+              <a href="/api/export/csv" download="lekha-ledger.csv" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-semibold transition">
+                <i data-lucide="download" class="w-4 h-4"></i> Export Ledger CSV
+              </a>
+              <button id="printExecutiveBtn" type="button" class="flex items-center justify-center gap-2 px-4 py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-900 text-xs font-semibold transition">
+                <i data-lucide="printer" class="w-4 h-4"></i> Print Audit Report
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white text-gray-900 rounded-2xl border border-gray-200 p-6 shadow-sm space-y-3">
+            <div class="text-[10px] font-mono uppercase tracking-widest text-[#059669]">Quickstart · REST API</div>
+            <h3 class="text-sm font-bold">Programmatic Receipt Auditing</h3>
+            <pre id="apiCurlSnippet" class="p-3 rounded-xl bg-[#FAFAFA] border border-gray-200 text-[11px] font-mono text-gray-800 overflow-x-auto">curl -X POST https://lekha.ranjeetrdhumal.workers.dev/api/audit \
+  -H "Authorization: Bearer lk_live_YOUR_KEY" \
+  -F "text=Paid 2450 at Cafe Goodluck with 10% service charge"</pre>
+            <button id="copyCurlBtn" type="button" class="px-3 py-1.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-900 text-xs font-semibold transition">Copy cURL</button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Live Developer API Keys</h3>
+              <p class="text-xs text-slate-500">Keys are SHA-256 hashed in Cloudflare D1. Plaintext tokens are shown once upon creation.</p>
+            </div>
+            <div class="flex items-center gap-2">
+              <input id="newApiKeyName" placeholder="Key label (e.g. Zapier / n8n)" class="rounded-xl border border-slate-300 px-3 py-2 text-xs w-52" />
+              <button id="createApiKeyBtn" type="button" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition">Create API Key</button>
+            </div>
+          </div>
+
+          <div id="newApiKeyReveal" class="hidden p-4 rounded-xl bg-emerald-50 border border-emerald-200 space-y-2">
+            <div class="text-xs font-bold text-emerald-900">Copy your new API key now — it will not be shown again:</div>
+            <div class="flex items-center gap-2">
+              <code id="newApiKeyValue" class="flex-1 p-2 rounded-lg bg-white border border-emerald-300 font-mono text-xs text-emerald-950 break-all"></code>
+              <button id="copyNewApiKeyBtn" type="button" class="px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold">Copy Key</button>
+            </div>
+          </div>
+
+          <div id="apiKeysList" class="divide-y divide-slate-100"></div>
+        </div>
+      </section>
     </main>
+  </div>
+</div>
+
+<!-- Toast Stack -->
+<div id="toastStack" class="fixed top-4 right-4 z-50 space-y-2 pointer-events-none"></div>
+
+<!-- Savings Flex Card Modal (1080x1080 Canvas) -->
+<div id="flexCardModal" class="hidden fixed inset-0 z-50 bg-gray-900/30 backdrop-blur-sm flex items-center justify-center p-4">
+  <div class="bg-white border border-gray-200 rounded-3xl max-w-lg w-full p-5 space-y-4 text-gray-900 shadow-xl">
+    <div class="flex items-center justify-between">
+      <div>
+        <h3 class="text-sm font-bold">Lekha Savings Flex Card (1080×1080)</h3>
+        <p class="text-[11px] text-slate-400">Ready for WhatsApp Status, Instagram &amp; X</p>
+      </div>
+      <button id="closeFlexCardBtn" class="px-2.5 py-1 rounded-lg bg-gray-100 hover:bg-gray-200 text-xs text-gray-700">Close</button>
+    </div>
+    <div class="flex justify-center">
+      <canvas id="savingsFlexCanvas" width="1080" height="1080" class="w-full max-w-[380px] aspect-square rounded-2xl border border-white/10 shadow-xl"></canvas>
+    </div>
+    <div class="flex items-center justify-end gap-2">
+      <button id="shareFlexPngBtn" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-900 text-xs font-semibold transition">Share</button>
+      <button id="downloadFlexPngBtn" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition">Download PNG</button>
+    </div>
   </div>
 </div>
 
@@ -460,11 +759,14 @@ let dictateChunks = [];
 
 const VIEW_META = {
   dashboard: ["Overview Dashboard", "Cloud-synced household spend intelligence & leak recovery"],
-  auditor: ["Bill Auditor & Voice Dictation", "7 Sarvam AI services chained in one live pipeline"],
-  ledger: ["Spend Ledger", "Your D1-persisted bills with filters & CSV export"],
+  auditor: ["Bill Auditor & Voice Dictation", "10 Sarvam AI services chained in one live pipeline"],
+  ledger: ["Spend Ledger", "Your D1-persisted bills with semantic search & CSV export"],
+  subscriptions: ["Subscriptions & Trap Radar", "Track recurring Indian memberships and flag silent renewals"],
   budgets: ["Budgets & Savings Goals", "Track category burn & monthly savings targets"],
-  disputes: ["Dispute Center", "Localized merchant refund requests & status tracking"],
-  coach: ["Voice Finance Coach", "Multilingual ledger & budget coaching persisted in D1"]
+  disputes: ["Dispute Center", "Localized refund drafts & live AI merchant negotiation simulator"],
+  coach: ["Voice Finance Coach", "Multilingual ledger & budget coaching persisted in D1"],
+  bots: ["Bots & Channels Hub", "Connect Telegram & WhatsApp webhooks or test the live bot sandbox"],
+  exports: ["Exports & Developer API", "Download CSV ledgers, print executive reports, and manage live API keys"]
 };
 
 function switchView(view) {
@@ -951,12 +1253,12 @@ function renderNegTurns() {
   if (!negTurns.length) return;
   box.innerHTML = negTurns.map((t) => {
     if (t.role === "user") {
-      return \`<div class="p-3 rounded-xl bg-indigo-500/20 border border-indigo-400/30 text-xs text-indigo-100"><span class="font-mono text-[10px] uppercase text-indigo-300 block mb-0.5">You</span>\${t.text}</div>\`;
+      return \`<div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-gray-900"><span class="font-mono text-[10px] uppercase text-[#059669] block mb-0.5">You</span>\${t.text}</div>\`;
     }
     const audioTag = t.audio_b64 ? \`<audio controls autoplay class="mt-2 h-8 w-full" src="data:audio/wav;base64,\${t.audio_b64}"></audio>\` : "";
-    const tipTag = t.coach_tip ? \`<div class="mt-2 p-2.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] text-emerald-200">💡 <strong class="font-semibold">Coach Tip:</strong> \${t.coach_tip}</div>\` : "";
-    return \`<div class="p-3 rounded-xl bg-slate-900 border border-slate-700 text-xs text-slate-100">
-      <span class="font-mono text-[10px] uppercase text-amber-300 block mb-0.5">Merchant / Support Agent</span>
+    const tipTag = t.coach_tip ? \`<div class="mt-2 p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900">💡 <strong class="font-semibold">Coach Tip:</strong> \${t.coach_tip}</div>\` : "";
+    return \`<div class="p-3 rounded-xl bg-[#FAFAFA] border border-gray-200 text-xs text-gray-900">
+      <span class="font-mono text-[10px] uppercase text-amber-700 block mb-0.5">Merchant / Support Agent</span>
       <div>\${t.text}</div>
       \${tipTag}
       \${audioTag}
@@ -967,7 +1269,7 @@ function renderNegTurns() {
 
 async function sendNegotiationTurn(audioBlob = null, presetMsg = null) {
   const billId = document.getElementById("negBillSelect")?.value;
-  if (!billId) { alert("Please audit at least one bill first to start negotiation roleplay."); return; }
+  if (!billId) { showToast("Please audit at least one bill first to start negotiation roleplay.", "warn"); return; }
   const input = document.getElementById("negInput");
   const msg = presetMsg !== null ? presetMsg : (input?.value || "").trim();
   if (!audioBlob && !msg) return;
@@ -1033,7 +1335,7 @@ document.getElementById("negMicBtn")?.addEventListener("click", async () => {
     negRecorder.start();
     btn.textContent = "⏹ Stop";
   } catch (err) {
-    alert("Microphone access denied: " + err.message);
+    showToast("Microphone access denied: " + err.message, "error");
   }
 });
 
@@ -1048,76 +1350,55 @@ function drawSavingsFlexCard() {
   const annualSavings = totalLeaks * 12;
   const billsCount = bills.length;
 
-  // Obsidian + Indigo + Emerald gradient background
-  const bg = ctx.createLinearGradient(0, 0, W, H);
-  bg.addColorStop(0, "#060813");
-  bg.addColorStop(0.55, "#111638");
-  bg.addColorStop(1, "#06251f");
-  ctx.fillStyle = bg;
+  // Crisp Minimal Apple/Ramp Light Editorial White Canvas
+  ctx.fillStyle = "#FFFFFF";
   ctx.fillRect(0, 0, W, H);
-
-  // Subtle ambient glow circles
-  const g1 = ctx.createRadialGradient(880, 180, 20, 880, 180, 420);
-  g1.addColorStop(0, "rgba(99, 102, 241, 0.35)");
-  g1.addColorStop(1, "rgba(99, 102, 241, 0)");
-  ctx.fillStyle = g1;
-  ctx.fillRect(0, 0, W, H);
-
-  const g2 = ctx.createRadialGradient(200, 900, 20, 200, 900, 420);
-  g2.addColorStop(0, "rgba(16, 185, 129, 0.28)");
-  g2.addColorStop(1, "rgba(16, 185, 129, 0)");
-  ctx.fillStyle = g2;
-  ctx.fillRect(0, 0, W, H);
-
-  // Outer card border
-  ctx.strokeStyle = "rgba(129, 140, 248, 0.35)";
-  ctx.lineWidth = 3;
+  ctx.fillStyle = "#FAFAFA";
+  ctx.fillRect(48, 48, W - 96, H - 96);
+  ctx.strokeStyle = "#E5E7EB";
+  ctx.lineWidth = 2;
   ctx.strokeRect(48, 48, W - 96, H - 96);
 
-  // Brand header
-  ctx.fillStyle = "#6366f1";
+  ctx.fillStyle = "#059669";
   ctx.fillRect(92, 92, 72, 72);
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "800 40px Inter, sans-serif";
-  ctx.fillText("ले", 110, 142);
+  ctx.fillStyle = "#FFFFFF";
+  ctx.font = "700 38px Inter, sans-serif";
+  ctx.fillText("ले", 111, 141);
 
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = "#111827";
   ctx.font = "800 44px Inter, sans-serif";
   ctx.fillText("LEKHA", 184, 132);
-  ctx.fillStyle = "#94a3b8";
-  ctx.font = "600 22px JetBrains Mono, monospace";
+  ctx.fillStyle = "#6B7280";
+  ctx.font = "600 21px JetBrains Mono, monospace";
   ctx.fillText("AI BILL AUDITOR · SAVE MORE MONEY", 184, 164);
 
-  // Hero stat: Projected Annual Savings
-  ctx.fillStyle = "#34d399";
-  ctx.font = "700 24px JetBrains Mono, monospace";
-  ctx.fillText("PROJECTED ANNUAL SAVINGS", 92, 270);
+  ctx.fillStyle = "#059669";
+  ctx.font = "700 22px JetBrains Mono, monospace";
+  ctx.fillText("PROJECTED ANNUAL SAVINGS", 92, 268);
 
-  ctx.fillStyle = "#ffffff";
-  ctx.font = "900 112px JetBrains Mono, monospace";
-  ctx.fillText(inr(annualSavings), 92, 390);
+  ctx.fillStyle = "#111827";
+  ctx.font = "800 110px JetBrains Mono, monospace";
+  ctx.fillText(inr(annualSavings), 92, 388);
 
-  // Secondary metric boxes
   const drawStatBox = (x, y, w, h, label, value, accent) => {
-    ctx.fillStyle = "rgba(15, 23, 42, 0.78)";
+    ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(x, y, w, h);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.14)";
+    ctx.strokeStyle = "#E5E7EB";
     ctx.lineWidth = 2;
     ctx.strokeRect(x, y, w, h);
-    ctx.fillStyle = "#94a3b8";
-    ctx.font = "600 22px Inter, sans-serif";
+    ctx.fillStyle = "#6B7280";
+    ctx.font = "600 21px Inter, sans-serif";
     ctx.fillText(label, x + 30, y + 48);
     ctx.fillStyle = accent;
-    ctx.font = "800 54px JetBrains Mono, monospace";
+    ctx.font = "700 54px JetBrains Mono, monospace";
     ctx.fillText(value, x + 30, y + 118);
   };
-  drawStatBox(92, 450, 430, 155, "TOTAL LEAKS CAUGHT", inr(totalLeaks), "#fb7185");
-  drawStatBox(558, 450, 430, 155, "BILLS AUDITED", String(billsCount), "#a5b4fc");
+  drawStatBox(92, 448, 430, 155, "TOTAL LEAKS CAUGHT", inr(totalLeaks), "#DC2626");
+  drawStatBox(558, 448, 430, 155, "BILLS AUDITED", String(billsCount), "#059669");
 
-  // 10 Sarvam AI Services badges
-  ctx.fillStyle = "#cbd5e1";
-  ctx.font = "700 22px JetBrains Mono, monospace";
-  ctx.fillText("POWERED BY ALL 10 LIVE SARVAM AI SERVICES", 92, 680);
+  ctx.fillStyle = "#374151";
+  ctx.font = "700 21px JetBrains Mono, monospace";
+  ctx.fillText("POWERED BY ALL 10 LIVE SARVAM AI SERVICES", 92, 678);
 
   const badges = [
     "Document AI", "Gemma 4 Vision", "EmbedGemma 2", "Sarvam Prism", "Sarvam 105B",
@@ -1127,19 +1408,19 @@ function drawSavingsFlexCard() {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const bx = 92 + col * 455;
-    const by = 710 + row * 56;
-    ctx.fillStyle = "rgba(99, 102, 241, 0.16)";
+    const by = 708 + row * 56;
+    ctx.fillStyle = "#FFFFFF";
     ctx.fillRect(bx, by, 435, 42);
-    ctx.strokeStyle = "rgba(129, 140, 248, 0.35)";
+    ctx.strokeStyle = "#E5E7EB";
     ctx.lineWidth = 1.5;
     ctx.strokeRect(bx, by, 435, 42);
-    ctx.fillStyle = "#e0e7ff";
-    ctx.font = "600 20px JetBrains Mono, monospace";
+    ctx.fillStyle = "#065F46";
+    ctx.font = "600 19px JetBrains Mono, monospace";
     ctx.fillText(\`\${String(idx + 1).padStart(2, "0")} · \${label}\`, bx + 18, by + 28);
   });
 
   // Footer
-  ctx.fillStyle = "#64748b";
+  ctx.fillStyle = "#6B7280";
   ctx.font = "500 20px JetBrains Mono, monospace";
   ctx.fillText("Sarvam Year-End Hackathon 2026 · Cloud D1 Verified", 92, 1010);
 }
@@ -1174,6 +1455,358 @@ document.getElementById("shareFlexPngBtn")?.addEventListener("click", async () =
     a.click();
   });
 });
+
+// --- TOAST NOTIFICATIONS (zero browser alerts) ---
+function showToast(message, tone = "success") {
+  const stack = document.getElementById("toastStack");
+  if (!stack) return;
+  const el = document.createElement("div");
+  const styles = tone === "error"
+    ? "bg-white border-rose-300 text-rose-700"
+    : tone === "warn"
+      ? "bg-white border-amber-300 text-amber-800"
+      : "bg-white border-emerald-300 text-gray-900";
+  el.className = \`pointer-events-auto px-4 py-2.5 rounded-xl border text-xs font-medium shadow-xl backdrop-blur-md transition-all duration-300 \${styles}\`;
+  el.textContent = message;
+  stack.appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transform = "translateY(-6px)"; setTimeout(() => el.remove(), 260); }, 3200);
+}
+
+// --- 4. SUBSCRIPTIONS & TRAP RADAR (/api/subscriptions + /api/subscriptions/audit) ---
+let subscriptions = [];
+
+function renderSubscriptions() {
+  const container = document.getElementById("subListContainer");
+  const countBadge = document.getElementById("navSubCount");
+  const countLabel = document.getElementById("subCountLabel");
+  if (!container) return;
+  if (countBadge) countBadge.textContent = String(subscriptions.length);
+  if (countLabel) countLabel.textContent = \`\${subscriptions.length} plans\`;
+
+  const monthlyBurn = subscriptions.reduce((sum, s) => {
+    const amt = Number(s.amount_inr || 0);
+    if (s.billing_cycle === "annual") return sum + amt / 12;
+    if (s.billing_cycle === "quarterly") return sum + amt / 3;
+    return sum + amt;
+  }, 0);
+  const traps = subscriptions.filter((s) => Boolean(s.leak_flag));
+  const estAnnualSavings = traps.reduce((sum, s) => {
+    const amt = Number(s.amount_inr || 0);
+    if (s.billing_cycle === "annual") return sum + amt;
+    if (s.billing_cycle === "quarterly") return sum + amt * 4;
+    return sum + amt * 12;
+  }, 0);
+
+  const elM = document.getElementById("subKpiMonthly");
+  const elT = document.getElementById("subKpiTraps");
+  const elS = document.getElementById("subKpiAnnualSavings");
+  if (elM) elM.textContent = inr(monthlyBurn);
+  if (elT) elT.textContent = String(traps.length);
+  if (elS) elS.textContent = inr(estAnnualSavings);
+
+  if (!subscriptions.length) {
+    container.innerHTML = '<div class="p-8 text-center text-xs text-slate-500">No recurring subscriptions tracked yet. Add one on the right.</div>';
+    return;
+  }
+
+  container.innerHTML = subscriptions.map((s) => {
+    const flagBadge = s.leak_flag
+      ? \`<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-semibold">\${s.leak_flag}</span>\`
+      : \`<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-semibold">Healthy</span>\`;
+    return \`<div class="p-4 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+      <div class="min-w-0 space-y-1">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-xs font-bold text-slate-900">\${s.merchant}</span>
+          <span class="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">\${s.category || "Subscriptions"}</span>
+          \${flagBadge}
+        </div>
+        <div class="text-[11px] text-slate-500 font-mono">Cycle: \${s.billing_cycle || "monthly"} · Next renewal: \${s.next_renewal || "TBD"}</div>
+      </div>
+      <div class="flex items-center gap-3">
+        <div class="text-right">
+          <div class="font-mono text-sm font-bold text-slate-900 tabular">\${inr(s.amount_inr)}</div>
+          <div class="text-[10px] text-slate-400">/\${s.billing_cycle || "mo"}</div>
+        </div>
+        <button onclick="deleteSubscription('\${s.id}')" class="px-2.5 py-1.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:text-rose-600 text-[11px] font-semibold text-slate-500 transition">Remove</button>
+      </div>
+    </div>\`;
+  }).join("");
+}
+
+async function loadSubscriptions() {
+  try {
+    const r = await fetch("/api/subscriptions");
+    if (!r.ok) return;
+    const data = await r.json();
+    subscriptions = data.subscriptions || [];
+    renderSubscriptions();
+  } catch {}
+}
+
+window.deleteSubscription = async (id) => {
+  try {
+    const r = await fetch("/api/subscriptions/" + encodeURIComponent(id), { method: "DELETE" });
+    if (!r.ok) throw new Error("Failed to remove");
+    subscriptions = subscriptions.filter((s) => s.id !== id);
+    renderSubscriptions();
+    showToast("Subscription removed from radar.");
+  } catch (err) { showToast(err.message, "error"); }
+};
+
+document.getElementById("addSubForm")?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const payload = {
+    merchant: document.getElementById("subMerchant").value.trim(),
+    amount_inr: Number(document.getElementById("subAmount").value || 0),
+    billing_cycle: document.getElementById("subCycle").value,
+    next_renewal: document.getElementById("subRenewal").value,
+    category: document.getElementById("subCategory").value,
+  };
+  try {
+    const r = await fetch("/api/subscriptions", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Could not save subscription");
+    if (data.subscription) subscriptions.unshift(data.subscription);
+    renderSubscriptions();
+    e.target.reset();
+    showToast("Subscription added to Trap Radar.");
+  } catch (err) { showToast(err.message, "error"); }
+});
+
+document.getElementById("runSubAuditBtn")?.addEventListener("click", async () => {
+  const btn = document.getElementById("runSubAuditBtn");
+  const banner = document.getElementById("subAuditBanner");
+  btn.disabled = true;
+  const orig = btn.innerHTML;
+  btn.textContent = "Auditing via Sarvam 105B + Prism...";
+  try {
+    const r = await fetch("/api/subscriptions/audit", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ language: document.getElementById("globalLang").value }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Audit failed");
+    if (Array.isArray(data.subscriptions)) subscriptions = data.subscriptions;
+    renderSubscriptions();
+    if (banner) {
+      banner.classList.remove("hidden");
+      banner.innerHTML = \`<strong class="text-[#059669] font-mono uppercase text-[11px] block mb-1">Sarvam 105B + Prism Subscription Audit</strong>\${data.summary || "Audit complete."} <span class="font-mono font-bold text-[#059669] ml-1">Est. Annual Savings: \${inr(data.estimated_annual_savings_inr || 0)}</span>\`;
+    }
+    showToast("AI Subscription Audit completed.");
+  } catch (err) {
+    showToast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+    if (window.lucide) lucide.createIcons();
+  }
+});
+
+// --- 5. BOTS & CHANNELS HUB (/api/bots + /api/bots/simulate) ---
+async function loadBots() {
+  try {
+    const r = await fetch("/api/bots");
+    if (!r.ok) return;
+    const data = await r.json();
+    const bots = data.bots || [];
+    const tg = bots.find((b) => b.platform === "telegram") || bots[0];
+    const wa = bots.find((b) => b.platform === "whatsapp");
+    const totalEvents = bots.reduce((s, b) => s + Number(b.events_count || 0), 0);
+    const statEl = document.getElementById("botEventsStat");
+    if (statEl) statEl.textContent = \`\${totalEvents} webhook events processed\`;
+    const urlEl = document.getElementById("tgWebhookUrl");
+    if (urlEl) urlEl.value = (tg && tg.webhook_url) || data.webhook_url || "";
+    const tgChat = document.getElementById("tgChatId");
+    if (tgChat && tg && tg.chat_id) tgChat.value = tg.chat_id;
+    const waPhone = document.getElementById("waPhoneIdInput");
+    if (waPhone && wa && wa.chat_id) waPhone.value = wa.chat_id;
+  } catch {}
+}
+
+document.getElementById("copyTgWebhookBtn")?.addEventListener("click", () => {
+  const val = document.getElementById("tgWebhookUrl")?.value || "";
+  if (val) { navigator.clipboard.writeText(val); showToast("Telegram webhook URL copied."); }
+});
+
+document.getElementById("saveTgBotBtn")?.addEventListener("click", async () => {
+  try {
+    const r = await fetch("/api/bots", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        platform: "telegram",
+        bot_token: document.getElementById("tgBotToken")?.value.trim() || "",
+        chat_id: document.getElementById("tgChatId")?.value.trim() || "",
+        enabled: true,
+      }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Failed to save Telegram config");
+    if (data.webhook_url) document.getElementById("tgWebhookUrl").value = data.webhook_url;
+    showToast("Telegram bot integration saved to D1.");
+  } catch (err) { showToast(err.message, "error"); }
+});
+
+document.getElementById("saveWaBotBtn")?.addEventListener("click", async () => {
+  try {
+    const r = await fetch("/api/bots", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        platform: "whatsapp",
+        bot_token: document.getElementById("waTokenInput")?.value.trim() || "",
+        chat_id: document.getElementById("waPhoneIdInput")?.value.trim() || "",
+        enabled: true,
+      }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Failed to save WhatsApp config");
+    showToast("WhatsApp Cloud config saved to D1.");
+  } catch (err) { showToast(err.message, "error"); }
+});
+
+async function runBotSimulation(preset = null) {
+  const input = document.getElementById("botSimInput");
+  const feed = document.getElementById("botSimFeed");
+  const btn = document.getElementById("botSimSendBtn");
+  const platform = document.getElementById("botSimPlatform")?.value || "whatsapp";
+  const message = preset !== null ? preset : (input?.value || "").trim();
+  if (!message) return;
+  if (input && preset === null) input.value = "";
+
+  btn.disabled = true;
+  btn.textContent = "Auditing...";
+  const userBubble = \`<div class="flex justify-end"><div class="max-w-[85%] p-3 rounded-2xl rounded-tr-sm bg-emerald-50 border border-emerald-200 text-xs text-gray-900"><div class="font-mono text-[10px] uppercase text-[#059669] mb-0.5">You (\${platform})</div>\${message}</div></div>\`;
+  if (feed.textContent.includes("Click a sample message")) feed.innerHTML = "";
+  feed.insertAdjacentHTML("beforeend", userBubble);
+  feed.scrollTop = feed.scrollHeight;
+
+  try {
+    const r = await fetch("/api/bots/simulate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ platform, message, language: document.getElementById("globalLang").value }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Simulation failed");
+
+    const b = data.parsed_bill;
+    const savedTag = b ? \`<div class="mt-2 px-2.5 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-[11px] font-mono text-[#059669]">Saved to D1 Ledger: \${b.merchant || "Bill"} · Total \${inr(b.total_inr)} · Recoverable \${inr(b.recoverable_inr)}</div>\` : "";
+    const audioTag = data.audio_b64 ? \`<audio controls autoplay class="mt-2 h-8 w-full" src="data:audio/wav;base64,\${data.audio_b64}"></audio>\` : "";
+    feed.insertAdjacentHTML("beforeend", \`<div class="flex justify-start"><div class="max-w-[90%] p-3 rounded-2xl rounded-tl-sm bg-[#FAFAFA] border border-gray-200 text-xs text-gray-900"><div class="font-mono text-[10px] uppercase text-[#059669] mb-0.5">Lekha Bot · Sarvam AI</div><div class="whitespace-pre-wrap">\${data.reply || "Audit complete."}</div>\${savedTag}\${audioTag}</div></div>\`);
+    feed.scrollTop = feed.scrollHeight;
+
+    if (b) {
+      bills.unshift(b);
+      refreshAll();
+    }
+    if (typeof data.events_count === "number") {
+      const statEl = document.getElementById("botEventsStat");
+      if (statEl) statEl.textContent = \`\${data.events_count} webhook events processed\`;
+    }
+    showToast("Bot audited message and synced bill to Spend Ledger.");
+  } catch (err) {
+    feed.insertAdjacentHTML("beforeend", \`<div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-700">Error: \${err.message}</div>\`);
+    showToast(err.message, "error");
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Simulate Bot";
+  }
+}
+
+document.getElementById("botSimSendBtn")?.addEventListener("click", () => runBotSimulation(null));
+document.getElementById("botSimInput")?.addEventListener("keydown", (e) => { if (e.key === "Enter") runBotSimulation(null); });
+document.querySelectorAll(".bot-sim-chip").forEach((c) => {
+  c.addEventListener("click", () => runBotSimulation(c.textContent.trim()));
+});
+
+// --- 6. EXPORTS & DEVELOPER API KEYS (/api/keys + /api/export/csv + Print) ---
+let apiKeys = [];
+
+function renderApiKeys() {
+  const list = document.getElementById("apiKeysList");
+  if (!list) return;
+  if (!apiKeys.length) {
+    list.innerHTML = '<div class="py-6 text-center text-xs text-slate-500">No API keys created yet. Mint a key above to call Lekha programmatically.</div>';
+    return;
+  }
+  list.innerHTML = apiKeys.map((k) => \`<div class="py-3 flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <div class="text-xs font-bold text-slate-900">\${k.name}</div>
+      <div class="text-[11px] font-mono text-slate-500">\${k.key_prefix} · Created \${String(k.created_at || "").slice(0, 10)}</div>
+    </div>
+    <button onclick="revokeApiKey('\${k.id}')" class="px-3 py-1.5 rounded-lg border border-slate-200 hover:border-rose-300 hover:text-rose-600 text-xs font-semibold text-slate-600 transition">Revoke</button>
+  </div>\`).join("");
+}
+
+async function loadApiKeys() {
+  try {
+    const r = await fetch("/api/keys");
+    if (!r.ok) return;
+    const data = await r.json();
+    apiKeys = data.keys || [];
+    renderApiKeys();
+  } catch {}
+}
+
+window.revokeApiKey = async (id) => {
+  try {
+    const r = await fetch("/api/keys/" + encodeURIComponent(id), { method: "DELETE" });
+    if (!r.ok) throw new Error("Failed to revoke key");
+    apiKeys = apiKeys.filter((k) => k.id !== id);
+    renderApiKeys();
+    showToast("API key revoked.");
+  } catch (err) { showToast(err.message, "error"); }
+};
+
+document.getElementById("createApiKeyBtn")?.addEventListener("click", async () => {
+  const nameInput = document.getElementById("newApiKeyName");
+  const name = (nameInput?.value || "").trim() || "Production API Key";
+  try {
+    const r = await fetch("/api/keys", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name }),
+    });
+    const data = await r.json();
+    if (!r.ok) throw new Error(data.error || "Could not create API key");
+    if (nameInput) nameInput.value = "";
+    apiKeys.unshift({ id: data.id, name: data.name, key_prefix: data.key_prefix, created_at: data.created_at });
+    renderApiKeys();
+    const reveal = document.getElementById("newApiKeyReveal");
+    const valEl = document.getElementById("newApiKeyValue");
+    if (reveal && valEl && data.api_key) {
+      valEl.textContent = data.api_key;
+      reveal.classList.remove("hidden");
+      const curlEl = document.getElementById("apiCurlSnippet");
+      if (curlEl) {
+        curlEl.textContent = \`curl -X POST https://lekha.ranjeetrdhumal.workers.dev/api/audit \\\\\\n  -H "Authorization: Bearer \${data.api_key}" \\\\\\n  -F "text=Paid 2450 at Cafe Goodluck with 10% service charge"\`;
+      }
+    }
+    showToast("New live API key minted.");
+  } catch (err) { showToast(err.message, "error"); }
+});
+
+document.getElementById("copyNewApiKeyBtn")?.addEventListener("click", () => {
+  const key = document.getElementById("newApiKeyValue")?.textContent || "";
+  if (key) { navigator.clipboard.writeText(key); showToast("API key copied to clipboard."); }
+});
+document.getElementById("copyCurlBtn")?.addEventListener("click", () => {
+  const snippet = document.getElementById("apiCurlSnippet")?.textContent || "";
+  if (snippet) { navigator.clipboard.writeText(snippet); showToast("cURL command copied."); }
+});
+document.getElementById("printExecutiveBtn")?.addEventListener("click", () => { window.print(); });
+
+// Load new SaaS panels alongside initial boot & hydrate Lucide icons
+if (window.lucide) lucide.createIcons();
+loadSubscriptions();
+loadBots();
+loadApiKeys();
 
 boot();
 </script>

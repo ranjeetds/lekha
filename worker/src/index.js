@@ -10,6 +10,7 @@ import {
   transcribeSaaras,
   answerCoach105B,
   negotiateMerchant105B,
+  auditSubscriptions105B,
 } from "./sarvam.js";
 import {
   randomId,
@@ -24,6 +25,9 @@ import {
 } from "./auth.js";
 import { LANDING_HTML, authPageHtml } from "./landing.js";
 import { SAAS_HTML } from "./ui.js";
+
+const WEBHOOK_ORIGIN = "https://lekha.ranjeetrdhumal.workers.dev";
+let extraTablesReady = false;
 
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
@@ -51,6 +55,30 @@ function isImageFile(file) {
   if (mime.startsWith("image/")) return true;
   const name = String(file.name || "").toLowerCase();
   return /\.(png|jpe?g|webp|gif|bmp|heic|heif)$/.test(name);
+}
+
+function toHex(buf) {
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
+async function sha256Hex(str) {
+  const bytes = new TextEncoder().encode(String(str));
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return toHex(digest);
+}
+
+function generateApiKey() {
+  const bytes = new Uint8Array(24);
+  crypto.getRandomValues(bytes);
+  return `lk_live_${toHex(bytes)}`;
+}
+
+function csvCell(val) {
+  const s = String(val ?? "");
+  if (/[",\r\n]/.test(s)) return `"${s.replace(/"/g, '""')}"`;
+  return s;
 }
 
 function cosineSimilarity(a, b) {
@@ -116,6 +144,186 @@ function hydrateBillRow(r) {
     line_items: audit.line_items || [],
     savings_actions: audit.savings_actions || [],
   };
+}
+
+function formatBotRow(r) {
+  const platform = String(r.platform || "telegram").toLowerCase();
+  return {
+    id: r.id,
+    platform,
+    webhook_secret: r.webhook_secret,
+    webhook_url: `${WEBHOOK_ORIGIN}/api/webhook/${platform}/${r.webhook_secret}`,
+    bot_token: r.bot_token ? `••••${String(r.bot_token).slice(-4)}` : "",
+    has_bot_token: Boolean(r.bot_token),
+    chat_id: r.chat_id || "",
+    enabled: Boolean(r.enabled),
+    events_count: Number(r.events_count || 0),
+    last_event_at: r.last_event_at || "",
+    created_at: r.created_at,
+  };
+}
+
+async function ensureExtraTables(db) {
+  if (extraTablesReady) return;
+  try {
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS bot_integrations (
+           id TEXT PRIMARY KEY,
+           user_id TEXT,
+           platform TEXT,
+           webhook_secret TEXT,
+           bot_token TEXT DEFAULT '',
+           chat_id TEXT DEFAULT '',
+           enabled INTEGER DEFAULT 1,
+           events_count INTEGER DEFAULT 0,
+           last_event_at TEXT DEFAULT '',
+           created_at TEXT DEFAULT CURRENT_TIMESTAMP
+         )`
+      )
+      .run();
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS subscriptions (
+           id TEXT PRIMARY KEY,
+           user_id TEXT,
+           merchant TEXT,
+           category TEXT DEFAULT 'Subscriptions',
+           amount_inr REAL,
+           billing_cycle TEXT DEFAULT 'monthly',
+           next_renewal TEXT DEFAULT '',
+           status TEXT DEFAULT 'active',
+           leak_flag TEXT DEFAULT '',
+           created_at TEXT DEFAULT CURRENT_TIMESTAMP
+         )`
+      )
+      .run();
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS api_keys (
+           id TEXT PRIMARY KEY,
+           user_id TEXT,
+           name TEXT,
+           key_prefix TEXT,
+           key_hash TEXT,
+           created_at TEXT DEFAULT CURRENT_TIMESTAMP
+         )`
+      )
+      .run();
+    extraTablesReady = true;
+  } catch (err) {
+    extraTablesReady = false;
+    throw err;
+  }
+}
+
+async function ensureUserDefaults(db, user) {
+  await ensureExtraTables(db);
+
+  // Ensure every user has at least 1 default Telegram Bot integration
+  const botCountRow = await db
+    .prepare("SELECT COUNT(*) AS cnt FROM bot_integrations WHERE user_id = ?")
+    .bind(user.id)
+    .first();
+  if (!botCountRow || Number(botCountRow.cnt) === 0) {
+    await db
+      .prepare(
+        `INSERT INTO bot_integrations (id, user_id, platform, webhook_secret, bot_token, chat_id, enabled, events_count, last_event_at)
+         VALUES (?, ?, 'telegram', ?, '', '', 1, 0, '')`
+      )
+      .bind(randomId("bot"), user.id, randomId("whsec"))
+      .run();
+  }
+
+  // Auto-seed 4 realistic Indian household subscriptions for the Demo Household if empty
+  if (user.email === "demo@lekha.app") {
+    const subCountRow = await db
+      .prepare("SELECT COUNT(*) AS cnt FROM subscriptions WHERE user_id = ?")
+      .bind(user.id)
+      .first();
+    if (!subCountRow || Number(subCountRow.cnt) === 0) {
+      const demoSubs = [
+        {
+          merchant: "JioFiber Broadband",
+          category: "Telecom",
+          amount_inr: 1178,
+          billing_cycle: "monthly",
+          next_renewal: "2027-01-05",
+          status: "active",
+          leak_flag: "",
+        },
+        {
+          merchant: "Hotstar + Prime Bundle",
+          category: "Subscriptions",
+          amount_inr: 299,
+          billing_cycle: "monthly",
+          next_renewal: "2027-01-12",
+          status: "active",
+          leak_flag: "",
+        },
+        {
+          merchant: "Cult.fit Elite",
+          category: "Subscriptions",
+          amount_inr: 1499,
+          billing_cycle: "monthly",
+          next_renewal: "2027-01-02",
+          status: "active",
+          leak_flag: "Unused 28d — pause or cancel before auto-debit",
+        },
+        {
+          merchant: "Swiggy One Auto-Renew",
+          category: "Subscriptions",
+          amount_inr: 149,
+          billing_cycle: "monthly",
+          next_renewal: "2027-01-08",
+          status: "active",
+          leak_flag: "Duplicate fee — overlapping Zomato Gold / platform fees",
+        },
+      ];
+      for (const s of demoSubs) {
+        await db
+          .prepare(
+            `INSERT INTO subscriptions (id, user_id, merchant, category, amount_inr, billing_cycle, next_renewal, status, leak_flag)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            randomId("sub"),
+            user.id,
+            s.merchant,
+            s.category,
+            s.amount_inr,
+            s.billing_cycle,
+            s.next_renewal,
+            s.status,
+            s.leak_flag
+          )
+          .run();
+      }
+    }
+  }
+}
+
+async function getApiKeyUser(request, db) {
+  const auth = request.headers.get("authorization") || "";
+  if (!auth.startsWith("Bearer ")) return null;
+  const rawKey = auth.slice("Bearer ".length).trim();
+  if (!rawKey.startsWith("lk_live_")) return null;
+  await ensureExtraTables(db);
+  const keyHash = await sha256Hex(rawKey);
+  return await db
+    .prepare(
+      `SELECT u.id, u.name, u.email, u.preferred_lang, u.monthly_savings_goal, u.plan
+       FROM api_keys k JOIN users u ON u.id = k.user_id
+       WHERE k.key_hash = ?`
+    )
+    .bind(keyHash)
+    .first();
+}
+
+async function getAuthenticatedUser(request, db) {
+  const sessionUser = await getSessionUser(request, db);
+  if (sessionUser) return sessionUser;
+  return await getApiKeyUser(request, db);
 }
 
 async function runAuditAndSave(db, user, billText, targetLang, genAudio, apiKey) {
@@ -193,6 +401,87 @@ async function runAuditAndSave(db, user, billText, targetLang, genAudio, apiKey)
   };
 }
 
+function isExpenseMessage(text) {
+  const s = String(text || "").trim();
+  if (!s) return false;
+  const looksLikeQuestion =
+    s.endsWith("?") ||
+    /\b(how much|kitna|kitne|total spend|summary|budget|can i save|what did i|which bill|show my)\b/i.test(s);
+  const hasMoneyOrBill =
+    /(?:₹|\brs\.?|\binr\b|\bpaid\b|\bspent\b|\bbill\b|\bcharge|\bfee\b|\bgst\b|\breceipt\b|\binvoice\b|\border\b)/i.test(
+      s
+    ) && /\d/.test(s);
+  if (hasMoneyOrBill && !looksLikeQuestion) return true;
+  if (!looksLikeQuestion && /\b\d{2,6}\b/.test(s)) return true;
+  return false;
+}
+
+async function handleBotMessage(db, user, bot, messageText, targetLang, genAudio, apiKey, incomingChatId = "") {
+  const nowIso = new Date().toISOString();
+  let reply = "";
+  let parsedBill = null;
+  let audioB64 = null;
+
+  if (isExpenseMessage(messageText)) {
+    const auditRes = await runAuditAndSave(
+      db,
+      user,
+      `${bot.platform} bot expense message: ${messageText}`,
+      targetLang,
+      genAudio,
+      apiKey
+    );
+    parsedBill = auditRes.saved_bill;
+    reply = auditRes.localized_summary;
+    audioB64 = auditRes.audio_b64;
+  } else {
+    const detectedLang = await identifyLanguage(messageText, apiKey);
+    const [billsRes, budgetsRes] = await Promise.all([
+      db
+        .prepare(
+          "SELECT date, merchant, category, total_inr, recoverable_inr, audit_json FROM bills WHERE user_id = ? ORDER BY created_at DESC LIMIT 30"
+        )
+        .bind(user.id)
+        .all(),
+      db.prepare("SELECT category, monthly_limit_inr FROM budgets WHERE user_id = ?").bind(user.id).all(),
+    ]);
+    const ledgerSummary = (billsRes.results || []).map((b) => ({
+      date: b.date,
+      merchant: b.merchant,
+      category: b.category,
+      total_inr: b.total_inr,
+      recoverable_inr: b.recoverable_inr,
+      flags: safeJsonParse(b.audit_json, {}).flags || [],
+    }));
+    const ansEn = await answerCoach105B(messageText, ledgerSummary, budgetsRes.results || [], apiKey);
+    reply = await translateMayura(ansEn, targetLang, apiKey);
+    audioB64 = genAudio ? await synthesizeBulbul(reply, targetLang, apiKey) : null;
+
+    await db
+      .prepare("INSERT INTO coach_messages (id, user_id, role, content, detected_lang) VALUES (?, ?, 'user', ?, ?)")
+      .bind(randomId("msg"), user.id, messageText, detectedLang)
+      .run();
+    await db
+      .prepare("INSERT INTO coach_messages (id, user_id, role, content, detected_lang) VALUES (?, ?, 'assistant', ?, ?)")
+      .bind(randomId("msg"), user.id, reply, targetLang)
+      .run();
+  }
+
+  const nextCount = Number(bot.events_count || 0) + 1;
+  const chatIdToSave = bot.chat_id || String(incomingChatId || "");
+  await db
+    .prepare("UPDATE bot_integrations SET events_count = ?, last_event_at = ?, chat_id = ? WHERE id = ?")
+    .bind(nextCount, nowIso, chatIdToSave, bot.id)
+    .run();
+
+  return {
+    reply,
+    parsed_bill: parsedBill,
+    audio_b64: audioB64,
+    events_count: nextCount,
+  };
+}
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -216,6 +505,62 @@ export default {
     }
 
     try {
+      // Real Telegram Bot API Webhook (authenticated via webhook_secret in URL)
+      if (request.method === "POST" && path.startsWith("/api/webhook/telegram/")) {
+        const secret = decodeURIComponent(path.slice("/api/webhook/telegram/".length)).trim();
+        if (!secret) return json({ error: "Missing webhook secret" }, 400);
+        await ensureExtraTables(db);
+
+        const bot = await db
+          .prepare("SELECT * FROM bot_integrations WHERE webhook_secret = ? AND platform = 'telegram' AND enabled = 1")
+          .bind(secret)
+          .first();
+        if (!bot) return json({ error: "Webhook not found or disabled" }, 404);
+
+        const user = await db
+          .prepare("SELECT id, name, email, preferred_lang, monthly_savings_goal, plan FROM users WHERE id = ?")
+          .bind(bot.user_id)
+          .first();
+        if (!user) return json({ error: "User not found" }, 404);
+
+        const update = await request.json().catch(() => ({}));
+        const msg = update?.message || update?.edited_message || {};
+        const text = String(msg?.text || update?.text || "").trim();
+        const chatId = msg?.chat?.id ? String(msg.chat.id) : bot.chat_id || "";
+
+        if (!text) return json({ ok: true, ignored: true });
+        const apiKey = env.SARVAM_API_KEY;
+        if (!apiKey) return json({ error: "SARVAM_API_KEY not configured" }, 500);
+
+        const targetLang = user.preferred_lang || "hi-IN";
+        const result = await handleBotMessage(db, user, bot, text, targetLang, false, apiKey, chatId);
+
+        let telegramSent = false;
+        if (bot.bot_token && chatId) {
+          try {
+            const tgResp = await fetch(`https://api.telegram.org/bot${bot.bot_token}/sendMessage`, {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                chat_id: chatId,
+                text: result.reply,
+              }),
+            });
+            telegramSent = tgResp.ok;
+          } catch {
+            telegramSent = false;
+          }
+        }
+
+        return json({
+          ok: true,
+          reply: result.reply,
+          parsed_bill: result.parsed_bill,
+          events_count: result.events_count,
+          telegram_sent: telegramSent,
+        });
+      }
+
       // Auth endpoints
       if (request.method === "POST" && path === "/api/auth/signup") {
         const body = await request.json();
@@ -236,6 +581,7 @@ export default {
           .bind(userId, name, email, hash, salt, lang)
           .run();
         await seedStarterData(db, userId);
+        await ensureUserDefaults(db, { id: userId, email });
         const token = await createSession(db, userId);
         return json({ ok: true }, 200, { "set-cookie": sessionCookieHeader(token) });
       }
@@ -254,7 +600,7 @@ export default {
 
       if (request.method === "POST" && path === "/api/auth/demo") {
         const demoEmail = "demo@lekha.app";
-        let user = await db.prepare("SELECT id FROM users WHERE email = ?").bind(demoEmail).first();
+        let user = await db.prepare("SELECT id, email FROM users WHERE email = ?").bind(demoEmail).first();
         if (!user) {
           const userId = randomId("usr");
           const { hash, salt } = await hashPassword("lekha-demo-2026");
@@ -263,8 +609,9 @@ export default {
             .bind(userId, "Demo Household", demoEmail, hash, salt)
             .run();
           await seedStarterData(db, userId);
-          user = { id: userId };
+          user = { id: userId, email: demoEmail };
         }
+        await ensureUserDefaults(db, user);
         const token = await createSession(db, user.id);
         return json({ ok: true }, 200, { "set-cookie": sessionCookieHeader(token) });
       }
@@ -275,28 +622,38 @@ export default {
         return json({ ok: true }, 200, { "set-cookie": clearSessionCookieHeader() });
       }
 
-      // Authenticated API guard
-      const user = await getSessionUser(request, db);
+      // Authenticated API guard (supports session cookie AND Authorization: Bearer lk_live_...)
+      const user = await getAuthenticatedUser(request, db);
       if (!user) return json({ error: "Unauthorized" }, 401);
 
       if (request.method === "GET" && path === "/api/me") {
-        const billsRes = await db
-          .prepare("SELECT * FROM bills WHERE user_id = ? ORDER BY created_at DESC LIMIT 100")
-          .bind(user.id)
-          .all();
-        const budgetsRes = await db
-          .prepare("SELECT category, monthly_limit_inr FROM budgets WHERE user_id = ? ORDER BY category ASC")
-          .bind(user.id)
-          .all();
-        const coachRes = await db
-          .prepare("SELECT role, content, detected_lang, created_at FROM coach_messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 50")
-          .bind(user.id)
-          .all();
+        await ensureUserDefaults(db, user);
+        const [billsRes, budgetsRes, coachRes, subsRes, botsRes] = await Promise.all([
+          db.prepare("SELECT * FROM bills WHERE user_id = ? ORDER BY created_at DESC LIMIT 100").bind(user.id).all(),
+          db
+            .prepare("SELECT category, monthly_limit_inr FROM budgets WHERE user_id = ? ORDER BY category ASC")
+            .bind(user.id)
+            .all(),
+          db
+            .prepare("SELECT role, content, detected_lang, created_at FROM coach_messages WHERE user_id = ? ORDER BY created_at ASC LIMIT 50")
+            .bind(user.id)
+            .all(),
+          db
+            .prepare("SELECT * FROM subscriptions WHERE user_id = ? ORDER BY amount_inr DESC, created_at DESC")
+            .bind(user.id)
+            .all(),
+          db
+            .prepare("SELECT * FROM bot_integrations WHERE user_id = ? ORDER BY created_at ASC")
+            .bind(user.id)
+            .all(),
+        ]);
         return json({
           user,
           bills: (billsRes.results || []).map(hydrateBillRow),
           budgets: budgetsRes.results || [],
           coach_messages: coachRes.results || [],
+          subscriptions: subsRes.results || [],
+          bots: (botsRes.results || []).map(formatBotRow),
         });
       }
 
@@ -337,8 +694,290 @@ export default {
         }
       }
 
+      // CSV Ledger Export
+      if (request.method === "GET" && path === "/api/export/csv") {
+        const billsRes = await db
+          .prepare("SELECT * FROM bills WHERE user_id = ? ORDER BY date DESC, created_at DESC")
+          .bind(user.id)
+          .all();
+        const header = [
+          "id",
+          "date",
+          "merchant",
+          "category",
+          "total_inr",
+          "recoverable_inr",
+          "estimated_monthly_savings_inr",
+          "dispute_status",
+          "flags",
+          "localized_summary",
+        ].join(",");
+        const rows = (billsRes.results || []).map((r) => {
+          const audit = safeJsonParse(r.audit_json, {});
+          const flagsStr = Array.isArray(audit.flags) ? audit.flags.join(" | ") : "";
+          return [
+            r.id,
+            r.date,
+            r.merchant,
+            r.category,
+            r.total_inr,
+            r.recoverable_inr,
+            r.estimated_monthly_savings_inr,
+            r.dispute_status,
+            flagsStr,
+            r.localized_summary || "",
+          ]
+            .map(csvCell)
+            .join(",");
+        });
+        const csv = [header, ...rows].join("\n") + "\n";
+        return new Response(csv, {
+          status: 200,
+          headers: {
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": 'attachment; filename="lekha-ledger.csv"',
+          },
+        });
+      }
+
+      // Developer API Keys CRUD
+      if (request.method === "GET" && path === "/api/keys") {
+        await ensureExtraTables(db);
+        const keysRes = await db
+          .prepare("SELECT id, name, key_prefix, created_at FROM api_keys WHERE user_id = ? ORDER BY created_at DESC")
+          .bind(user.id)
+          .all();
+        return json({ keys: keysRes.results || [] });
+      }
+
+      if (request.method === "POST" && path === "/api/keys") {
+        await ensureExtraTables(db);
+        const body = await request.json().catch(() => ({}));
+        const name = String(body.name || "Production API Key").trim() || "Production API Key";
+        const plaintext = generateApiKey();
+        const keyPrefix = `${plaintext.slice(0, 15)}...`;
+        const keyHash = await sha256Hex(plaintext);
+        const id = randomId("key");
+        const createdAt = new Date().toISOString();
+        await db
+          .prepare("INSERT INTO api_keys (id, user_id, name, key_prefix, key_hash, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(id, user.id, name, keyPrefix, keyHash, createdAt)
+          .run();
+        return json({
+          ok: true,
+          id,
+          name,
+          key_prefix: keyPrefix,
+          api_key: plaintext,
+          created_at: createdAt,
+        });
+      }
+
+      if (request.method === "DELETE" && path.startsWith("/api/keys/")) {
+        await ensureExtraTables(db);
+        const keyId = decodeURIComponent(path.slice("/api/keys/".length));
+        await db.prepare("DELETE FROM api_keys WHERE id = ? AND user_id = ?").bind(keyId, user.id).run();
+        return json({ ok: true });
+      }
+
+      // Bot Integrations Config (GET & POST)
+      if (request.method === "GET" && path === "/api/bots") {
+        await ensureUserDefaults(db, user);
+        const botsRes = await db
+          .prepare("SELECT * FROM bot_integrations WHERE user_id = ? ORDER BY created_at ASC")
+          .bind(user.id)
+          .all();
+        const bots = (botsRes.results || []).map(formatBotRow);
+        const tg = bots.find((b) => b.platform === "telegram") || bots[0] || null;
+        return json({
+          bots,
+          webhook_url: tg ? tg.webhook_url : "",
+        });
+      }
+
+      if (request.method === "POST" && path === "/api/bots") {
+        await ensureExtraTables(db);
+        const body = await request.json();
+        const platform = String(body.platform || "telegram").trim().toLowerCase() === "whatsapp" ? "whatsapp" : "telegram";
+        const rawToken = typeof body.bot_token === "string" ? body.bot_token.trim() : "";
+        const chatId = String(body.chat_id || "").trim();
+        const enabled = body.enabled === undefined ? 1 : body.enabled ? 1 : 0;
+
+        const existing = await db
+          .prepare("SELECT * FROM bot_integrations WHERE user_id = ? AND platform = ?")
+          .bind(user.id, platform)
+          .first();
+
+        let botId;
+        if (existing) {
+          botId = existing.id;
+          const nextSecret = body.rotate_secret ? randomId("whsec") : existing.webhook_secret;
+          const nextToken = rawToken && !rawToken.startsWith("••••") ? rawToken : existing.bot_token || "";
+          await db
+            .prepare(
+              "UPDATE bot_integrations SET webhook_secret = ?, bot_token = ?, chat_id = ?, enabled = ? WHERE id = ? AND user_id = ?"
+            )
+            .bind(nextSecret, nextToken, chatId || existing.chat_id || "", enabled, botId, user.id)
+            .run();
+        } else {
+          botId = randomId("bot");
+          const webhookSecret = randomId("whsec");
+          const tokenToSave = rawToken.startsWith("••••") ? "" : rawToken;
+          await db
+            .prepare(
+              `INSERT INTO bot_integrations (id, user_id, platform, webhook_secret, bot_token, chat_id, enabled, events_count, last_event_at)
+               VALUES (?, ?, ?, ?, ?, ?, ?, 0, '')`
+            )
+            .bind(botId, user.id, platform, webhookSecret, tokenToSave, chatId, enabled)
+            .run();
+        }
+
+        const saved = await db.prepare("SELECT * FROM bot_integrations WHERE id = ?").bind(botId).first();
+        const formatted = formatBotRow(saved);
+        return json({ ok: true, bot: formatted, webhook_url: formatted.webhook_url });
+      }
+
+      // Subscriptions CRUD
+      if (request.method === "GET" && path === "/api/subscriptions") {
+        await ensureUserDefaults(db, user);
+        const subsRes = await db
+          .prepare("SELECT * FROM subscriptions WHERE user_id = ? ORDER BY amount_inr DESC, created_at DESC")
+          .bind(user.id)
+          .all();
+        return json({ subscriptions: subsRes.results || [] });
+      }
+
+      if (request.method === "POST" && path === "/api/subscriptions") {
+        await ensureExtraTables(db);
+        const body = await request.json();
+        const merchant = String(body.merchant || "").trim();
+        if (!merchant) return json({ error: "Merchant name is required." }, 400);
+        const id = randomId("sub");
+        const category = String(body.category || "Subscriptions").trim() || "Subscriptions";
+        const amountInr = Number(body.amount_inr || 0);
+        const billingCycle = String(body.billing_cycle || "monthly").trim().toLowerCase() || "monthly";
+        const nextRenewal = String(body.next_renewal || "").trim();
+        const status = String(body.status || "active").trim().toLowerCase() || "active";
+        const leakFlag = String(body.leak_flag || "").trim();
+
+        await db
+          .prepare(
+            `INSERT INTO subscriptions (id, user_id, merchant, category, amount_inr, billing_cycle, next_renewal, status, leak_flag)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(id, user.id, merchant, category, amountInr, billingCycle, nextRenewal, status, leakFlag)
+          .run();
+
+        const created = await db.prepare("SELECT * FROM subscriptions WHERE id = ?").bind(id).first();
+        return json({ ok: true, subscription: created });
+      }
+
+      if (request.method === "DELETE" && path.startsWith("/api/subscriptions/")) {
+        await ensureExtraTables(db);
+        const subId = decodeURIComponent(path.slice("/api/subscriptions/".length));
+        await db.prepare("DELETE FROM subscriptions WHERE id = ? AND user_id = ?").bind(subId, user.id).run();
+        return json({ ok: true });
+      }
+
+      // Sarvam AI endpoints
       const apiKey = env.SARVAM_API_KEY;
       if (!apiKey) return json({ error: "SARVAM_API_KEY not configured" }, 500);
+
+      // Live Bot Sandbox Simulator (exact same Sarvam 105B + Prism + Mayura + Bulbul pipeline)
+      if (request.method === "POST" && path === "/api/bots/simulate") {
+        await ensureUserDefaults(db, user);
+        const fd = await readFormOrJson(request);
+        const platform = String(fd.get("platform") || "telegram").trim().toLowerCase() === "whatsapp" ? "whatsapp" : "telegram";
+        const message = String(fd.get("message") || "").trim();
+        const targetLang = String(fd.get("language") || user.preferred_lang || "hi-IN");
+        if (!message) return json({ error: "Please enter a message to simulate." }, 400);
+
+        let bot = await db
+          .prepare("SELECT * FROM bot_integrations WHERE user_id = ? AND platform = ?")
+          .bind(user.id, platform)
+          .first();
+        if (!bot) {
+          const botId = randomId("bot");
+          await db
+            .prepare(
+              `INSERT INTO bot_integrations (id, user_id, platform, webhook_secret, bot_token, chat_id, enabled, events_count, last_event_at)
+               VALUES (?, ?, ?, ?, '', '', 1, 0, '')`
+            )
+            .bind(botId, user.id, platform, randomId("whsec"))
+            .run();
+          bot = await db.prepare("SELECT * FROM bot_integrations WHERE id = ?").bind(botId).first();
+        }
+
+        const result = await handleBotMessage(db, user, bot, message, targetLang, true, apiKey);
+        return json({
+          reply: result.reply,
+          parsed_bill: result.parsed_bill,
+          audio_b64: result.audio_b64,
+          events_count: result.events_count,
+        });
+      }
+
+      // Subscription & Recurring Trap Radar AI Audit
+      if (request.method === "POST" && path === "/api/subscriptions/audit") {
+        await ensureUserDefaults(db, user);
+        const body = await request.json().catch(() => ({}));
+        const targetLang = String(body.language || user.preferred_lang || "hi-IN");
+        const subsRes = await db
+          .prepare("SELECT * FROM subscriptions WHERE user_id = ? ORDER BY amount_inr DESC")
+          .bind(user.id)
+          .all();
+        const subs = subsRes.results || [];
+        if (subs.length === 0) {
+          return json({
+            total_monthly_inr: 0,
+            total_annual_inr: 0,
+            estimated_annual_savings_inr: 0,
+            flagged_traps: [],
+            summary: "No subscriptions found to audit.",
+            subscriptions: [],
+          });
+        }
+
+        const subsText = subs
+          .map(
+            (s) =>
+              `${s.merchant} (${s.category}): ₹${s.amount_inr}/${s.billing_cycle}, status=${s.status}, renewal=${s.next_renewal}, flag=${s.leak_flag || "none"}`
+          )
+          .join("\n");
+
+        const prismScores = await scoreWithPrism(`Recurring household subscriptions:\n${subsText}`, apiKey);
+        const audit = await auditSubscriptions105B(subs, prismScores, apiKey);
+
+        for (const trap of audit.flagged_traps) {
+          if (trap?.id && trap?.leak_flag) {
+            await db
+              .prepare("UPDATE subscriptions SET leak_flag = ? WHERE id = ? AND user_id = ?")
+              .bind(String(trap.leak_flag), String(trap.id), user.id)
+              .run();
+          } else if (trap?.merchant && trap?.leak_flag) {
+            await db
+              .prepare("UPDATE subscriptions SET leak_flag = ? WHERE merchant = ? AND user_id = ?")
+              .bind(String(trap.leak_flag), String(trap.merchant), user.id)
+              .run();
+          }
+        }
+
+        const localizedSummary = await translateMayura(audit.summary_en, targetLang, apiKey);
+        const refreshed = await db
+          .prepare("SELECT * FROM subscriptions WHERE user_id = ? ORDER BY amount_inr DESC")
+          .bind(user.id)
+          .all();
+
+        return json({
+          total_monthly_inr: audit.total_monthly_inr,
+          total_annual_inr: audit.total_annual_inr,
+          estimated_annual_savings_inr: audit.estimated_annual_savings_inr,
+          flagged_traps: audit.flagged_traps,
+          summary: localizedSummary,
+          prism_scores: prismScores,
+          subscriptions: refreshed.results || [],
+        });
+      }
 
       if (request.method === "POST" && path === "/api/audit") {
         const fd = await request.formData();
