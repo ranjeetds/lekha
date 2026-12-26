@@ -110,11 +110,14 @@ export async function getDictateJobStatus(jobId, apiKey) {
 /* 2. SARVAM VOICE AGENTS / SAMVAAD (Outbound & Web Refund Calling Agent)     */
 /* -------------------------------------------------------------------------- */
 
-export function buildSamvaadAgentSpec(origin, user, bill = null) {
+export function buildSamvaadAgentSpec(origin, user = null, bill = null) {
   const merchant = bill?.merchant || "the restaurant or billing desk";
-  const leakAmount = bill?.recoverable_inr || 340;
+  const leakAmount = Number(bill?.recoverable_inr || 340);
   const currency = "INR";
   return {
+    ok: true,
+    status: "ready",
+    mode: user ? "authenticated" : "public_preview",
     platform: "Sarvam Voice Agents (Samvaad)",
     version: "2026-12",
     agent_name: "Lekha Refund Advocate (Samvaad)",
@@ -129,9 +132,14 @@ export function buildSamvaadAgentSpec(origin, user, bill = null) {
     text_to_speech: { model: "bulbul:v3", speaker: "priya", endpoint: `${SARVAM_BASE}/text-to-speech` },
     system_instruction: [
       `You are Lekha's polite, firm Indian consumer-rights voice agent calling ${merchant} on behalf of ${user?.name || "the household"}.`,
-      `Your goal is to recover ₹${leakAmount} (${currency}) in overcharges — specifically mandatory restaurant service charges barred by CCPA 2022 guidelines, duplicate line items, or GST-on-service-charge errors.`,
-      "Always greet respectfully in the caller's language, cite CCPA guidelines calmly, and log any refund promise using the record_refund_promise tool.",
+      `Your goal is to recover ₹${leakAmount} (${currency}) in overcharges — specifically mandatory restaurant service charges barred by CCPA 2022 guidelines, duplicate line items, inflated hospital consumables, or GST-on-service-charge errors.`,
+      "Always greet respectfully in the caller's language, cite CCPA/IRDAI/RBI guidelines calmly, and log any refund promise using the record_refund_promise tool.",
     ].join(" "),
+    safety_guardrails: {
+      never_share_upi_pin_or_otp: true,
+      max_call_duration_sec: 240,
+      escalation_helpline: "National Consumer Helpline 1915",
+    },
     tools: [
       {
         name: "lookup_bill_leaks",
@@ -142,10 +150,18 @@ export function buildSamvaadAgentSpec(origin, user, bill = null) {
       },
       {
         name: "cite_ccpa_guideline",
-        description: "Return the exact Indian CCPA 2022 / Delhi High Court citation for voluntary service charges and GST.",
+        description: "Return the exact Indian CCPA 2022 / IRDAI / RBI e-Mandate citation for voluntary service charges, GST compounding, hospital consumables, or autopay traps.",
         webhook_url: `${origin}/api/voice-agents/tool`,
         method: "POST",
-        parameters: { type: "object", properties: { topic: { type: "string" } } },
+        parameters: {
+          type: "object",
+          properties: {
+            topic: {
+              type: "string",
+              enum: ["service_charge", "gst", "hospital", "upi_autopay", "dark_patterns"],
+            },
+          },
+        },
       },
       {
         name: "record_refund_promise",
@@ -166,54 +182,85 @@ export function buildSamvaadAgentSpec(origin, user, bill = null) {
   };
 }
 
-export async function handleSamvaadToolCall(toolName, args, db, userId) {
-  if (toolName === "cite_ccpa_guideline") {
+export async function handleSamvaadToolCall(toolName, args = {}, db, userId) {
+  const name = String(toolName || "").trim();
+  const timestamp = new Date().toISOString();
+
+  if (name === "cite_ccpa_guideline") {
+    const topic = String(args?.topic || "service_charge").toLowerCase();
+    const citations = {
+      service_charge:
+        "CCPA Guidelines dated 4 July 2022 (F. No. J-25/57/2022-CCPA) & Delhi High Court ruling (March 2025): Restaurants and hotels cannot add service charge automatically or by default to food bills; payment is strictly voluntary, and GST cannot be levied on an involuntary service charge.",
+      gst:
+        "CCPA Guidelines (4 July 2022) & CGST Act: GST cannot be compounded on an involuntary service charge. When the service charge is removed, the corresponding CGST/SGST charged on it must also be reversed.",
+      hospital:
+        "IRDAI Master Circular on Health Insurance (2024) & Consumer Protection Act 2019: Hospitals must provide itemized MRP bills and cannot bundle inflated non-medical consumables or opaque admin fees without consent.",
+      upi_autopay:
+        "RBI e-Mandate Framework (2021) & CCPA Dark Patterns Guidelines 2023: Recurring UPI Autopay/card mandates require 24-hour pre-debit notification and frictionless 1-click cancellation.",
+      dark_patterns:
+        "CCPA Guidelines for Prevention and Regulation of Dark Patterns (2023): Drip pricing, basket sneaking, and subscription traps constitute unfair trade practices under Section 2(47) of the Consumer Protection Act, 2019.",
+    };
     return {
       ok: true,
-      tool: toolName,
-      citation:
-        "CCPA Guidelines dated 4 July 2022 (F. No. J-25/57/2022-CCPA) & Delhi High Court ruling (March 2025): Restaurants and hotels cannot add service charge automatically or by default to food bills; payment is strictly voluntary, and GST cannot be levied on an involuntary service charge.",
+      tool: name,
+      topic: citations[topic] ? topic : "service_charge",
+      citation: citations[topic] || citations.service_charge,
       helpline: "National Consumer Helpline 1915 (consumerhelpline.gov.in)",
+      timestamp,
     };
   }
 
-  if (toolName === "lookup_bill_leaks") {
+  if (name === "lookup_bill_leaks") {
+    if (!userId) return { ok: false, tool: name, error: "Authentication required to look up household bills.", timestamp };
     const bill = args?.bill_id
       ? await db.prepare("SELECT * FROM bills WHERE id = ? AND user_id = ?").bind(args.bill_id, userId).first()
       : await db.prepare("SELECT * FROM bills WHERE user_id = ? ORDER BY created_at DESC LIMIT 1").bind(userId).first();
-    if (!bill) return { ok: false, error: "No matching bill found in ledger." };
+    if (!bill) return { ok: false, tool: name, error: "No matching bill found in ledger.", timestamp };
+    const audit = safeJson(bill.audit_json, {});
     return {
       ok: true,
-      tool: toolName,
+      tool: name,
       bill: {
         id: bill.id,
         merchant: bill.merchant,
-        total_inr: bill.total_inr,
-        recoverable_inr: bill.recoverable_inr,
+        total_inr: Number(bill.total_inr || 0),
+        recoverable_inr: Number(bill.recoverable_inr || 0),
         category: bill.category,
-        audit: safeJson(bill.audit_json, {}),
+        flags: Array.isArray(audit.flags) ? audit.flags : [],
+        audit,
       },
+      timestamp,
     };
   }
 
-  if (toolName === "record_refund_promise") {
+  if (name === "record_refund_promise") {
+    if (!userId) return { ok: false, tool: name, error: "Authentication required to record a refund promise.", timestamp };
     const amt = Number(args?.promised_amount || 0);
+    if (!Number.isFinite(amt) || amt < 0) {
+      return { ok: false, tool: name, error: "promised_amount must be a non-negative number.", timestamp };
+    }
     const note = String(args?.reference_note || "Merchant agreed via Samvaad Voice Agent").slice(0, 240);
     if (args?.bill_id) {
       await db
-        .prepare("UPDATE bills SET category = category WHERE id = ? AND user_id = ?")
+        .prepare("UPDATE bills SET dispute_status = 'promised' WHERE id = ? AND user_id = ?")
         .bind(args.bill_id, userId)
         .run()
         .catch(() => {});
     }
     return {
       ok: true,
-      tool: toolName,
-      recorded: { bill_id: args?.bill_id || null, promised_amount: amt, reference_note: note },
+      tool: name,
+      recorded: {
+        bill_id: args?.bill_id || null,
+        promised_amount: Math.round(amt * 100) / 100,
+        status: "promised",
+        reference_note: note,
+      },
+      timestamp,
     };
   }
 
-  return { ok: false, error: `Unknown Samvaad Voice Agent tool: ${toolName}` };
+  return { ok: false, tool: name || "unknown", error: `Unknown Samvaad Voice Agent tool: ${name}`, timestamp };
 }
 
 /* -------------------------------------------------------------------------- */
@@ -392,13 +439,18 @@ export const COWORK_MCP_TOOLS = [
 
 export function getCoworkDiscoveryManifest(origin) {
   return {
+    ok: true,
+    status: "ready",
     name: "Lekha — Sarvam Cowork Household Finance Connector",
-    version: "2.1.0",
+    version: "3.0.0",
     protocol: "mcp-streamable-http",
     protocolVersion: "2025-03-26",
     cowork_portal: "https://indus.sarvam.ai/indus",
+    cowork_manifest: "cowork/lekha-cfo-agent.json",
     mcp_endpoint: `${origin}/mcp`,
     openapi_url: `${origin}/openapi.json`,
+    voice_agent_spec: `${origin}/api/voice-agents/spec`,
+    public_stats: `${origin}/api/public/stats`,
     authentication: {
       type: "bearer",
       header: "Authorization",
@@ -416,8 +468,8 @@ export function getCoworkOpenApiSpec(origin) {
     openapi: "3.1.0",
     info: {
       title: "Lekha Custom API for Sarvam Cowork",
-      version: "2.1.0",
-      description: "Household bill-leak auditing, subscription trap radar, Content Studio voiceovers, and CCPA refund notices powered by all 11 Sarvam AI products.",
+      version: "3.0.0",
+      description: "Household bill-leak auditing, subscription trap radar, Content Studio voiceovers, Samvaad Voice Agents, and CCPA refund notices powered by all 11 Sarvam AI products.",
     },
     servers: [{ url: origin }],
     components: {
@@ -433,6 +485,15 @@ export function getCoworkOpenApiSpec(origin) {
           summary: "Sarvam Cowork MCP JSON-RPC 2.0 endpoint",
           responses: { "200": { description: "JSON-RPC 2.0 response" } },
         },
+      },
+      "/api/public/stats": {
+        get: { operationId: "getPublicStats", summary: "Public live telemetry and Sarvam integration status", security: [], responses: { "200": { description: "Live stats JSON" } } },
+      },
+      "/api/annotate": {
+        post: { operationId: "annotateReceipt", summary: "Public visual Receipt X-Ray line-item annotator", security: [], responses: { "200": { description: "Annotated lines + recoverable summary" } } },
+      },
+      "/api/voice-agents/spec": {
+        get: { operationId: "getVoiceAgentSpec", summary: "Sarvam Voice Agents (Samvaad) refund advocate specification", security: [], responses: { "200": { description: "Samvaad agent spec JSON" } } },
       },
       "/api/me": {
         get: { operationId: "getLedgerSummary", summary: "Fetch household ledger, budgets, and savings totals", responses: { "200": { description: "Ledger JSON" } } },
@@ -451,8 +512,15 @@ export function getCoworkOpenApiSpec(origin) {
 }
 
 export async function handleCoworkMcpRequest(rpc, db, user, apiKey) {
-  const id = rpc?.id ?? null;
-  const method = rpc?.method || "";
+  if (!rpc || typeof rpc !== "object" || typeof rpc.method !== "string" || !rpc.method.trim()) {
+    return {
+      jsonrpc: "2.0",
+      id: rpc?.id ?? null,
+      error: { code: -32600, message: "Invalid Request: expected JSON-RPC 2.0 object with string method." },
+    };
+  }
+  const id = rpc.id ?? null;
+  const method = rpc.method.trim();
 
   if (method === "initialize") {
     return {
@@ -461,9 +529,13 @@ export async function handleCoworkMcpRequest(rpc, db, user, apiKey) {
       result: {
         protocolVersion: "2025-03-26",
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "lekha-sarvam-cowork-mcp", version: "2.1.0" },
+        serverInfo: { name: "lekha-sarvam-cowork-mcp", version: "3.0.0" },
       },
     };
+  }
+
+  if (method === "notifications/initialized" || method === "ping") {
+    return { jsonrpc: "2.0", id, result: {} };
   }
 
   if (method === "tools/list") {
@@ -473,6 +545,9 @@ export async function handleCoworkMcpRequest(rpc, db, user, apiKey) {
   if (method === "tools/call") {
     const name = rpc?.params?.name;
     const args = rpc?.params?.arguments || {};
+    if (!name || typeof name !== "string") {
+      return { jsonrpc: "2.0", id, error: { code: -32602, message: "Invalid params: params.name is required." } };
+    }
     if (!user) {
       return {
         jsonrpc: "2.0",

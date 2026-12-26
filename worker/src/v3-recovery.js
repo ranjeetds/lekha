@@ -121,38 +121,88 @@ export async function seedV3StarterData(db, userId) {
 /**
  * Turn raw receipt text into visually annotated line items for the Lekha v3 Receipt Canvas.
  */
+function extractLineAmountInr(line) {
+  const cleaned = String(line || "")
+    .replace(/\b\d+(?:\.\d+)?\s*%/g, " ")
+    .replace(/\b\d+\s*[xX]\b/g, " ")
+    .replace(/\b(19|20)\d{2}\b/g, " ");
+  const matches = [...cleaned.matchAll(/(?:₹|rs\.?|inr)?\s*(\d[\d,]*(?:\.\d{1,2})?)/gi)];
+  if (!matches.length) return 0;
+  const last = matches[matches.length - 1][1].replace(/,/g, "");
+  const val = Number(last);
+  return Number.isFinite(val) ? Math.round(val * 100) / 100 : 0;
+}
+
 export function annotateReceiptLines(rawText = "") {
-  const lines = String(rawText || "")
-    .split(/\r?\n|,/)
+  const rawLines = String(rawText || "")
+    .split(/\r?\n|,(?!\d{3}\b)/)
     .map((l) => l.trim())
     .filter(Boolean);
 
-  return lines.map((line, idx) => {
+  const lines = rawLines.map((line, idx) => {
     const low = line.toLowerCase();
+    const amount_inr = extractLineAmountInr(line);
     let severity = "ok";
     let tag = "";
+    let category = "normal";
     let rule = "";
+    let law = "";
 
-    if (/service\s*charge|s\.?c\.?\s*@?\s*\d+%/i.test(low)) {
-      severity = "danger";
-      tag = "Illegal Service Charge";
-      rule = "CCPA Guidelines (4 Jul 2022): Service charge is strictly voluntary.";
-    } else if (/gst\s*on\s*sc|tax\s*on\s*service|cgst.*service|sgst.*service/i.test(low)) {
+    if (/gst\s*(?:on|@[^\n]*on)?\s*(?:s\.?c\.?|service\s*charge)|tax\s*on\s*service\s*charge|(?:cgst|sgst|igst)[^\n]*service\s*charge|compounded[^\n]*service\s*charge/i.test(low)) {
       severity = "danger";
       tag = "GST on Service Charge";
-      rule = "GST cannot be levied on an involuntary service charge.";
-    } else if (/duplicate|2x|extra\s*fee|convenience\s*fee|platform\s*fee|packing\s*charge/i.test(low)) {
+      category = "gst_on_service_charge";
+      law = "CCPA Guidelines (4 Jul 2022) & CGST Act";
+      rule = "GST cannot be compounded on an involuntary service charge.";
+    } else if (/service\s*charge|s\.?c\.?\s*@?\s*\d+%|staff\s*welfare\s*charge/i.test(low)) {
+      severity = "danger";
+      tag = "Illegal Service Charge";
+      category = "service_charge";
+      law = "CCPA Guidelines (4 Jul 2022) — F. No. J-25/57/2022-CCPA";
+      rule = "CCPA Guidelines (4 Jul 2022): Service charge is strictly voluntary.";
+    } else if (/consumables?|gloves?|ppe\s*kit|syringe|cotton|gauze|bio[\s-]?medical|waste\s*disposal|admission\s*kit|hospital\s*admin|documentation\s*fee|saniti[sz]er\s*charge|bedside\s*kit|diagnostic\s*handling/i.test(low)) {
+      severity = "danger";
+      tag = "Inflated Hospital Consumable";
+      category = "hospital_consumables";
+      law = "IRDAI Master Circular on Health Insurance (2024) & Consumer Protection Act 2019";
+      rule = "Unitemized hospital consumables and admin fees are frequently inflated or non-payable; demand an itemized MRP bill.";
+    } else if (/auto[\s-]?renew|mandate|autopay|e[\s-]?mandate|standing\s*instruction|trial\s*ended|ott\s*(?:renewal|bundle|pass)|recurring\s*debit|silent\s*renewal|subscription\s*renew/i.test(low)) {
+      severity = "warn";
+      tag = "UPI Autopay / OTT Trap";
+      category = "upi_autopay_trap";
+      law = "RBI e-Mandate Framework (2021) & CCPA Dark Patterns Guidelines 2023";
+      rule = "RBI e-Mandate rules require 24-hour pre-debit notification & 1-click revoke.";
+    } else if (/duplicate|double\s*billed|\b2x\b|extra\s*fee|convenience\s*fee|platform\s*fee|packing\s*charge|handling\s*fee|surge\s*fee/i.test(low)) {
       severity = "warn";
       tag = "Hidden / Duplicate Fee";
-      rule = "Verify dark-pattern convenience or duplicate line item before paying.";
-    } else if (/auto[- ]?renew|mandate|autopay|trial\s*ended/i.test(low)) {
-      severity = "warn";
-      tag = "UPI Autopay Trap";
-      rule = "RBI e-Mandate rules require pre-debit notification & 1-click revoke.";
+      category = "hidden_duplicate_fee";
+      law = "CCPA Dark Patterns Guidelines 2023 (Drip Pricing)";
+      rule = "Verify dark-pattern convenience, drip-pricing, or duplicate line item before paying.";
     }
 
-    return { index: idx + 1, text: line, severity, tag, rule };
+    return { index: idx + 1, text: line, amount_inr, severity, tag, category, rule, law };
   });
+
+  const flagged = lines.filter((l) => l.severity !== "ok");
+  const estimated_recoverable_inr = Math.round(
+    flagged.reduce((sum, l) => sum + Number(l.amount_inr || 0), 0)
+  );
+  const ranked = [...flagged].sort((a, b) => {
+    const sevRank = (s) => (s === "danger" ? 2 : s === "warn" ? 1 : 0);
+    const diff = sevRank(b.severity) - sevRank(a.severity);
+    if (diff !== 0) return diff;
+    return Number(b.amount_inr || 0) - Number(a.amount_inr || 0);
+  });
+  const primary_law = ranked[0]?.law || "Consumer Protection Act, 2019";
+
+  return {
+    lines,
+    summary: {
+      total_flagged_lines: flagged.length,
+      estimated_recoverable_inr,
+      primary_law,
+    },
+  };
 }
 
 /**

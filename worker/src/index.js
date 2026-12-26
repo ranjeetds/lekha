@@ -536,6 +536,79 @@ export default {
         return json({ jsonrpc: "2.0", id: null, error: { code: -32603, message: String(e?.message || e) } }, 200, { "access-control-allow-origin": "*" });
       }
     }
+    if (request.method === "GET" && path === "/mcp") {
+      return json(getCoworkDiscoveryManifest(url.origin), 200, { "access-control-allow-origin": "*" });
+    }
+
+    // Public live telemetry & health endpoint (no auth required)
+    if (request.method === "GET" && path === "/api/public/stats") {
+      const [billAgg, dispAgg] = await Promise.all([
+        db
+          .prepare("SELECT COUNT(*) as bills_count, COALESCE(SUM(recoverable_inr),0) as leaks_inr FROM bills")
+          .first()
+          .catch(() => null),
+        db
+          .prepare("SELECT COUNT(*) as disputes_count, COALESCE(SUM(recovered_inr),0) as recovered_inr FROM disputes")
+          .first()
+          .catch(() => null),
+      ]);
+      return json(
+        {
+          ok: true,
+          service: "lekha-v3",
+          status: "operational",
+          products_integrated: 11,
+          languages_supported: 11,
+          mcp_endpoint: "/mcp",
+          mcp_discovery: "/.well-known/mcp.json",
+          openapi_url: "/openapi.json",
+          voice_agent_spec: "/api/voice-agents/spec",
+          cowork_manifest: "cowork/lekha-cfo-agent.json",
+          live_telemetry: {
+            total_bills_audited: Number(billAgg?.bills_count || 0),
+            total_leaks_detected_inr: Math.round(Number(billAgg?.leaks_inr || 0)),
+            total_disputes_tracked: Number(dispAgg?.disputes_count || 0),
+            total_recovered_inr: Math.round(Number(dispAgg?.recovered_inr || 0)),
+          },
+          timestamp: new Date().toISOString(),
+        },
+        200,
+        { "access-control-allow-origin": "*", "cache-control": "no-store" }
+      );
+    }
+
+    // Public Receipt X-Ray Annotator (accessible without auth cookie for landing page & judges)
+    if (request.method === "OPTIONS" && path === "/api/annotate") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization",
+        },
+      });
+    }
+    if (request.method === "POST" && path === "/api/annotate") {
+      const body = await request.json().catch(() => ({}));
+      const result = annotateReceiptLines(body.text || "");
+      return json({ ok: true, ...result }, 200, { "access-control-allow-origin": "*" });
+    }
+
+    // Public-capable Sarvam Voice Agents (Samvaad) spec (personalizes if signed in)
+    if (request.method === "GET" && path === "/api/voice-agents/spec") {
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+      let latestBill = null;
+      if (maybeUser) {
+        latestBill = await db
+          .prepare("SELECT * FROM bills WHERE user_id = ? ORDER BY created_at DESC LIMIT 1")
+          .bind(maybeUser.id)
+          .first()
+          .catch(() => null);
+      }
+      return json(buildSamvaadAgentSpec(url.origin, maybeUser, latestBill), 200, {
+        "access-control-allow-origin": "*",
+      });
+    }
 
     // Public pages
     if (request.method === "GET" && path === "/") {
@@ -1095,20 +1168,13 @@ export default {
         return json(await getDictateJobStatus(jobId, apiKey));
       }
 
-      // Sarvam Voice Agents (Samvaad) spec & live tool webhook
-      if (request.method === "GET" && path === "/api/voice-agents/spec") {
-        const latestBill = await db
-          .prepare("SELECT * FROM bills WHERE user_id = ? ORDER BY created_at DESC LIMIT 1")
-          .bind(user.id)
-          .first();
-        return json(buildSamvaadAgentSpec(url.origin, user, latestBill));
-      }
-
+      // Sarvam Voice Agents (Samvaad) live tool webhook
       if (request.method === "POST" && path === "/api/voice-agents/tool") {
         const body = await request.json().catch(() => ({}));
-        const toolName = String(body.tool || body.name || "cite_ccpa_guideline");
-        const out = await handleSamvaadToolCall(toolName, body.arguments || body, db, user.id);
-        return json(out);
+        const toolName = String(body.tool || body.name || "cite_ccpa_guideline").trim();
+        const toolArgs = body.arguments && typeof body.arguments === "object" ? body.arguments : body;
+        const out = await handleSamvaadToolCall(toolName, toolArgs, db, user.id);
+        return json(out, out.ok ? 200 : 400);
       }
 
       // Sarvam Content Studio (Instant Voice Cloning + Dubbing API)
@@ -1313,12 +1379,7 @@ export default {
         return json({ transcript, detected_lang: detectedLang, answer: ansLocal, audio_b64: audioB64 });
       }
 
-      // --- Lekha v3: Visual Receipt Annotator, Recovery Autopilot Pipeline, NCH 1915 Packet, Family Guard & Cowork CFO Brief ---
-      if (request.method === "POST" && path === "/api/annotate") {
-        const body = await request.json().catch(() => ({}));
-        const lines = annotateReceiptLines(body.text || "");
-        return json({ lines });
-      }
+      // --- Lekha v3: Recovery Autopilot Pipeline, NCH 1915 Packet, Family Guard & Cowork CFO Brief ---
 
       if (request.method === "GET" && path === "/api/disputes") {
         await seedV3StarterData(db, user.id);
