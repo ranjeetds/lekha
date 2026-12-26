@@ -42,7 +42,7 @@ export const SAAS_HTML = `<!DOCTYPE html>
     aside, header, button, #toastStack, #flexCardModal { display: none !important; }
     body, main { background: #ffffff !important; color: #0f172a !important; padding: 0 !important; margin: 0 !important; }
     section { display: block !important; page-break-inside: avoid; }
-    #view-auditor, #view-budgets, #view-coach, #view-bots, #view-exports { display: none !important; }
+    #view-auditor, #view-budgets, #view-coach, #view-bots, #view-studio, #view-exports { display: none !important; }
   }
 </style>
 </head>
@@ -92,6 +92,10 @@ export const SAAS_HTML = `<!DOCTYPE html>
       <button data-view="bots" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
         <span class="flex items-center gap-2.5"><i data-lucide="bot" class="w-4 h-4"></i> Bots &amp; Channels</span>
         <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">LIVE</span>
+      </button>
+      <button data-view="studio" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="sparkles" class="w-4 h-4"></i> Studio &amp; Cowork</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">11/11</span>
       </button>
       <button data-view="exports" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
         <span class="flex items-center gap-2.5"><i data-lucide="code-2" class="w-4 h-4"></i> Exports &amp; API</span>
@@ -631,6 +635,124 @@ export const SAAS_HTML = `<!DOCTYPE html>
       </section>
 
       <!-- VIEW 9: EXPORTS & DEVELOPER API -->
+      <section id="view-studio" class="hidden space-y-6">
+        <!-- Banner -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <div class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#059669] bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full mb-1.5">All 11 Sarvam AI Products Live</div>
+            <h2 class="text-base font-bold text-slate-900">Content Studio, Cowork MCP, Samvaad Voice Agents &amp; Dictate v2</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Test every extended Sarvam platform integration directly from your household workspace.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a href="/.well-known/mcp.json" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 transition">MCP Manifest ↗</a>
+            <a href="/openapi.json" target="_blank" class="px-3 py-1.5 rounded-xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-xs font-medium text-slate-700 transition">OpenAPI 3.1 ↗</a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Card 1: Sarvam Content Studio -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Sarvam Content Studio</h3>
+                <p class="text-xs text-slate-500">Instant Voice Cloning (<code class="font-mono text-[11px]">/voices/clone/stream</code>) &amp; Multilingual Dubbing (<code class="font-mono text-[11px]">/dubbing/jobs</code>)</p>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">AUDIO</span>
+            </div>
+            <div class="space-y-2.5">
+              <label class="block text-xs font-medium text-slate-700">Refund Notice or Savings Flex Script</label>
+              <textarea id="csScript" rows="3" class="w-full rounded-xl border border-slate-200 bg-[#FAFAFA] px-3 py-2 text-xs text-slate-800 focus:outline-none focus:border-emerald-500">Namaste! Lekha caught an illegal 10% mandatory service charge of 295 rupees on our dinner bill. Under CCPA 2022 guidelines, service charge is strictly voluntary — please refund it.</textarea>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Target Indian Language</label>
+                  <select id="csLang" class="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800">
+                    <option value="hi-IN">Hindi (hi-IN)</option>
+                    <option value="mr-IN">Marathi (mr-IN)</option>
+                    <option value="ta-IN">Tamil (ta-IN)</option>
+                    <option value="te-IN">Telugu (te-IN)</option>
+                    <option value="bn-IN">Bengali (bn-IN)</option>
+                    <option value="kn-IN">Kannada (kn-IN)</option>
+                    <option value="gu-IN">Gujarati (gu-IN)</option>
+                    <option value="en-IN">English (en-IN)</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-medium text-slate-600 mb-1">Optional Voice Sample (5–15s WAV/MP3)</label>
+                  <input id="csRefAudio" type="file" accept="audio/*" class="w-full text-[11px] text-slate-600 file:mr-2 file:py-1.5 file:px-2.5 file:rounded-lg file:border file:border-slate-200 file:bg-slate-50 file:text-xs file:font-medium" />
+                </div>
+              </div>
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button id="csGenBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold transition">Generate Studio Voiceover</button>
+                <button id="csDubBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition">Start Multilingual Dubbing Job</button>
+              </div>
+              <div id="csStatus" class="text-xs text-slate-500"></div>
+              <audio id="csAudio" controls class="hidden w-full h-9"></audio>
+              <pre id="csDubOut" class="hidden text-[11px] font-mono bg-[#FAFAFA] border border-slate-200 rounded-xl p-3 overflow-x-auto max-h-40 text-slate-700"></pre>
+            </div>
+          </div>
+
+          <!-- Card 2: Sarvam Cowork MCP Server -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Sarvam Cowork MCP Connector</h3>
+                <p class="text-xs text-slate-500">Add Lekha directly to <code class="font-mono text-[11px]">indus.sarvam.ai</code> → Connectors → Add Connector</p>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">MCP 2.0</span>
+            </div>
+            <div class="flex items-center gap-2 bg-[#FAFAFA] border border-slate-200 rounded-xl px-3 py-2">
+              <code id="mcpUrlText" class="text-xs font-mono text-slate-800 truncate flex-1">https://lekha.ranjeetrdhumal.workers.dev/mcp</code>
+              <button id="copyMcpBtn" type="button" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">Copy</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <select id="mcpToolSelect" class="flex-1 min-w-[180px] rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-800">
+                <option value="tools/list">tools/list — Discover all 6 Cowork MCP tools</option>
+                <option value="lekha_savings_summary">tools/call — lekha_savings_summary</option>
+                <option value="lekha_list_bills">tools/call — lekha_list_bills</option>
+                <option value="lekha_draft_refund_notice">tools/call — lekha_draft_refund_notice (Hindi)</option>
+              </select>
+              <button id="mcpRunBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold transition">Test Live MCP Call</button>
+            </div>
+            <pre id="mcpOut" class="text-[11px] font-mono bg-[#FAFAFA] border border-slate-200 rounded-xl p-3 overflow-x-auto max-h-56 text-slate-700">Click "Test Live MCP Call" to invoke POST /mcp directly.</pre>
+          </div>
+        </div>
+
+        <!-- Card 3: Samvaad Voice Agents & Dictate v2 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Sarvam Voice Agents (Samvaad)</h3>
+                <p class="text-xs text-slate-500">Outbound &amp; web refund calling agent (<code class="font-mono text-[11px]">sarvam-105b-conversations</code> + live D1 tools)</p>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">SAMVAAD</span>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="vaSpecBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold transition">Load Samvaad Agent Spec</button>
+              <button id="vaToolBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition">Test CCPA Tool Webhook</button>
+            </div>
+            <pre id="vaOut" class="text-[11px] font-mono bg-[#FAFAFA] border border-slate-200 rounded-xl p-3 overflow-x-auto max-h-52 text-slate-700">Load your live Samvaad telephony/web calling agent config or test its CCPA webhook tool.</pre>
+          </div>
+
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Sarvam Dictate v2 Pipeline</h3>
+                <p class="text-xs text-slate-500">Long-form voice-note receipt dictation with job polling &amp; WebSocket support</p>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">DICTATE v2</span>
+            </div>
+            <div class="space-y-2 text-xs text-slate-600 bg-[#FAFAFA] border border-slate-200 rounded-xl p-3.5">
+              <div><span class="font-semibold text-slate-800">Async Jobs API:</span> <code class="font-mono text-[11px]">POST https://api.sarvam.ai/v2/dictate/jobs</code></div>
+              <div><span class="font-semibold text-slate-800">Job Polling:</span> <code class="font-mono text-[11px]">GET /api/dictate/:jobId</code></div>
+              <div><span class="font-semibold text-slate-800">Live Streaming:</span> <code class="font-mono text-[11px]">wss://api.sarvam.ai/v2/dictate/ws</code></div>
+              <div><span class="font-semibold text-slate-800">Instant Fallback:</span> <code class="font-mono text-[11px]">saaras:v4</code> for short browser clips</div>
+            </div>
+            <button type="button" onclick="switchView('auditor')" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition">Open Bill Auditor &amp; Voice Dictation →</button>
+          </div>
+        </div>
+      </section>
+
       <section id="view-exports" class="hidden space-y-5">
         <div class="grid md:grid-cols-2 gap-5">
           <div class="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm space-y-4">
@@ -759,13 +881,14 @@ let dictateChunks = [];
 
 const VIEW_META = {
   dashboard: ["Overview Dashboard", "Cloud-synced household spend intelligence & leak recovery"],
-  auditor: ["Bill Auditor & Voice Dictation", "10 Sarvam AI services chained in one live pipeline"],
+  auditor: ["Bill Auditor & Voice Dictation", "All 11 Sarvam AI products chained in one live pipeline"],
   ledger: ["Spend Ledger", "Your D1-persisted bills with semantic search & CSV export"],
   subscriptions: ["Subscriptions & Trap Radar", "Track recurring Indian memberships and flag silent renewals"],
   budgets: ["Budgets & Savings Goals", "Track category burn & monthly savings targets"],
   disputes: ["Dispute Center", "Localized refund drafts & live AI merchant negotiation simulator"],
   coach: ["Voice Finance Coach", "Multilingual ledger & budget coaching persisted in D1"],
   bots: ["Bots & Channels Hub", "Connect Telegram & WhatsApp webhooks or test the live bot sandbox"],
+  studio: ["Studio & Cowork (11/11 Sarvam)", "Content Studio voice cloning & dubbing, Cowork MCP server, Samvaad Voice Agents & Dictate v2"],
   exports: ["Exports & Developer API", "Download CSV ledgers, print executive reports, and manage live API keys"]
 };
 
@@ -1809,6 +1932,130 @@ loadBots();
 loadApiKeys();
 
 boot();
+
+// --- Studio & Cowork (Content Studio, Cowork MCP, Samvaad Voice Agents) ---
+const csGenBtn = document.getElementById("csGenBtn");
+if (csGenBtn) {
+  csGenBtn.onclick = async () => {
+    const status = document.getElementById("csStatus");
+    const audioEl = document.getElementById("csAudio");
+    const text = document.getElementById("csScript").value.trim();
+    const lang = document.getElementById("csLang").value;
+    const refInput = document.getElementById("csRefAudio");
+    status.textContent = "Generating Content Studio voiceover...";
+    audioEl.classList.add("hidden");
+    try {
+      let resp;
+      if (refInput && refInput.files && refInput.files[0]) {
+        const fd = new FormData();
+        fd.append("text", text);
+        fd.append("language", lang);
+        fd.append("ref_audio", refInput.files[0]);
+        resp = await fetch("/api/content-studio/voiceover", { method: "POST", body: fd });
+      } else {
+        resp = await fetch("/api/content-studio/voiceover", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text, language: lang }),
+        });
+      }
+      const data = await resp.json();
+      if (!resp.ok || !data.audio_base64) throw new Error(data.error || "Voiceover failed");
+      audioEl.src = "data:" + (data.content_type || "audio/wav") + ";base64," + data.audio_base64;
+      audioEl.classList.remove("hidden");
+      audioEl.play().catch(() => {});
+      status.textContent = (data.provider || "Content Studio") + (data.translated_text ? " — " + data.translated_text : "");
+    } catch (e) {
+      status.textContent = "Error: " + e.message;
+    }
+  };
+}
+
+const csDubBtn = document.getElementById("csDubBtn");
+if (csDubBtn) {
+  csDubBtn.onclick = async () => {
+    const out = document.getElementById("csDubOut");
+    out.classList.remove("hidden");
+    out.textContent = "Creating Sarvam Content Studio Dubbing API job...";
+    try {
+      const resp = await fetch("/api/content-studio/dub", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ src_lang: "en-IN", target_langs: ["hi-IN", "mr-IN", "ta-IN"] }),
+      });
+      const data = await resp.json();
+      out.textContent = JSON.stringify(data, null, 2);
+    } catch (e) {
+      out.textContent = "Error: " + e.message;
+    }
+  };
+}
+
+const copyMcpBtn = document.getElementById("copyMcpBtn");
+if (copyMcpBtn) {
+  copyMcpBtn.onclick = async () => {
+    await navigator.clipboard.writeText(document.getElementById("mcpUrlText").textContent.trim()).catch(() => {});
+    copyMcpBtn.textContent = "Copied";
+    setTimeout(() => { copyMcpBtn.textContent = "Copy"; }, 1500);
+  };
+}
+
+const mcpRunBtn = document.getElementById("mcpRunBtn");
+if (mcpRunBtn) {
+  mcpRunBtn.onclick = async () => {
+    const sel = document.getElementById("mcpToolSelect").value;
+    const out = document.getElementById("mcpOut");
+    out.textContent = "Calling POST /mcp...";
+    const body = sel === "tools/list"
+      ? { jsonrpc: "2.0", id: 1, method: "tools/list" }
+      : {
+          jsonrpc: "2.0",
+          id: 2,
+          method: "tools/call",
+          params: {
+            name: sel,
+            arguments: sel === "lekha_draft_refund_notice"
+              ? { merchant: "Bawarchi Spice Bistro", overcharge_inr: 295, target_lang: "hi-IN" }
+              : {},
+          },
+        };
+    try {
+      const resp = await fetch("/mcp", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      out.textContent = JSON.stringify(await resp.json(), null, 2);
+    } catch (e) {
+      out.textContent = "Error: " + e.message;
+    }
+  };
+}
+
+const vaSpecBtn = document.getElementById("vaSpecBtn");
+if (vaSpecBtn) {
+  vaSpecBtn.onclick = async () => {
+    const out = document.getElementById("vaOut");
+    out.textContent = "Loading Samvaad Voice Agent spec...";
+    const resp = await fetch("/api/voice-agents/spec");
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  };
+}
+
+const vaToolBtn = document.getElementById("vaToolBtn");
+if (vaToolBtn) {
+  vaToolBtn.onclick = async () => {
+    const out = document.getElementById("vaOut");
+    out.textContent = "Testing Samvaad CCPA tool webhook...";
+    const resp = await fetch("/api/voice-agents/tool", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ tool: "cite_ccpa_guideline" }),
+    });
+    out.textContent = JSON.stringify(await resp.json(), null, 2);
+  };
+}
+
 </script>
 </body>
 </html>`;
