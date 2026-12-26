@@ -301,3 +301,125 @@ test("Public Worker endpoints (/api/annotate, /api/public/stats, /api/voice-agen
   assert.equal(mcp.protocol, "mcp-streamable-http");
   assert.equal(mcp.version, "3.0.0");
 });
+
+test("Public POST /api/xray parses multi-line SMS/bill leaks, scams, and waterfall without auth", async () => {
+  const db = createMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "test-key" };
+  const sampleSms = [
+    "HDFC Credit Card: Rs.590 debited for Annual Renewal Fee on Card XX4821",
+    "ICICI Bank: Rs.450 Forex Markup surcharge on international spend",
+    "Airtel Fiber: Monthly broadband plan price hike of Rs.300 applied",
+    "Bawarchi Bistro: Service Charge 10% Rs.250",
+    "Bawarchi Bistro: GST on Service Charge Rs.45",
+    "Apollo Hospital: PPE Kit & Consumables Rs.650",
+    "Netflix India: Rs.649 UPI Autopay Auto-Renew debited",
+    "ALERT: Enter your UPI PIN to receive Rs.14,999 refund collect request — expires in 5 minutes",
+  ].join("\n");
+
+  const resp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/xray", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ text: sampleSms }),
+    }),
+    env
+  );
+  assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get("access-control-allow-origin"), "*");
+  const data = await resp.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.scam_count, 1);
+  assert.equal(data.scam_blocked_inr, 14999);
+  assert.equal(data.leak_count, 7);
+  assert.equal(data.total_recoverable_inr, 590 + 450 + 300 + 250 + 45 + 650 + 649);
+  assert.equal(data.waterfall.length, 3);
+  assert.ok(data.items.some((i) => i.kind === "scam" && i.severity === "critical" && i.recommended_action === "scam_shield"));
+  assert.ok(data.items.some((i) => i.kind === "fee" && i.negotiate_scenario === "credit_card_fee"));
+  assert.ok(data.items.some((i) => i.kind === "subscription" && i.recommended_action === "cancel"));
+});
+
+test("Public POST /api/negotiate runs multi-turn scenarios without auth and returns full contract", async () => {
+  const db = createMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "test-key" };
+
+  const resp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/negotiate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        scenario: "credit_card_fee",
+        merchant: "HDFC Bank Retention Desk",
+        amount_inr: 590,
+        language: "hi-IN",
+        turn: 1,
+      }),
+    }),
+    env
+  );
+  assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get("access-control-allow-origin"), "*");
+  const data = await resp.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.turn, 1);
+  assert.equal(data.merchant, "HDFC Bank Retention Desk");
+  assert.equal(data.amount_inr, 590);
+  assert.equal(data.language, "hi-IN");
+  assert.ok(data.merchant_line.includes("590"));
+  assert.ok(data.lekha_reply_english.length > 20);
+  assert.ok(data.lekha_reply_local.length > 20);
+  assert.ok(data.tactic_badge.length > 0);
+  assert.equal(data.estimated_savings_inr, 590);
+  assert.equal(data.next_pushback_options.length, 3);
+  assert.ok(data.whatsapp_followup.includes("590"));
+
+  // Turn 2 with pushback
+  const resp2 = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/negotiate", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        scenario: "restaurant_service_charge",
+        amount_inr: 295,
+        language: "mr-IN",
+        turn: 2,
+        merchant_pushback: "Merchant agrees to full waiver!",
+      }),
+    }),
+    env
+  );
+  assert.equal(resp2.status, 200);
+  const data2 = await resp2.json();
+  assert.equal(data2.turn, 2);
+  assert.ok(data2.tactic_badge.includes("Confirmation"));
+});
+
+test("Public POST /api/scam-shield detects UPI refund PIN scam and returns 1930 freeze kit without auth", async () => {
+  const db = createMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "test-key" };
+
+  const resp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/scam-shield", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: "Urgent: Approve this UPI collect request and enter your UPI PIN to receive ₹14,999 refund. Link expires in 5 minutes!",
+        language: "mr-IN",
+        member_name: "Aai",
+      }),
+    }),
+    env
+  );
+  assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get("access-control-allow-origin"), "*");
+  const data = await resp.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.verdict, "SCAM");
+  assert.ok(data.risk_score >= 90);
+  assert.equal(data.amount_at_risk_inr, 14999);
+  assert.ok(data.red_flags.length >= 2);
+  assert.ok(data.senior_warning_english.includes("Aai"));
+  assert.equal(data.freeze_kit.helpline, "1930");
+  assert.equal(data.freeze_kit.portal, "https://cybercrime.gov.in");
+  assert.ok(data.freeze_kit.steps.length >= 3);
+  assert.ok(data.freeze_kit.prefilled_report.includes("14999"));
+});

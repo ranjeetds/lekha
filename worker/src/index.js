@@ -42,6 +42,9 @@ import {
   buildNchComplaintPacket,
   generateFamilyGuardAlert,
   generateWeeklyCfoBrief,
+  runSmsBillXray,
+  runVoiceNegotiator,
+  runElderScamShield,
 } from "./v3-recovery.js";
 import { LANDING_HTML, authPageHtml } from "./landing.js";
 import { SAAS_HTML } from "./ui.js";
@@ -592,6 +595,87 @@ export default {
       const body = await request.json().catch(() => ({}));
       const result = annotateReceiptLines(body.text || "");
       return json({ ok: true, ...result }, 200, { "access-control-allow-origin": "*" });
+    }
+
+    // Unified 3-Pillar Public + Authenticated APIs (with CORS for landing page live simulator & /app)
+    if (
+      request.method === "OPTIONS" &&
+      (path === "/api/xray" || path === "/api/negotiate" || path === "/api/scam-shield")
+    ) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization",
+        },
+      });
+    }
+
+    if (request.method === "POST" && path === "/api/xray") {
+      const body = await request.json().catch(() => ({}));
+      const result = runSmsBillXray(body.text || "");
+      return json(result, 200, { "access-control-allow-origin": "*" });
+    }
+
+    if (request.method === "POST" && path === "/api/negotiate") {
+      const fd = await readFormOrJson(request);
+      const billId = String(fd.get("bill_id") || "").trim();
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+
+      let merchant = fd.get("merchant") ? String(fd.get("merchant")).trim() : "";
+      let amountInr = fd.get("amount_inr") ? Number(fd.get("amount_inr")) : 0;
+      let scenario = String(fd.get("scenario") || "").trim();
+      const language = String(fd.get("language") || maybeUser?.preferred_lang || "hi-IN");
+      const turn = Number(fd.get("turn") || 1);
+      const merchantPushback = String(fd.get("merchant_pushback") || fd.get("message") || "").trim();
+
+      if (billId && maybeUser) {
+        const billRow = await db
+          .prepare("SELECT * FROM bills WHERE id = ? AND user_id = ?")
+          .bind(billId, maybeUser.id)
+          .first()
+          .catch(() => null);
+        if (billRow) {
+          merchant = merchant || billRow.merchant;
+          amountInr = amountInr || Number(billRow.recoverable_inr || 295);
+          scenario = scenario || "restaurant_service_charge";
+        }
+      }
+
+      const result = await runVoiceNegotiator(
+        {
+          scenario: scenario || "credit_card_fee",
+          merchant: merchant || undefined,
+          amount_inr: amountInr || undefined,
+          language,
+          turn,
+          merchant_pushback: merchantPushback,
+        },
+        env.SARVAM_API_KEY || ""
+      );
+      return json(
+        {
+          ...result,
+          reply: result.lekha_reply_local,
+          audio_b64: result.audio_base64,
+        },
+        200,
+        { "access-control-allow-origin": "*" }
+      );
+    }
+
+    if (request.method === "POST" && path === "/api/scam-shield") {
+      const body = await request.json().catch(() => ({}));
+      const result = await runElderScamShield(
+        {
+          text: body.text || "",
+          language: body.language || "mr-IN",
+          member_name: body.member_name || "Aai",
+        },
+        env.SARVAM_API_KEY || ""
+      );
+      return json(result, 200, { "access-control-allow-origin": "*" });
     }
 
     // Public-capable Sarvam Voice Agents (Samvaad) spec (personalizes if signed in)
@@ -1292,43 +1376,6 @@ export default {
 
         scored.sort((a, b) => b.score - a.score);
         return json({ results: scored.slice(0, 10) });
-      }
-
-      if (request.method === "POST" && path === "/api/negotiate") {
-        const fd = await readFormOrJson(request);
-        const billId = String(fd.get("bill_id") || "").trim();
-        const audio = fd.get("audio");
-        const textMsg = String(fd.get("message") || "").trim();
-        const targetLang = String(fd.get("language") || user.preferred_lang || "hi-IN");
-
-        if (!billId) return json({ error: "bill_id is required" }, 400);
-
-        const billRow = await db
-          .prepare("SELECT * FROM bills WHERE id = ? AND user_id = ?")
-          .bind(billId, user.id)
-          .first();
-        if (!billRow) return json({ error: "Bill not found" }, 404);
-
-        let transcript = "";
-        if (isFileLike(audio)) {
-          transcript = await transcribeSaaras(audio, apiKey);
-        }
-        const userMessage =
-          [transcript, textMsg].filter(Boolean).join(" ").trim() ||
-          "Hi, I noticed extra service charges or overcharges on this bill and would like them waived or refunded.";
-
-        const bill = hydrateBillRow(billRow);
-        const neg = await negotiateMerchant105B(bill, userMessage, apiKey);
-        const localizedReply = await translateMayura(neg.reply, targetLang, apiKey);
-        const audioB64 = await synthesizeBulbul(localizedReply, targetLang, apiKey);
-
-        return json({
-          transcript,
-          reply: localizedReply,
-          coach_tip: neg.coach_tip,
-          refund_likelihood_pct: neg.refund_likelihood_pct,
-          audio_b64: audioB64,
-        });
       }
 
       if (request.method === "POST" && path === "/api/coach") {

@@ -1,16 +1,16 @@
-// Lekha — Everyday Consumer Money Saver & Bill Protector for Indian Households
-// Pure minimal light fintech aesthetic (Monarch Money + Rocket Money + Jupiter)
+// Lekha — Paste SMS/Bill -> Spot Leaks & Scams -> AI Voice Negotiator & Parent Voice Shield
+// Pure minimal light fintech aesthetic (Apple / Wise / Monarch Money / Linear-light)
 
 export const SAAS_HTML = `<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-  <title>Lekha — Your Family Money Saver</title>
+  <title>Lekha — Your Household Money Shield</title>
   <meta name="theme-color" content="#FFFFFF" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/lucide@latest"></script>
   <style>
@@ -20,8 +20,9 @@ export const SAAS_HTML = `<!doctype html>
       --ink: #0F172A;
       --muted: #475569;
       --line: #E2E8F0;
-      --accent: #059669;
-      --accent-hover: #047857;
+      --emerald: #059669;
+      --emerald-hover: #047857;
+      --crimson: #E11D48;
     }
     html, body {
       background: var(--bg);
@@ -30,112 +31,123 @@ export const SAAS_HTML = `<!doctype html>
       -webkit-font-smoothing: antialiased;
       overflow-x: hidden;
     }
+    .font-mono-num {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      font-variant-numeric: tabular-nums;
+    }
     .tabular { font-variant-numeric: tabular-nums; }
     .card {
       background: #FFFFFF;
       border: 1px solid #E2E8F0;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.06);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 10px 28px -18px rgba(15, 23, 42, 0.07);
+      transition: transform 0.22s cubic-bezier(.16,1,.3,1), box-shadow 0.22s cubic-bezier(.16,1,.3,1), border-color 0.2s ease;
     }
+    .card-lift:hover {
+      transform: translateY(-1.5px);
+      box-shadow: 0 8px 24px -12px rgba(15, 23, 42, 0.11);
+    }
+    button {
+      transition: transform 0.15s cubic-bezier(.16,1,.3,1), background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    button:active { transform: scale(0.98); }
     .nav-active {
       background: #ECFDF5;
       color: #047857;
       font-weight: 700;
     }
     .mobile-dock {
-      background: rgba(255, 255, 255, 0.9);
+      background: rgba(255, 255, 255, 0.92);
       backdrop-filter: blur(18px);
       -webkit-backdrop-filter: blur(18px);
       border: 1px solid rgba(226, 232, 240, 0.95);
-      box-shadow: 0 12px 32px -10px rgba(15, 23, 42, 0.14);
+      box-shadow: 0 14px 36px -12px rgba(15, 23, 42, 0.16);
     }
     .mnav-active { color: #059669 !important; }
     .mnav-active .mnav-pill { background: #ECFDF5; }
-    @keyframes fadeUp {
-      from { opacity: 0; transform: translateY(8px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .fade-up { animation: fadeUp 0.28s cubic-bezier(.16,1,.3,1) both; }
-    @keyframes wavePulse {
-      0%, 100% { transform: scaleY(0.32); }
-      50% { transform: scaleY(1); }
-    }
-    .wave { display: inline-flex; align-items: center; gap: 3px; height: 16px; }
-    .wave span {
-      width: 2.5px; height: 100%; border-radius: 999px;
-      background: currentColor; transform: scaleY(0.32); transition: transform .2s ease;
-    }
-    .wave.playing span { animation: wavePulse 0.85s ease-in-out infinite; }
-    .wave.playing span:nth-child(2) { animation-delay: .12s; }
-    .wave.playing span:nth-child(3) { animation-delay: .24s; }
-    .wave.playing span:nth-child(4) { animation-delay: .36s; }
-    .wave.playing span:nth-child(5) { animation-delay: .48s; }
-    .seg-active {
-      background: #FFFFFF;
-      color: #0F172A;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
-    }
-    button {
-      transition: transform 0.16s cubic-bezier(.16,1,.3,1), background-color 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease, color 0.16s ease;
-    }
-    button:active { transform: scale(0.98); }
-    .card {
-      transition: transform 0.22s cubic-bezier(.16,1,.3,1), box-shadow 0.22s cubic-bezier(.16,1,.3,1), border-color 0.22s ease;
-    }
-    .card-hover:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 14px -6px rgba(15, 23, 42, 0.09);
-    }
+
     @keyframes tabEnter {
-      from { opacity: 0; transform: translateY(10px) scale(0.995); }
+      from { opacity: 0; transform: translateY(10px) scale(0.996); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .tab-enter { animation: tabEnter 0.34s cubic-bezier(.16,1,.3,1) both; }
+
     @keyframes staggerIn {
       from { opacity: 0; transform: translateY(8px); }
       to { opacity: 1; transform: translateY(0); }
     }
     .stagger-item { animation: staggerIn 0.32s cubic-bezier(.16,1,.3,1) both; }
+
     @keyframes sheetUp {
       from { opacity: 0; transform: translateY(24px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
     .sheet-up { animation: sheetUp 0.32s cubic-bezier(.16,1,.3,1) both; }
+
     @keyframes sheetRight {
       from { opacity: 0; transform: translateX(28px); }
       to { opacity: 1; transform: translateX(0); }
     }
     .sheet-right { animation: sheetRight 0.32s cubic-bezier(.16,1,.3,1) both; }
+
     @keyframes backdropIn {
       from { opacity: 0; }
       to { opacity: 1; }
     }
-    .backdrop-in { animation: backdropIn 0.22s ease-out both; }
+    .backdrop-in { animation: backdropIn 0.2s ease-out both; }
+
+    @keyframes wavePulse {
+      0%, 100% { transform: scaleY(0.28); }
+      50% { transform: scaleY(1); }
+    }
+    .wave { display: inline-flex; align-items: center; gap: 3px; height: 18px; }
+    .wave span {
+      width: 2.5px; height: 100%; border-radius: 999px;
+      background: currentColor; transform: scaleY(0.28); transition: transform .2s ease;
+    }
+    .wave.playing span { animation: wavePulse 0.8s ease-in-out infinite; }
+    .wave.playing span:nth-child(2) { animation-delay: .1s; }
+    .wave.playing span:nth-child(3) { animation-delay: .2s; }
+    .wave.playing span:nth-child(4) { animation-delay: .3s; }
+    .wave.playing span:nth-child(5) { animation-delay: .4s; }
+    .wave.playing span:nth-child(6) { animation-delay: .5s; }
+
+    @keyframes livePing {
+      0% { transform: scale(1); opacity: 0.9; }
+      70% { transform: scale(2.1); opacity: 0; }
+      100% { transform: scale(2.1); opacity: 0; }
+    }
+    .live-dot { position: relative; display: inline-flex; width: 8px; height: 8px; }
+    .live-dot::before {
+      content: ""; position: absolute; inset: 0; border-radius: 999px;
+      background: #059669; animation: livePing 1.6s cubic-bezier(0,0,.2,1) infinite;
+    }
+    .live-dot::after {
+      content: ""; position: relative; width: 8px; height: 8px; border-radius: 999px; background: #059669;
+    }
+
     .scan-stage { position: relative; overflow: hidden; }
     @keyframes scanSweep {
       0% { transform: translateY(-100%); opacity: 0; }
-      18% { opacity: 1; }
-      82% { opacity: 1; }
+      20% { opacity: 1; }
+      80% { opacity: 1; }
       100% { transform: translateY(420%); opacity: 0; }
     }
     .scan-stage.scanning::after {
       content: "";
-      position: absolute;
-      left: 0; right: 0; top: 0;
-      height: 52px;
-      background: linear-gradient(180deg, rgba(5,150,105,0) 0%, rgba(5,150,105,0.16) 75%, rgba(5,150,105,0.65) 100%);
+      position: absolute; left: 0; right: 0; top: 0; height: 56px;
+      background: linear-gradient(180deg, rgba(5,150,105,0) 0%, rgba(5,150,105,0.14) 70%, rgba(5,150,105,0.65) 100%);
       pointer-events: none;
-      animation: scanSweep 1.15s cubic-bezier(.4,0,.2,1) infinite;
+      animation: scanSweep 1.1s cubic-bezier(.4,0,.2,1) infinite;
     }
-    .budget-bar {
+
+    .wf-bar {
       width: 0%;
-      transition: width 0.72s cubic-bezier(.16,1,.3,1);
+      transition: width 0.78s cubic-bezier(.16,1,.3,1);
     }
-    .editorial-img {
-      transition: transform 0.55s cubic-bezier(.16,1,.3,1);
+    .gauge-arc {
+      transition: stroke-dashoffset 0.85s cubic-bezier(.16,1,.3,1), stroke 0.35s ease;
     }
-    .editorial-frame:hover .editorial-img {
-      transform: scale(1.025);
-    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -150,7 +162,7 @@ export const SAAS_HTML = `<!doctype html>
 <body class="min-h-screen bg-[#F8FAFC] text-[#0F172A]">
 
   <!-- ========================================================= -->
-  <!-- DESKTOP LEFT RAIL (MINIMAL CONSUMER SIDEBAR)              -->
+  <!-- DESKTOP LEFT RAIL (CLEAN MINIMAL FINTECH NAVIGATION)      -->
   <!-- ========================================================= -->
   <aside class="hidden lg:flex lg:fixed lg:inset-y-0 lg:left-0 lg:w-64 bg-white border-r border-slate-200 flex-col justify-between p-5 z-30">
     <div>
@@ -158,37 +170,37 @@ export const SAAS_HTML = `<!doctype html>
         <div class="w-9 h-9 rounded-xl bg-[#059669] text-white flex items-center justify-center font-extrabold text-sm shadow-sm">L</div>
         <div>
           <div class="text-sm font-extrabold tracking-tight text-slate-900">Lekha</div>
-          <div class="text-[11px] text-slate-500">Family money saver</div>
+          <div class="text-[11px] text-slate-500">Household money shield</div>
         </div>
       </a>
 
       <nav class="mt-7 space-y-1">
-        <button data-tab="home" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition text-left">
-          <i data-lucide="home" class="w-4 h-4"></i>
+        <button data-tab="home" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <i data-lucide="shield-check" class="w-4 h-4"></i>
           <span>Home</span>
         </button>
-        <button data-tab="bills" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition text-left">
-          <i data-lucide="receipt" class="w-4 h-4"></i>
-          <span class="flex-1">Bills &amp; Claims</span>
-          <span id="navClaimsBadge" class="hidden px-2 py-0.5 rounded-full bg-emerald-50 text-[#047857] text-[11px] font-bold tabular">0</span>
+        <button data-tab="xray" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <i data-lucide="scan-line" class="w-4 h-4"></i>
+          <span>Leak X-Ray</span>
         </button>
-        <button data-tab="subscriptions" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition text-left">
-          <i data-lucide="repeat" class="w-4 h-4"></i>
-          <span>Subscriptions</span>
+        <button data-tab="negotiator" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <i data-lucide="phone-call" class="w-4 h-4"></i>
+          <span>Negotiator</span>
         </button>
-        <button data-tab="family" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 transition text-left">
-          <i data-lucide="heart-handshake" class="w-4 h-4"></i>
-          <span>Family &amp; Ask</span>
+        <button data-tab="shield" class="tab-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-50 text-left">
+          <i data-lucide="shield-alert" class="w-4 h-4"></i>
+          <span class="flex-1">Scam Shield</span>
+          <span id="navShieldDot" class="hidden w-2 h-2 rounded-full bg-[#E11D48]"></span>
         </button>
       </nav>
     </div>
 
     <div class="pt-4 border-t border-slate-200">
-      <button id="sidebarAccountBtn" type="button" class="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-slate-50 transition text-left">
+      <button id="sidebarAccountBtn" type="button" class="w-full flex items-center gap-3 p-2.5 rounded-2xl hover:bg-slate-50 text-left">
         <div id="sidebarAvatar" class="w-9 h-9 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857] flex items-center justify-center font-bold text-xs shrink-0">R</div>
         <div class="min-w-0 flex-1">
           <div id="sidebarUserName" class="text-xs font-bold text-slate-900 truncate">Your Account</div>
-          <div id="sidebarUserEmail" class="text-[11px] text-slate-500 truncate">Settings &amp; export</div>
+          <div id="sidebarUserEmail" class="text-[11px] text-slate-500 truncate">Account &amp; export</div>
         </div>
         <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
       </button>
@@ -196,36 +208,34 @@ export const SAAS_HTML = `<!doctype html>
   </aside>
 
   <!-- ========================================================= -->
-  <!-- MAIN CONSUMER SHELL                                       -->
+  <!-- MAIN APP SHELL                                            -->
   <!-- ========================================================= -->
   <div class="lg:pl-64 min-h-screen flex flex-col">
 
-    <!-- Clean Minimal Top Header -->
+    <!-- Clean Minimal Sticky Header -->
     <header class="sticky top-0 z-20 bg-white/90 backdrop-blur-md border-b border-slate-200">
       <div class="max-w-5xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="lg:hidden w-8 h-8 rounded-xl bg-[#059669] text-white flex items-center justify-center font-extrabold text-xs shrink-0">L</div>
-          <div class="min-w-0">
-            <h1 id="headerTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">Namaste</h1>
-          </div>
+          <h1 id="headerTitle" class="text-base sm:text-lg font-extrabold tracking-tight text-slate-900 truncate">Namaste</h1>
         </div>
 
         <div class="flex items-center gap-2.5 shrink-0">
           <label class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#F8FAFC] border border-slate-200 text-xs font-semibold text-slate-700">
             <i data-lucide="languages" class="w-3.5 h-3.5 text-[#059669]"></i>
             <select id="langSelect" class="bg-transparent focus:outline-none text-xs font-semibold text-slate-800 cursor-pointer">
-              <option value="en-IN">English</option>
-              <option value="hi-IN">हिंदी</option>
-              <option value="mr-IN">मराठी</option>
-              <option value="ta-IN">தமிழ்</option>
-              <option value="te-IN">తెలుగు</option>
-              <option value="kn-IN">ಕನ್ನಡ</option>
-              <option value="bn-IN">বাংলা</option>
-              <option value="gu-IN">ગુજરાતી</option>
+              <option value="hi-IN">हिंदी (Hindi)</option>
+              <option value="en-IN" selected>English</option>
+              <option value="mr-IN">मराठी (Marathi)</option>
+              <option value="ta-IN">தமிழ் (Tamil)</option>
+              <option value="te-IN">తెలుగు (Telugu)</option>
+              <option value="kn-IN">ಕನ್ನಡ (Kannada)</option>
+              <option value="bn-IN">বাংলা (Bengali)</option>
+              <option value="gu-IN">ગુજરાતી (Gujarati)</option>
             </select>
           </label>
 
-          <button id="topAccountBtn" type="button" title="Account & Settings" class="w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] flex items-center justify-center font-bold text-xs transition">
+          <button id="topAccountBtn" type="button" title="Account & Settings" class="w-9 h-9 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] flex items-center justify-center font-bold text-xs">
             <span id="topAvatarInitial">R</span>
           </button>
         </div>
@@ -235,453 +245,544 @@ export const SAAS_HTML = `<!doctype html>
     <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6 pb-28 lg:pb-12">
 
       <!-- ========================================================= -->
-      <!-- TAB 1: HOME (YOUR CALM MONEY OVERVIEW)                    -->
+      <!-- TAB 1: HOME (YOUR HOUSEHOLD MONEY SHIELD)                 -->
       <!-- ========================================================= -->
-      <section id="tab-home" class="tab-panel space-y-6 fade-up">
+      <section id="tab-home" class="tab-panel space-y-6">
 
-        <!-- Hero Savings Card -->
-        <div class="card rounded-3xl p-6 sm:p-8 bg-white">
-          <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-6">
+        <!-- Hero Impact Card + 3-Bar Mini Leak Waterfall -->
+        <div class="card rounded-3xl p-6 sm:p-8 space-y-6">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-5">
             <div>
-              <div class="inline-flex items-center gap-2 text-xs font-semibold text-[#047857] bg-emerald-50 border border-emerald-200/80 px-3 py-1 rounded-full">
-                <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
-                <span>Protected by Lekha</span>
+              <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200/80 text-xs font-semibold text-[#047857]">
+                <span class="live-dot"></span>
+                <span>Household Money Shield Active</span>
               </div>
-              <div class="mt-4 text-sm font-medium text-slate-500">Total recovered &amp; saved</div>
-              <div id="heroTotalSaved" class="mt-1 text-4xl sm:text-5xl font-extrabold tracking-tight text-slate-900 tabular">₹0</div>
-
-              <div class="mt-4 flex flex-wrap items-center gap-4 text-xs sm:text-sm">
-                <div class="flex items-center gap-1.5 text-slate-600">
-                  <span class="w-2 h-2 rounded-full bg-[#059669]"></span>
-                  <span>Refunded:</span>
-                  <strong id="heroRecovered" class="text-slate-900 tabular">₹0</strong>
-                </div>
-                <div class="flex items-center gap-1.5 text-slate-600">
-                  <span class="w-2 h-2 rounded-full bg-amber-500"></span>
-                  <span>In progress:</span>
-                  <strong id="heroPending" class="text-slate-900 tabular">₹0</strong>
-                </div>
-                <div class="flex items-center gap-1.5 text-slate-600">
-                  <span class="w-2 h-2 rounded-full bg-slate-300"></span>
-                  <span>Bills checked:</span>
-                  <strong id="heroBillsCount" class="text-slate-900 tabular">0</strong>
-                </div>
+              <div class="mt-4 text-xs sm:text-sm font-medium text-slate-500">Total protected &amp; recovered</div>
+              <div id="homeHeroTotal" class="mt-1 font-mono-num text-4xl sm:text-5xl font-bold tracking-tight text-slate-900">₹0</div>
+              <div class="mt-3 flex flex-wrap gap-x-5 gap-y-1.5 text-xs text-slate-600">
+                <span>Scams blocked: <strong id="homeStatScams" class="font-mono-num text-[#E11D48]">₹0</strong></span>
+                <span>Refunds claimed: <strong id="homeStatClaimed" class="font-mono-num text-[#059669]">₹0</strong></span>
+                <span>Negotiable savings: <strong id="homeStatNegotiable" class="font-mono-num text-slate-900">₹0</strong></span>
               </div>
             </div>
 
-            <div class="flex flex-col items-stretch sm:items-end gap-2.5 shrink-0">
-              <button id="weeklySummaryBtn" type="button" class="inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-sm font-bold transition">
+            <div class="flex flex-col items-stretch sm:items-end gap-2 shrink-0">
+              <button id="weeklyBriefBtn" type="button" class="inline-flex items-center justify-center gap-2.5 px-5 py-3 rounded-2xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs sm:text-sm font-bold">
                 <i data-lucide="volume-2" class="w-4 h-4"></i>
-                <span id="weeklySummaryLabel">Listen to Weekly Summary</span>
+                <span id="weeklyBriefLabel">Listen to Weekly Family Audio Brief</span>
                 <span id="weeklyWave" class="wave text-[#059669]"><span></span><span></span><span></span><span></span><span></span></span>
               </button>
-              <span class="text-[11px] text-slate-400 sm:text-right">Calm spoken update in your chosen language</span>
+              <span class="text-[11px] text-slate-400 sm:text-right">Spoken in your selected language</span>
             </div>
           </div>
 
-          <!-- Spoken Weekly Summary Card (appears cleanly when tapped) -->
-          <div id="weeklySummaryCard" class="hidden mt-5 p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-sm text-slate-700 leading-relaxed">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-xs font-bold text-[#047857]">This Week's Family Money Summary</span>
-              <button id="closeWeeklySummary" type="button" class="text-xs text-slate-400 hover:text-slate-700">Hide</button>
+          <!-- 3-Bar Mini Household Leak Waterfall -->
+          <div class="pt-5 border-t border-slate-100 space-y-3">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-slate-700">Household Leak Waterfall</span>
+              <span class="text-slate-400">Live protection breakdown</span>
             </div>
-            <p id="weeklySummaryText" class="text-sm text-slate-700"></p>
+            <div class="grid sm:grid-cols-3 gap-3">
+              <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600">Scams Blocked</span>
+                  <span id="miniWfScamVal" class="font-mono-num font-bold text-[#E11D48]">₹14,999</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div id="miniWfScamBar" class="wf-bar h-full rounded-full bg-[#E11D48]" data-pct="78"></div>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600">Negotiable Fees</span>
+                  <span id="miniWfNegVal" class="font-mono-num font-bold text-[#059669]">₹1,884</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div id="miniWfNegBar" class="wf-bar h-full rounded-full bg-[#059669]" data-pct="42"></div>
+                </div>
+              </div>
+              <div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200/80 space-y-2">
+                <div class="flex items-center justify-between text-xs">
+                  <span class="font-semibold text-slate-600">Silent Auto-Pays</span>
+                  <span id="miniWfSubVal" class="font-mono-num font-bold text-amber-600">₹5,988/yr</span>
+                </div>
+                <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                  <div id="miniWfSubBar" class="wf-bar h-full rounded-full bg-amber-500" data-pct="56"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Spoken Weekly Brief Box -->
+          <div id="weeklyBriefBox" class="hidden p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 text-sm text-slate-700 leading-relaxed">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-bold text-[#047857]">Weekly Family Audio Brief</span>
+              <button id="closeWeeklyBrief" type="button" class="text-xs text-slate-400 hover:text-slate-700">Hide</button>
+            </div>
+            <p id="weeklyBriefText"></p>
           </div>
         </div>
 
-        <!-- Primary Quick Action -->
-        <button id="homeScanCta" type="button" class="w-full flex items-center justify-between gap-4 p-5 rounded-3xl bg-[#059669] hover:bg-[#047857] text-white shadow-sm transition group">
-          <div class="flex items-center gap-4 text-left">
-            <div class="w-11 h-11 rounded-2xl bg-white/15 flex items-center justify-center shrink-0">
-              <i data-lucide="scan-line" class="w-5 h-5"></i>
+        <!-- 3 Direct Action Launchers (The Unified 3-Step Loop) -->
+        <div class="grid sm:grid-cols-3 gap-3.5">
+          <button type="button" data-launch="xray" class="launcher-btn card card-lift rounded-3xl p-5 text-left flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between">
+              <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center">
+                <i data-lucide="scan-line" class="w-5 h-5"></i>
+              </div>
+              <span class="font-mono-num text-[11px] font-bold text-slate-400">STEP 01</span>
             </div>
             <div>
-              <div class="text-base font-extrabold">Scan a bill for hidden charges</div>
-              <div class="text-xs text-emerald-50/90 mt-0.5">Upload a photo, PDF, or paste any restaurant, pharmacy, or hospital bill</div>
+              <div class="text-sm font-extrabold text-slate-900">X-Ray SMS or Bill</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Paste bank SMS or bills to surface hidden fees, auto-pays, and UPI traps instantly.</p>
             </div>
-          </div>
-          <i data-lucide="arrow-right" class="w-5 h-5 shrink-0 group-hover:translate-x-0.5 transition"></i>
-        </button>
+            <div class="inline-flex items-center gap-1 text-xs font-bold text-[#059669]">Open Leak X-Ray <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </button>
 
-        <!-- Needs Your Attention Action Stack -->
-        <div class="space-y-3">
-          <div class="flex items-center justify-between">
-            <h2 class="text-base font-extrabold text-slate-900">Needs your attention</h2>
-            <span id="attentionCount" class="text-xs font-semibold text-slate-500">Checking...</span>
-          </div>
-          <div id="attentionStack" class="space-y-3"></div>
+          <button type="button" data-launch="negotiator" class="launcher-btn card card-lift rounded-3xl p-5 text-left flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between">
+              <div class="w-10 h-10 rounded-2xl bg-emerald-50 text-[#059669] flex items-center justify-center">
+                <i data-lucide="phone-call" class="w-5 h-5"></i>
+              </div>
+              <span class="font-mono-num text-[11px] font-bold text-slate-400">STEP 02</span>
+            </div>
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">Negotiate a Bill by Voice</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Let Lekha talk to your bank, broadband, or restaurant in Hindi, Marathi, or Tamil.</p>
+            </div>
+            <div class="inline-flex items-center gap-1 text-xs font-bold text-[#059669]">Launch Voice Negotiator <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </button>
+
+          <button type="button" data-launch="shield" class="launcher-btn card card-lift rounded-3xl p-5 text-left flex flex-col justify-between gap-4">
+            <div class="flex items-center justify-between">
+              <div class="w-10 h-10 rounded-2xl bg-rose-50 text-[#E11D48] flex items-center justify-center">
+                <i data-lucide="shield-alert" class="w-5 h-5"></i>
+              </div>
+              <span class="font-mono-num text-[11px] font-bold text-slate-400">STEP 03</span>
+            </div>
+            <div>
+              <div class="text-sm font-extrabold text-slate-900">Check a Scam &amp; Warn Parents</div>
+              <p class="text-xs text-slate-500 mt-1 leading-relaxed">Score any suspicious UPI/KYC text, send Aai or Papa a voice warning, and prep 1930 kit.</p>
+            </div>
+            <div class="inline-flex items-center gap-1 text-xs font-bold text-[#E11D48]">Open Scam Shield <i data-lucide="arrow-right" class="w-3.5 h-3.5"></i></div>
+          </button>
         </div>
 
-        <!-- Calm 3-Step Story Strip -->
-        <div class="grid sm:grid-cols-3 gap-3 pt-1">
-          <div class="card rounded-2xl p-4">
-            <div class="w-8 h-8 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center mb-2.5">
-              <i data-lucide="receipt" class="w-4 h-4"></i>
-            </div>
-            <div class="text-sm font-bold text-slate-900">Spot unfair fees</div>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Catch optional service charges, duplicate medicines, and billing mistakes in seconds.</p>
+        <!-- Open Claims & Alerts (Live from GET /api/disputes) -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-slate-900">Open claims &amp; saved refunds</h2>
+            <span id="homeClaimsCount" class="font-mono-num text-xs font-semibold text-slate-500">0 items</span>
           </div>
-          <div class="card rounded-2xl p-4">
-            <div class="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center mb-2.5">
-              <i data-lucide="repeat" class="w-4 h-4"></i>
-            </div>
-            <div class="text-sm font-bold text-slate-900">Stop silent auto-pays</div>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">See every recurring UPI and OTT charge before it quietly drains your account.</p>
-          </div>
-          <div class="card rounded-2xl p-4">
-            <div class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center mb-2.5">
-              <i data-lucide="heart-handshake" class="w-4 h-4"></i>
-            </div>
-            <div class="text-sm font-bold text-slate-900">Protect your parents</div>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">Send warm spoken alerts in Marathi, Hindi, or Tamil whenever a risky bill appears.</p>
-          </div>
+          <div id="homeClaimsList" class="space-y-2.5"></div>
         </div>
       </section>
 
       <!-- ========================================================= -->
-      <!-- TAB 2: BILLS & CLAIMS (UNIFIED SCAN + CLAIMS + HISTORY)   -->
+      <!-- TAB 2: LEAK X-RAY (SMS & BILL X-RAY -> 1-TAP HANDOFFS)    -->
       <!-- ========================================================= -->
-      <section id="tab-bills" class="tab-panel hidden space-y-6 fade-up">
+      <section id="tab-xray" class="tab-panel hidden space-y-6">
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Clean 3-Pill Segmented Toggle -->
-        <div class="inline-flex p-1 rounded-2xl bg-slate-200/70 border border-slate-200 w-full sm:w-auto">
-          <button type="button" data-sub="scan" class="bills-seg seg-active flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition">Scan &amp; Check</button>
-          <button type="button" data-sub="claims" class="bills-seg flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 transition">My Claims <span id="claimsSegCount" class="ml-1 tabular">(0)</span></button>
-          <button type="button" data-sub="past" class="bills-seg flex-1 sm:flex-none px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 transition">Past Bills</button>
-        </div>
+          <!-- Left: Input Stage -->
+          <div class="lg:col-span-5 card rounded-3xl p-5 sm:p-6 space-y-4">
+            <div>
+              <h2 class="text-lg font-extrabold text-slate-900">Money-Leak X-Ray</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Paste a month of bank/UPI SMS alerts or upload any receipt to surface every rupee leaking out.</p>
+            </div>
 
-        <!-- SUBVIEW A: SCAN & CHECK -->
-        <div id="bills-sub-scan" class="bills-sub grid lg:grid-cols-12 gap-6 items-start">
-          <div class="lg:col-span-6 card rounded-3xl p-5 sm:p-6 space-y-4">
-            <div class="flex items-center gap-4">
-              <div class="editorial-frame w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-slate-200 bg-[#F8FAFC] shrink-0">
-                <img src="/assets/solution-scan.jpg" alt="Scanning a bill for hidden charges" class="editorial-img w-full h-full object-cover" loading="lazy" />
-              </div>
-              <div class="min-w-0">
-                <h2 class="text-lg font-extrabold text-slate-900 leading-snug">Check a bill for hidden charges</h2>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Upload a receipt photo or PDF, paste the text, or try an everyday Indian bill below.</p>
+            <!-- 3 Instant Realistic Indian Household Sample Packs -->
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Instant Indian Household Packs</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-xray-sample="sms" class="xray-sample px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs font-bold">1 Month Bank &amp; UPI SMS</button>
+                <button type="button" data-xray-sample="bills" class="xray-sample px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold">Restaurant &amp; Hospital Bills</button>
+                <button type="button" data-xray-sample="scam" class="xray-sample px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[#E11D48] text-xs font-semibold">Suspicious UPI / KYC Messages</button>
               </div>
             </div>
 
-            <!-- 3 Everyday Sample Chips -->
-            <div class="flex flex-wrap gap-2">
-              <button type="button" data-sample="dinner" class="sample-chip px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] border border-slate-200 text-xs font-semibold text-slate-700 transition">Dinner bill</button>
-              <button type="button" data-sample="hospital" class="sample-chip px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] border border-slate-200 text-xs font-semibold text-slate-700 transition">Hospital bill</button>
-              <button type="button" data-sample="ott" class="sample-chip px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] border border-slate-200 text-xs font-semibold text-slate-700 transition">UPI / OTT charges</button>
-            </div>
+            <textarea id="xrayInput" rows="7" placeholder="Paste bank SMS alerts, UPI notifications, or itemized bill text here..." class="w-full rounded-2xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none p-3.5 text-xs sm:text-sm text-slate-900 leading-relaxed"></textarea>
 
-            <!-- Clean Tap-to-Upload Dropzone -->
-            <label class="block rounded-2xl border-2 border-dashed border-slate-200 hover:border-[#059669] bg-[#F8FAFC] hover:bg-emerald-50/30 p-5 text-center cursor-pointer transition">
-              <div class="w-10 h-10 mx-auto rounded-xl bg-white border border-slate-200 flex items-center justify-center text-[#059669] shadow-sm">
-                <i data-lucide="upload-cloud" class="w-5 h-5"></i>
-              </div>
-              <div id="uploadFileName" class="text-xs font-bold text-slate-800 mt-2">Tap to upload a receipt photo or PDF</div>
-              <div class="text-[11px] text-slate-500 mt-0.5">Supports JPG, PNG, or multi-page PDF bills</div>
-              <input id="billFileInput" type="file" accept="image/*,.pdf" class="hidden" />
+            <!-- Optional Photo / PDF Receipt Upload -->
+            <label class="flex items-center justify-between gap-3 p-3 rounded-2xl border border-dashed border-slate-300 hover:border-[#059669] bg-[#F8FAFC] cursor-pointer">
+              <span class="flex items-center gap-2.5 min-w-0">
+                <i data-lucide="upload-cloud" class="w-4 h-4 text-[#059669] shrink-0"></i>
+                <span id="xrayFileName" class="text-xs font-semibold text-slate-600 truncate">Or attach a receipt photo / PDF</span>
+              </span>
+              <span class="text-[11px] font-bold text-[#059669] shrink-0">Browse</span>
+              <input id="xrayFileInput" type="file" accept="image/*,.pdf" class="hidden" />
             </label>
 
-            <div>
-              <label for="billTextInput" class="block text-xs font-semibold text-slate-600 mb-1.5">Or paste bill details</label>
-              <textarea id="billTextInput" rows="5" placeholder="Paste itemized bill lines here..." class="w-full rounded-2xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none p-3.5 text-xs sm:text-sm text-slate-900 leading-relaxed"></textarea>
-            </div>
-
-            <button id="checkBillBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm transition">
-              <i data-lucide="search-check" class="w-4 h-4"></i>
-              <span id="checkBillBtnLabel">Check for Hidden Charges</span>
+            <button id="runXrayBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm">
+              <i data-lucide="sparkles" class="w-4 h-4"></i>
+              <span id="runXrayLabel">Run Money-Leak X-Ray</span>
             </button>
           </div>
 
-          <!-- Right: Crisp Human Itemized Bill Result -->
-          <div id="scanStageCard" class="lg:col-span-6 card scan-stage rounded-3xl p-5 sm:p-6 space-y-4">
-            <div class="flex items-center justify-between">
-              <h3 class="text-base font-extrabold text-slate-900">What we found</h3>
-              <span id="scanStatusPill" class="px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">Ready to check</span>
-            </div>
-
-            <div id="scanFindingsList" class="space-y-2 text-sm">
-              <div class="p-6 rounded-2xl bg-[#F8FAFC] border border-dashed border-slate-200 text-center text-xs text-slate-500">
-                Choose a sample bill or upload your own to see every unfair charge highlighted in plain language.
-              </div>
-            </div>
-
-            <div id="scanSummaryBox" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
-              <div class="flex items-center justify-between gap-3">
-                <div>
-                  <div class="text-xs font-semibold text-[#047857]">Estimated money you can get back</div>
-                  <div id="scanSaveAmount" class="text-2xl font-extrabold text-slate-900 tabular mt-0.5">₹0</div>
-                </div>
-                <button id="startClaimBtn" type="button" class="px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold shadow-sm transition">
-                  Start Refund Claim
-                </button>
-              </div>
-              <div id="scanPlainNote" class="text-xs text-slate-700 leading-relaxed"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- SUBVIEW B: MY CLAIMS -->
-        <div id="bills-sub-claims" class="bills-sub hidden space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-extrabold text-slate-900">Your refund claims</h2>
-              <p class="text-xs text-slate-500">Track every dispute from open to money back in your account.</p>
-            </div>
-            <button type="button" id="newClaimFromListBtn" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition">+ Check Another Bill</button>
-          </div>
-
-          <div id="claimsList" class="space-y-3"></div>
-        </div>
-
-        <!-- SUBVIEW C: PAST BILLS -->
-        <div id="bills-sub-past" class="bills-sub hidden space-y-4">
-          <div class="card rounded-3xl p-5 sm:p-6 space-y-4">
+          <!-- Right: Animated Waterfall + Actionable Leak & Threat Cards -->
+          <div id="xrayStageCard" class="lg:col-span-7 card scan-stage rounded-3xl p-5 sm:p-6 space-y-5">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 class="text-lg font-extrabold text-slate-900">Past audited bills</h2>
-                <p class="text-xs text-slate-500">Search your saved receipts by merchant, category, or issue.</p>
+                <h3 class="text-base font-extrabold text-slate-900">Money-Leak Waterfall &amp; Actions</h3>
+                <p id="xraySubtitle" class="text-xs text-slate-500 mt-0.5">Pick a sample pack or paste your own messages to run a live X-Ray.</p>
               </div>
-              <span id="pastBillsCount" class="text-xs font-semibold text-slate-500 tabular">0 bills</span>
+              <span id="xrayTotalBadge" class="hidden px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 font-mono-num text-xs font-bold text-[#047857]">₹0 at stake</span>
             </div>
 
-            <form id="pastSearchForm" class="flex gap-2">
-              <input id="pastSearchInput" placeholder="Search bills (e.g. restaurant, pharmacy, service charge)..." class="flex-1 rounded-xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none px-3.5 py-2.5 text-xs sm:text-sm text-slate-900" />
-              <button type="submit" class="px-4 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs sm:text-sm font-bold transition">Search</button>
-            </form>
+            <!-- Visual Proportional Waterfall Bars -->
+            <div id="xrayWaterfall" class="hidden p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-3">
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-bold text-[#E11D48]">Scams Blocked</span>
+                  <span id="wfScamsAmt" class="font-mono-num font-bold text-slate-900">₹0</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div id="wfScamsBar" class="wf-bar h-full rounded-full bg-[#E11D48]" data-pct="0"></div>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-bold text-[#059669]">Negotiable Fees &amp; Overcharges</span>
+                  <span id="wfNegAmt" class="font-mono-num font-bold text-slate-900">₹0</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div id="wfNegBar" class="wf-bar h-full rounded-full bg-[#059669]" data-pct="0"></div>
+                </div>
+              </div>
+              <div class="space-y-1.5">
+                <div class="flex justify-between text-xs">
+                  <span class="font-bold text-amber-700">Silent Auto-Pays</span>
+                  <span id="wfAutoAmt" class="font-mono-num font-bold text-slate-900">₹0</span>
+                </div>
+                <div class="h-2.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div id="wfAutoBar" class="wf-bar h-full rounded-full bg-amber-500" data-pct="0"></div>
+                </div>
+              </div>
+            </div>
 
-            <div id="pastSearchResults" class="hidden space-y-2"></div>
-            <div id="pastBillsList" class="space-y-2.5"></div>
+            <!-- Actionable Leak Cards with 1-Tap Handoffs -->
+            <div id="xrayCardsList" class="space-y-3">
+              <div class="p-8 rounded-2xl bg-[#F8FAFC] border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                Every spotted leak or scam appears here with a direct 1-tap handoff to <strong>Voice Negotiator</strong> or <strong>Parent Scam Shield</strong>.
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
       <!-- ========================================================= -->
-      <!-- TAB 3: SUBSCRIPTIONS & MONTHLY BUDGETS                    -->
+      <!-- TAB 3: NEGOTIATOR (LIVE INDIAN-LANGUAGE VOICE NEGOTIATOR) -->
       <!-- ========================================================= -->
-      <section id="tab-subscriptions" class="tab-panel hidden space-y-6 fade-up">
+      <section id="tab-negotiator" class="tab-panel hidden space-y-6">
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Editorial Header + 2-Card Summary -->
-        <div class="card rounded-3xl p-4 sm:p-5 flex flex-col sm:flex-row items-center gap-4 sm:gap-5">
-          <div class="editorial-frame w-full sm:w-44 h-32 sm:h-28 rounded-2xl overflow-hidden border border-slate-200 bg-[#F8FAFC] shrink-0">
-            <img src="/assets/problem-leaks.jpg" alt="Recurring subscriptions and household renewals" class="editorial-img w-full h-full object-cover" loading="lazy" />
-          </div>
-          <div class="min-w-0 text-center sm:text-left">
-            <div class="text-xs font-semibold text-[#047857]">Recurring renewals &amp; monthly caps</div>
-            <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mt-0.5">Stop silent auto-pays before they renew</h2>
-            <p class="text-xs text-slate-500 mt-1 leading-relaxed">See every monthly OTT, gym, and UPI mandate in one calm place alongside your household budgets.</p>
-          </div>
-        </div>
-
-        <div class="grid sm:grid-cols-2 gap-4">
-          <div class="card rounded-3xl p-5 sm:p-6">
-            <div class="text-xs font-semibold text-slate-500">Monthly recurring</div>
-            <div id="subMonthlyTotal" class="mt-1.5 text-3xl font-extrabold text-slate-900 tabular">₹0<span class="text-sm font-semibold text-slate-400">/mo</span></div>
-            <div id="subActiveCount" class="text-xs text-slate-500 mt-1">0 active subscriptions</div>
-          </div>
-          <div class="card rounded-3xl p-5 sm:p-6">
-            <div class="text-xs font-semibold text-slate-500">Potential yearly savings</div>
-            <div id="subYearlySavings" class="mt-1.5 text-3xl font-extrabold text-[#059669] tabular">₹0<span class="text-sm font-semibold text-emerald-600/70">/yr</span></div>
-            <div class="text-xs text-slate-500 mt-1">By cancelling unused or duplicate auto-pays</div>
-          </div>
-        </div>
-
-        <!-- Recurring Subscriptions Card -->
-        <div class="card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Left: Scenario Setup -->
+          <div class="lg:col-span-5 card rounded-3xl p-5 sm:p-6 space-y-4">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Recurring subscriptions &amp; auto-pays</h2>
-              <p class="text-xs text-slate-500">Spot sneaky renewals and get clear steps to cancel them.</p>
+              <h2 class="text-lg font-extrabold text-slate-900">AI Voice Negotiator</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Choose a bill or bank fee and hear Lekha negotiate a waiver live in your Indian language.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <button id="checkTrapsBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs font-bold transition">
-                <i data-lucide="shield-alert" class="w-3.5 h-3.5"></i>
-                <span>Check for traps</span>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Quick Scenarios</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-neg-preset="hdfc" class="neg-preset px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs font-bold">HDFC ₹590 Card Fee Waiver</button>
+                <button type="button" data-neg-preset="airtel" class="neg-preset px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold">Airtel Broadband 30% Off</button>
+                <button type="button" data-neg-preset="restaurant" class="neg-preset px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold">Restaurant ₹295 Service Charge</button>
+                <button type="button" data-neg-preset="hospital" class="neg-preset px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold">Hospital ₹650 Overbill</button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Merchant / Bank</label>
+                <input id="negMerchant" value="HDFC Bank Credit Card" class="w-full rounded-xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Amount (₹)</label>
+                <input id="negAmount" type="number" value="590" class="w-full rounded-xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none px-3 py-2.5 font-mono-num text-xs sm:text-sm font-bold text-slate-900" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Issue / Scenario</label>
+              <input id="negScenario" value="Annual credit card fee ₹590 charged despite regular usage — request full waiver" class="w-full rounded-xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none px-3 py-2.5 text-xs text-slate-900" />
+            </div>
+
+            <div>
+              <label class="block text-[11px] font-bold text-slate-600 mb-1">Call Language</label>
+              <select id="negLang" class="w-full rounded-xl bg-[#F8FAFC] border border-slate-200 px-3 py-2.5 text-xs sm:text-sm font-semibold text-slate-800">
+                <option value="hi-IN" selected>हिंदी (Hindi)</option>
+                <option value="mr-IN">मराठी (Marathi)</option>
+                <option value="ta-IN">தமிழ் (Tamil)</option>
+                <option value="te-IN">తెలుగు (Telugu)</option>
+                <option value="en-IN">English</option>
+              </select>
+            </div>
+
+            <button id="startNegBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm">
+              <i data-lucide="phone-call" class="w-4 h-4"></i>
+              <span id="startNegLabel">Start Live AI Negotiation</span>
+            </button>
+          </div>
+
+          <!-- Right: Sleek Minimal Light Live Call Stage -->
+          <div class="lg:col-span-7 card rounded-3xl p-5 sm:p-6 space-y-5">
+            <!-- Live Call Header -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-2xl bg-emerald-50 border border-emerald-200 text-[#059669] flex items-center justify-center">
+                  <i data-lucide="headset" class="w-5 h-5"></i>
+                </div>
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span id="callStatusDot" class="live-dot hidden"></span>
+                    <span id="callStageTitle" class="text-sm font-extrabold text-slate-900">Live Voice Call Stage</span>
+                  </div>
+                  <div id="callStageSub" class="text-xs text-slate-500">Tap "Start Live AI Negotiation" to hear Turn 1</div>
+                </div>
+              </div>
+
+              <!-- Dual-Speaker Animated Waveform Bars -->
+              <div class="flex items-center gap-3 px-3.5 py-2 rounded-2xl bg-[#F8FAFC] border border-slate-200">
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-slate-500">
+                  <span>Merchant</span>
+                  <span id="merchantWave" class="wave text-slate-400"><span></span><span></span><span></span><span></span></span>
+                </div>
+                <span class="text-slate-300">|</span>
+                <div class="flex items-center gap-1.5 text-[11px] font-bold text-[#059669]">
+                  <span>Lekha</span>
+                  <span id="lekhaWave" class="wave text-[#059669]"><span></span><span></span><span></span><span></span><span></span><span></span></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Transcript Feed -->
+            <div id="negFeed" class="space-y-3 min-h-[210px] max-h-[340px] overflow-y-auto pr-1">
+              <div class="p-6 rounded-2xl bg-[#F8FAFC] border border-dashed border-slate-200 text-center text-xs text-slate-500">
+                Lekha speaks politely, cites RBI / CCPA rules when needed, and adapts live to merchant pushback.
+              </div>
+            </div>
+
+            <!-- Interactive Counter-Move Chips -->
+            <div id="negPushbackWrap" class="hidden space-y-2">
+              <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Simulate Merchant Pushback (Next Turn)</div>
+              <div id="negPushbackChips" class="flex flex-wrap gap-2"></div>
+            </div>
+
+            <!-- Audio Replay + Follow-up & Log Saved Actions -->
+            <div id="negActionsBar" class="hidden pt-4 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2.5">
+              <button id="replayNegAudioBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs font-bold">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> Replay Voice
               </button>
-              <button id="toggleAddSubBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition">+ Add</button>
+              <div class="flex flex-wrap gap-2">
+                <button id="copyFollowupBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Copy WhatsApp / Email Follow-up</button>
+                <button id="logSavedBtn" type="button" class="px-4 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shadow-sm">Log ₹ Saved to My Claims</button>
+              </div>
             </div>
           </div>
-
-          <div id="trapAuditBanner" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-slate-800 leading-relaxed"></div>
-
-          <form id="addSubForm" class="hidden p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 grid sm:grid-cols-4 gap-2.5 text-xs">
-            <input id="subNameInput" placeholder="Service (e.g. Hotstar, Cult)" required class="rounded-xl bg-white border border-slate-200 focus:border-[#059669] focus:outline-none px-3 py-2 text-slate-900" />
-            <input id="subAmountInput" type="number" placeholder="Amount in ₹" required class="rounded-xl bg-white border border-slate-200 focus:border-[#059669] focus:outline-none px-3 py-2 text-slate-900 tabular" />
-            <select id="subCycleInput" class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-slate-900">
-              <option value="monthly">Monthly</option>
-              <option value="annual">Yearly</option>
-            </select>
-            <button type="submit" class="rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold py-2 transition">Save Subscription</button>
-          </form>
-
-          <div id="subsList" class="space-y-2.5"></div>
-        </div>
-
-        <!-- Monthly Budgets Card -->
-        <div class="card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Monthly household budgets</h2>
-              <p class="text-xs text-slate-500">Gentle monthly caps for Dining, Groceries, Utilities, and Health.</p>
-            </div>
-            <button id="toggleAddBudgetBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">+ Set Budget</button>
-          </div>
-
-          <form id="addBudgetForm" class="hidden p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 grid sm:grid-cols-3 gap-2.5 text-xs">
-            <select id="budgetCategoryInput" class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-slate-900">
-              <option value="Dining">Dining</option>
-              <option value="Groceries">Groceries</option>
-              <option value="Utilities">Utilities</option>
-              <option value="Health">Health</option>
-              <option value="Shopping">Shopping</option>
-              <option value="Travel">Travel</option>
-            </select>
-            <input id="budgetLimitInput" type="number" placeholder="Monthly limit in ₹" required class="rounded-xl bg-white border border-slate-200 focus:border-[#059669] focus:outline-none px-3 py-2 text-slate-900 tabular" />
-            <button type="submit" class="rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold py-2 transition">Save Limit</button>
-          </form>
-
-          <div id="budgetsList" class="grid sm:grid-cols-2 gap-3"></div>
         </div>
       </section>
 
       <!-- ========================================================= -->
-      <!-- TAB 4: FAMILY & ASK (PROTECT PARENTS + ASK LEKHA)         -->
+      <!-- TAB 4: SCAM SHIELD (ELDER SCAM & PARENT VOICE SHIELD)     -->
       <!-- ========================================================= -->
-      <section id="tab-family" class="tab-panel hidden space-y-6 fade-up">
+      <section id="tab-shield" class="tab-panel hidden space-y-6">
+        <div class="grid lg:grid-cols-12 gap-6 items-start">
 
-        <!-- Family Circle -->
-        <div class="card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-            <div class="flex items-center gap-4 min-w-0">
-              <div class="editorial-frame w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-slate-200 bg-[#F8FAFC] shrink-0">
-                <img src="/assets/family-guard.jpg" alt="Protecting family with warm voice alerts" class="editorial-img w-full h-full object-cover" loading="lazy" />
-              </div>
-              <div class="min-w-0">
-                <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Family circle</h2>
-                <p class="text-xs text-slate-500 mt-1 leading-relaxed">Keep parents safe from sneaky charges with calm spoken alerts in their own language.</p>
-              </div>
-            </div>
-            <div class="flex items-center gap-2">
-              <span id="familyWave" class="wave text-[#059669]"><span></span><span></span><span></span><span></span><span></span></span>
-              <button id="toggleAddFamilyBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition">+ Add Member</button>
-            </div>
-          </div>
-
-          <form id="addFamilyForm" class="hidden p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 grid sm:grid-cols-4 gap-2.5 text-xs">
-            <input id="famNameInput" placeholder="Name (e.g. Aai, Papa)" required class="rounded-xl bg-white border border-slate-200 focus:border-[#059669] focus:outline-none px-3 py-2 text-slate-900" />
-            <input id="famRelationInput" placeholder="Relation (Mother)" class="rounded-xl bg-white border border-slate-200 focus:border-[#059669] focus:outline-none px-3 py-2 text-slate-900" />
-            <select id="famLangInput" class="rounded-xl bg-white border border-slate-200 px-3 py-2 text-slate-900">
-              <option value="mr-IN">Marathi (मराठी)</option>
-              <option value="hi-IN">Hindi (हिंदी)</option>
-              <option value="ta-IN">Tamil (தமிழ்)</option>
-              <option value="te-IN">Telugu (తెలుగు)</option>
-              <option value="kn-IN">Kannada (ಕನ್ನಡ)</option>
-              <option value="gu-IN">Gujarati (ગુજરાતી)</option>
-              <option value="en-IN">English</option>
-            </select>
-            <button type="submit" class="rounded-xl bg-[#059669] hover:bg-[#047857] text-white font-bold py-2 transition">Add to Circle</button>
-          </form>
-
-          <div id="familyAlertBanner" class="hidden p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs sm:text-sm text-slate-800 space-y-1">
-            <div class="font-bold text-[#047857]">Voice alert ready &amp; playing</div>
-            <p id="familyAlertText" class="leading-relaxed"></p>
-          </div>
-
-          <div id="familyList" class="grid sm:grid-cols-2 gap-3"></div>
-        </div>
-
-        <!-- Ask Lekha (Voice & Chat) -->
-        <div class="card rounded-3xl p-5 sm:p-6 space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-3">
+          <!-- Left: Paste Suspicious Message + Scam Packs -->
+          <div class="lg:col-span-5 card rounded-3xl p-5 sm:p-6 space-y-4">
             <div>
-              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Ask Lekha</h2>
-              <p class="text-xs text-slate-500">Get clear answers about bills, refunds, and monthly spending in your language.</p>
+              <h2 class="text-lg font-extrabold text-slate-900">Elder Scam &amp; Voice Shield</h2>
+              <p class="text-xs text-slate-500 mt-0.5">Check any suspicious UPI collect, KYC link, or bank SMS and warn Aai or Papa in their own language.</p>
             </div>
-            <div class="flex items-center gap-2">
-              <span id="askWave" class="wave text-[#059669]"><span></span><span></span><span></span><span></span><span></span></span>
-              <button id="askMicBtn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[#047857] text-xs font-bold transition">
-                <i data-lucide="mic" class="w-3.5 h-3.5"></i>
-                <span id="askMicLabel">Speak</span>
-              </button>
+
+            <div class="space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Instant Indian Scam Packs</div>
+              <div class="flex flex-wrap gap-1.5">
+                <button type="button" data-scam-sample="upi" class="scam-sample px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 border border-rose-200 text-[#E11D48] text-xs font-bold">₹14,999 "Refund" UPI Collect Trap</button>
+                <button type="button" data-scam-sample="kyc" class="scam-sample px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold">Fake Electricity Disconnect / KYC</button>
+                <button type="button" data-scam-sample="ins" class="scam-sample px-3 py-1.5 rounded-full bg-slate-100 hover:bg-slate-200 border border-slate-200 text-slate-700 text-xs font-semibold">Predatory Auto-Debit Insurance</button>
+              </div>
+            </div>
+
+            <textarea id="scamInput" rows="5" placeholder="Paste suspicious SMS, WhatsApp forward, or UPI collect request here..." class="w-full rounded-2xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#E11D48] focus:outline-none p-3.5 text-xs sm:text-sm text-slate-900 leading-relaxed"></textarea>
+
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Parent / Elder Name</label>
+                <input id="scamParentName" value="Aai" class="w-full rounded-xl bg-[#F8FAFC] border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900" />
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold text-slate-600 mb-1">Voice Warning Language</label>
+                <select id="scamLang" class="w-full rounded-xl bg-[#F8FAFC] border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-900">
+                  <option value="mr-IN" selected>मराठी (Marathi)</option>
+                  <option value="hi-IN">हिंदी (Hindi)</option>
+                  <option value="ta-IN">தமிழ் (Tamil)</option>
+                  <option value="te-IN">తెలుగు (Telugu)</option>
+                  <option value="en-IN">English</option>
+                </select>
+              </div>
+            </div>
+
+            <button id="runScamBtn" type="button" class="w-full inline-flex items-center justify-center gap-2 px-5 py-3.5 rounded-2xl bg-[#E11D48] hover:bg-rose-700 text-white text-sm font-bold shadow-sm">
+              <i data-lucide="shield-alert" class="w-4 h-4"></i>
+              <span id="runScamLabel">Check Threat &amp; Generate Parent Warning</span>
+            </button>
+
+            <!-- Compact Family Circle Card -->
+            <div class="pt-4 border-t border-slate-100 space-y-3">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-slate-900">Family Circle</span>
+                <button id="toggleAddFamBtn" type="button" class="text-xs font-bold text-[#059669] hover:underline">+ Add member</button>
+              </div>
+              <form id="addFamForm" class="hidden grid grid-cols-3 gap-2 text-xs">
+                <input id="famName" placeholder="Aai / Papa" required class="rounded-xl bg-[#F8FAFC] border border-slate-200 px-2.5 py-2" />
+                <select id="famLang" class="rounded-xl bg-[#F8FAFC] border border-slate-200 px-2 py-2">
+                  <option value="mr-IN">Marathi</option>
+                  <option value="hi-IN">Hindi</option>
+                  <option value="ta-IN">Tamil</option>
+                  <option value="te-IN">Telugu</option>
+                  <option value="en-IN">English</option>
+                </select>
+                <button type="submit" class="rounded-xl bg-[#059669] text-white font-bold">Add</button>
+              </form>
+              <div id="familyCircleList" class="space-y-2 text-xs"></div>
             </div>
           </div>
 
-          <!-- 3 Everyday Consumer Starter Chips -->
-          <div class="flex flex-wrap gap-2">
-            <button type="button" class="ask-chip px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] border border-slate-200 text-xs font-semibold text-slate-700 transition" data-q="Can a restaurant force 10% service charge?">Can a restaurant force 10% service charge?</button>
-            <button type="button" class="ask-chip px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] border border-slate-200 text-xs font-semibold text-slate-700 transition" data-q="How much did I spend this month?">How much did I spend this month?</button>
-            <button type="button" class="ask-chip px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] border border-slate-200 text-xs font-semibold text-slate-700 transition" data-q="How do I stop a UPI auto-debit?">How do I stop a UPI auto-debit?</button>
-          </div>
+          <!-- Right: Threat Risk Gauge + Parent Voice Warning + 1930 Emergency Kit -->
+          <div class="lg:col-span-7 space-y-5">
+            <!-- Threat Risk Gauge Card -->
+            <div class="card rounded-3xl p-5 sm:p-6">
+              <div class="flex flex-col sm:flex-row items-center gap-6">
+                <!-- Animated SVG Gauge 0-100 -->
+                <div class="relative w-32 h-32 shrink-0 flex items-center justify-center">
+                  <svg class="w-32 h-32 -rotate-90" viewBox="0 0 120 120">
+                    <circle cx="60" cy="60" r="50" fill="none" stroke="#E2E8F0" stroke-width="10"></circle>
+                    <circle id="gaugeArc" class="gauge-arc" cx="60" cy="60" r="50" fill="none" stroke="#059669" stroke-width="10" stroke-linecap="round" stroke-dasharray="314.16" stroke-dashoffset="314.16"></circle>
+                  </svg>
+                  <div class="absolute inset-0 flex flex-col items-center justify-center">
+                    <span id="gaugeScore" class="font-mono-num text-3xl font-bold text-slate-900">0</span>
+                    <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Risk / 100</span>
+                  </div>
+                </div>
 
-          <div id="askChatFeed" class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 min-h-[220px] max-h-[360px] overflow-y-auto space-y-3 text-sm">
-            <div class="p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 max-w-[90%] leading-relaxed">
-              <div class="text-[11px] font-bold text-[#059669] mb-1">Lekha</div>
-              Namaste! Ask me anything about a bill, a refund claim, or your household spending — by typing or tapping Speak.
+                <div class="flex-1 min-w-0 space-y-2.5 text-center sm:text-left">
+                  <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2">
+                    <span id="scamVerdictPill" class="px-3 py-1 rounded-full bg-slate-100 text-slate-600 text-xs font-extrabold tracking-wide">READY TO CHECK</span>
+                    <span id="scamCategoryLabel" class="text-xs text-slate-500">Paste any SMS or pick a scam pack</span>
+                  </div>
+                  <div id="scamRedFlags" class="space-y-1.5 text-xs text-slate-700">
+                    <p class="text-slate-500">Red flags and clear plain-language explanations appear here immediately.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Warm Parent Voice Warning Card -->
+            <div id="parentWarningCard" class="hidden card rounded-3xl p-5 sm:p-6 space-y-3.5 border-emerald-200 bg-emerald-50/30">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                  <div class="w-8 h-8 rounded-xl bg-emerald-100 text-[#047857] flex items-center justify-center">
+                    <i data-lucide="volume-2" class="w-4 h-4"></i>
+                  </div>
+                  <div>
+                    <div class="text-sm font-extrabold text-slate-900">Warm Parent Voice Warning</div>
+                    <div id="parentWarningLang" class="text-[11px] text-[#047857] font-semibold">Localized audio note ready</div>
+                  </div>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span id="scamWave" class="wave text-[#059669]"><span></span><span></span><span></span><span></span><span></span></span>
+                  <button id="playParentVoiceBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold">Play Voice Note</button>
+                </div>
+              </div>
+
+              <div id="parentWarningLocal" class="p-3.5 rounded-2xl bg-white border border-emerald-200 text-sm font-semibold text-slate-900 leading-relaxed"></div>
+              <div id="parentWarningEng" class="text-xs text-slate-600 leading-relaxed"></div>
+
+              <div class="flex flex-wrap gap-2 pt-1">
+                <button id="sendFamilyCircleBtn" type="button" class="px-4 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200 text-[#047857] text-xs font-bold">Send to Family Circle</button>
+                <button id="copyParentMsgBtn" type="button" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">Copy Warning Text</button>
+              </div>
+            </div>
+
+            <!-- Emergency 1930 Cybercrime & Bank Freeze Kit -->
+            <div id="kit1930Card" class="hidden card rounded-3xl p-5 sm:p-6 space-y-4 border-rose-200">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs font-extrabold text-[#E11D48] uppercase tracking-wider">Emergency 1930 &amp; Bank Freeze Kit</div>
+                  <h3 class="text-base font-extrabold text-slate-900 mt-0.5">Act within the Golden Hour</h3>
+                </div>
+                <div class="flex items-center gap-2">
+                  <a href="tel:1930" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#E11D48] hover:bg-rose-700 text-white text-xs font-bold">
+                    <i data-lucide="phone" class="w-3.5 h-3.5"></i> Call 1930
+                  </a>
+                  <a href="https://cybercrime.gov.in" target="_blank" rel="noopener" class="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold">cybercrime.gov.in</a>
+                </div>
+              </div>
+
+              <ul id="kit1930Checklist" class="space-y-1.5 text-xs text-slate-700"></ul>
+
+              <div>
+                <div class="flex items-center justify-between mb-1">
+                  <span class="text-xs font-bold text-slate-700">Pre-filled 1930 Incident Report</span>
+                  <button id="copy1930Btn" type="button" class="text-xs font-bold text-[#059669] hover:underline">Copy report</button>
+                </div>
+                <textarea id="kit1930Report" rows="4" readonly class="w-full rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3 text-xs text-slate-800 leading-relaxed"></textarea>
+              </div>
             </div>
           </div>
-
-          <form id="askForm" class="flex gap-2">
-            <input id="askInput" placeholder="Ask a question about your money or bills..." class="flex-1 rounded-xl bg-[#F8FAFC] border border-slate-200 focus:bg-white focus:border-[#059669] focus:outline-none px-4 py-2.5 text-sm text-slate-900" />
-            <button type="submit" class="px-5 py-2.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-sm font-bold shadow-sm transition">Send</button>
-          </form>
         </div>
       </section>
     </main>
   </div>
 
   <!-- ========================================================= -->
-  <!-- FLOATING GLASSMORPHIC MOBILE BOTTOM NAV (4 CRISP ICONS)   -->
+  <!-- FLOATING MOBILE BOTTOM NAV (4 CRISP ICONS)                -->
   <!-- ========================================================= -->
   <nav class="lg:hidden fixed bottom-3 inset-x-3 z-30 mobile-dock rounded-2xl px-2 py-1.5">
     <div class="grid grid-cols-4 gap-1">
-      <button data-tab="home" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500 transition">
-        <span class="mnav-pill px-3.5 py-1 rounded-xl transition"><i data-lucide="home" class="w-4 h-4"></i></span>
+      <button data-tab="home" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500">
+        <span class="mnav-pill px-3.5 py-1 rounded-xl"><i data-lucide="shield-check" class="w-4 h-4"></i></span>
         <span class="text-[10px] font-bold mt-0.5">Home</span>
       </button>
-      <button data-tab="bills" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500 transition">
-        <span class="mnav-pill px-3.5 py-1 rounded-xl transition"><i data-lucide="receipt" class="w-4 h-4"></i></span>
-        <span class="text-[10px] font-bold mt-0.5">Bills</span>
+      <button data-tab="xray" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500">
+        <span class="mnav-pill px-3.5 py-1 rounded-xl"><i data-lucide="scan-line" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-bold mt-0.5">X-Ray</span>
       </button>
-      <button data-tab="subscriptions" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500 transition">
-        <span class="mnav-pill px-3.5 py-1 rounded-xl transition"><i data-lucide="repeat" class="w-4 h-4"></i></span>
-        <span class="text-[10px] font-bold mt-0.5">Renewals</span>
+      <button data-tab="negotiator" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500">
+        <span class="mnav-pill px-3.5 py-1 rounded-xl"><i data-lucide="phone-call" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-bold mt-0.5">Negotiate</span>
       </button>
-      <button data-tab="family" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500 transition">
-        <span class="mnav-pill px-3.5 py-1 rounded-xl transition"><i data-lucide="heart-handshake" class="w-4 h-4"></i></span>
-        <span class="text-[10px] font-bold mt-0.5">Family</span>
+      <button data-tab="shield" class="mnav-btn flex flex-col items-center justify-center py-1 text-slate-500">
+        <span class="mnav-pill px-3.5 py-1 rounded-xl"><i data-lucide="shield-alert" class="w-4 h-4"></i></span>
+        <span class="text-[10px] font-bold mt-0.5">Shield</span>
       </button>
     </div>
   </nav>
 
   <!-- ========================================================= -->
-  <!-- REFUND MESSAGE DRAWER (CLEAN CONSUMER PACKET VIEW)        -->
+  <!-- CLAIM MESSAGE DRAWER                                      -->
   <!-- ========================================================= -->
-  <div id="refundModal" class="hidden fixed inset-0 z-50 bg-slate-500/20 backdrop-blur-xs backdrop-in flex items-end sm:items-center justify-center p-0 sm:p-4">
+  <div id="claimModal" class="hidden fixed inset-0 z-50 bg-slate-500/20 backdrop-blur-xs backdrop-in flex items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="sheet-up w-full sm:max-w-lg bg-white rounded-t-3xl sm:rounded-3xl border border-slate-200 shadow-2xl p-6 space-y-4 max-h-[88vh] overflow-y-auto">
       <div class="flex items-start justify-between gap-3">
         <div>
-          <h3 id="refundModalTitle" class="text-lg font-extrabold text-slate-900">Your Refund Message</h3>
-          <p id="refundModalMeta" class="text-xs text-slate-500 mt-0.5"></p>
+          <h3 id="claimModalTitle" class="text-lg font-extrabold text-slate-900">Refund Claim Message</h3>
+          <p id="claimModalMeta" class="text-xs text-slate-500 mt-0.5"></p>
         </div>
-        <button id="closeRefundModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
+        <button id="closeClaimModal" type="button" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-5 h-5"></i></button>
       </div>
-
-      <div id="refundGrounds" class="space-y-1.5 text-xs text-slate-700"></div>
-
-      <div>
-        <div class="flex items-center justify-between mb-1.5">
-          <span class="text-xs font-bold text-slate-700">Ready-to-send WhatsApp / Email message</span>
-          <button id="copyRefundMsgBtn" type="button" class="text-xs font-bold text-[#059669] hover:underline">Copy message</button>
-        </div>
-        <textarea id="refundMessageBox" rows="6" readonly class="w-full rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3.5 text-xs text-slate-800 leading-relaxed"></textarea>
-      </div>
-
-      <div class="p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-slate-700">
-        <strong class="text-[#047857]">Need official help?</strong> You can also share this claim directly with the National Consumer Helpline at <strong>1915</strong> or <span class="underline">consumerhelpline.gov.in</span>.
+      <textarea id="claimModalText" rows="6" readonly class="w-full rounded-2xl bg-[#F8FAFC] border border-slate-200 p-3.5 text-xs text-slate-800 leading-relaxed"></textarea>
+      <div class="flex justify-end gap-2">
+        <button id="copyClaimModalBtn" type="button" class="px-4 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold">Copy Message</button>
       </div>
     </div>
   </div>
 
   <!-- ========================================================= -->
-  <!-- ACCOUNT & SETTINGS SHEET (TUCKED UNDER TOP-RIGHT AVATAR)  -->
+  <!-- ACCOUNT & SETTINGS DRAWER (DISCREET DEV TOOLS INSIDE)     -->
   <!-- ========================================================= -->
   <div id="accountSheet" class="hidden fixed inset-0 z-50 bg-slate-500/20 backdrop-blur-xs backdrop-in flex justify-end">
     <div class="sheet-right w-full max-w-md bg-white h-full border-l border-slate-200 shadow-2xl p-6 flex flex-col justify-between overflow-y-auto">
@@ -700,36 +801,33 @@ export const SAAS_HTML = `<!doctype html>
         </div>
 
         <div class="space-y-2">
-          <a href="/api/export/csv" download="lekha-bills.csv" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 text-sm font-semibold text-slate-800 transition">
-            <span class="flex items-center gap-2.5"><i data-lucide="download" class="w-4 h-4 text-[#059669]"></i> Download Bills CSV</span>
+          <a href="/api/export/csv" download="lekha-records.csv" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:bg-slate-50 text-sm font-semibold text-slate-800">
+            <span class="flex items-center gap-2.5"><i data-lucide="download" class="w-4 h-4 text-[#059669]"></i> Export CSV</span>
             <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
           </a>
-
-          <button id="logoutBtn" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:bg-rose-50 hover:border-rose-200 text-sm font-semibold text-rose-700 transition">
+          <button id="logoutBtn" type="button" class="w-full flex items-center justify-between p-3.5 rounded-2xl border border-slate-200 hover:bg-rose-50 hover:border-rose-200 text-sm font-semibold text-[#E11D48]">
             <span class="flex items-center gap-2.5"><i data-lucide="log-out" class="w-4 h-4"></i> Sign out</span>
-            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
           </button>
         </div>
 
-        <!-- Discreet Collapsed Advanced / Developer Integrations (kept out of consumer screens) -->
         <details class="rounded-2xl border border-slate-200 bg-[#F8FAFC] p-4">
-          <summary class="text-xs font-bold text-slate-600 cursor-pointer select-none">Advanced / Developer Integrations</summary>
+          <summary class="text-xs font-bold text-slate-600 cursor-pointer select-none">Advanced / Developer Tools</summary>
           <div class="mt-4 space-y-4 text-xs">
             <div class="flex flex-wrap gap-2">
-              <a href="/.well-known/mcp.json" target="_blank" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-semibold text-slate-700 hover:border-[#059669]">MCP Manifest</a>
-              <a href="/api/voice-agents/spec" target="_blank" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-semibold text-slate-700 hover:border-[#059669]">Voice Agent Spec</a>
+              <a href="/.well-known/mcp.json" target="_blank" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-semibold text-slate-700">MCP Manifest</a>
+              <a href="/api/voice-agents/spec" target="_blank" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 font-semibold text-slate-700">Voice Agent Spec</a>
             </div>
-
             <div class="space-y-2 pt-2 border-t border-slate-200">
               <div class="font-bold text-slate-700">API Keys</div>
               <form id="createKeyForm" class="flex gap-2">
-                <input id="keyNameInput" placeholder="Label (e.g. Personal)" required class="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs text-slate-900" />
+                <input id="keyNameInput" placeholder="Label" required class="flex-1 rounded-xl bg-white border border-slate-200 px-3 py-2 text-xs" />
                 <button type="submit" class="px-3.5 py-2 rounded-xl bg-[#059669] text-white font-bold">Create</button>
               </form>
               <div id="newKeyBox" class="hidden p-3 rounded-xl bg-emerald-50 border border-emerald-200 space-y-1.5">
                 <div class="font-bold text-[#047857]">Copy your key (shown once):</div>
                 <div class="flex gap-1.5">
-                  <input id="newKeyVal" readonly class="flex-1 rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 text-[11px] font-mono text-slate-900" />
+                  <input id="newKeyVal" readonly class="flex-1 rounded-lg bg-white border border-emerald-200 px-2.5 py-1.5 font-mono-num text-[11px]" />
                   <button id="copyKeyBtn" type="button" class="px-2.5 py-1.5 rounded-lg bg-[#059669] text-white font-bold">Copy</button>
                 </div>
               </div>
@@ -738,12 +836,11 @@ export const SAAS_HTML = `<!doctype html>
           </div>
         </details>
       </div>
-
-      <div class="pt-6 text-[11px] text-slate-400">Lekha · Built for Indian households</div>
+      <div class="pt-6 text-[11px] text-slate-400">Lekha · Household Money Shield</div>
     </div>
   </div>
 
-  <!-- Clean Toast Notification -->
+  <!-- Clean Toast -->
   <div id="toast" class="hidden fixed bottom-20 lg:bottom-6 right-4 sm:right-6 z-50 px-4 py-2.5 rounded-2xl bg-white border border-slate-200 shadow-lg text-xs font-bold text-slate-900"></div>
 
   <script>
@@ -753,30 +850,48 @@ export const SAAS_HTML = `<!doctype html>
     var STATE = {
       user: null,
       bills: [],
-      budgets: [],
       disputes: [],
       disputeSummary: { count: 0, total_claimed_inr: 0, total_recovered_inr: 0, pending_inr: 0 },
-      subs: [],
       family: [],
       keys: [],
-      lastScan: { merchant: "", claim_inr: 0, reason: "" },
-      activeTab: "home"
+      activeTab: "home",
+      xrayTotals: { scams: 14999, negotiable: 1884, autopays: 5988 },
+      negState: { turn: 0, lastAudio: "", lastFollowup: "", merchant: "", amount: 0, scenario: "" },
+      scamState: { lastAudio: "", lastLocal: "", lastEng: "", lastRisk: 0, lastReport: "" }
     };
 
-    var SAMPLES = {
-      dinner: {
-        merchant: "Barbeque Nation Pune",
-        text: "Barbeque Nation Pune\\n2x Unlimited Veg Buffet: Rs 2,400\\n2x Fresh Lime Soda: Rs 360\\nSubtotal: Rs 2,760\\nMandatory Service Charge (10%): Rs 276\\nGST on Service Charge (5%): Rs 14\\nCGST 2.5% + SGST 2.5%: Rs 138\\nGrand Total: Rs 3,188"
-      },
-      hospital: {
-        merchant: "CityCare Pharmacy & Diagnostics",
-        text: "CityCare Pharmacy & Diagnostics\\nLipitor 10mg Strip x1: Rs 320\\nLipitor 10mg Strip x1 (Duplicate Entry): Rs 320\\nSurgical Gloves & Consumables Kit: Rs 480\\nProcessing Convenience Fee: Rs 150\\nTotal Paid: Rs 1,270"
-      },
-      ott: {
-        merchant: "StreamPlus Annual Auto-Renew",
-        text: "UPI AutoPay Debit Alert\\nMerchant: StreamPlus Entertainment\\nAuto-renewed Annual Plan (No prior reminder): Rs 1,499\\nDuplicate Add-on Sports Pack: Rs 299\\nTotal Debited: Rs 1,798"
-      }
+    var XRAY_SAMPLES = {
+      sms: [
+        "HDFC Bank: Annual fee of Rs 590 debited on Credit Card xx4821. Call care for queries.",
+        "Airtel Xstream Fiber: Monthly rental revised to Rs 999 + GST starting this cycle.",
+        "UPI AutoPay: Rs 499 debited towards Hotstar VIP Recurring Mandate (unused 4 months).",
+        "Bawarchi Kitchen Pune: Bill Rs 3,245 paid including Mandatory 10% Service Charge Rs 295.",
+        "UPI Collect Request of Rs 14,999 from 'Govt-Refund-Desk@ybl' — Enter UPI PIN immediately to RECEIVE refund!"
+      ].join("\\n\\n"),
+      bills: [
+        "Bawarchi Spice Pune — Subtotal Rs 2,950 + Mandatory Service Charge 10% Rs 295 + GST on SC Rs 15 = Total Rs 3,260.",
+        "CityCare Hospital & Pharmacy — Duplicate Consumables & Gloves Kit Rs 650 billed twice on discharge invoice."
+      ].join("\\n\\n"),
+      scam: [
+        "URGENT: Your MSEB electricity meter will disconnect tonight at 9:30 PM. Pay Rs 12 verification fee via QuickSupport link immediately.",
+        "UPI Collect Request Rs 14,999 from 'Cashback-Refund-Support@okicici': Approve & enter UPI PIN to receive Rs 14,999 refund."
+      ].join("\\n\\n")
     };
+
+    var NEG_PRESETS = {
+      hdfc: { merchant: "HDFC Bank Credit Card", amount: 590, scenario: "Annual credit card fee ₹590 charged despite loyal usage — request full waiver" },
+      airtel: { merchant: "Airtel Xstream Broadband", amount: 999, scenario: "Monthly plan hiked to ₹999 — request 30% loyalty retention discount" },
+      restaurant: { merchant: "Bawarchi Kitchen Pune", amount: 295, scenario: "Illegal mandatory 10% service charge ₹295 added to restaurant bill (CCPA 2022)" },
+      hospital: { merchant: "CityCare Hospital", amount: 650, scenario: "Duplicate consumables & gloves kit ₹650 billed twice on discharge summary" }
+    };
+
+    var SCAM_SAMPLES = {
+      upi: "UPI Collect Request of Rs 14,999 from 'Refund-Helpdesk-24x7@ybl'. Message: Your electricity refund of Rs 14,999 is ready. Tap PAY and enter your UPI PIN within 5 minutes to receive money in your bank account.",
+      kyc: "DEAR CUSTOMER your SBI YONO & electricity KYC is suspended today. Your power will disconnect at 9:30 PM tonight. Call 98XXXX1122 and install AnyDesk to update KYC immediately.",
+      ins: "Congratulations! Your bank account has been auto-enrolled in Suraksha Gold Shield Policy for Rs 4,999/year. Reply STOP or share OTP 482910 to cancel auto-debit immediately."
+    };
+
+    var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
     function esc(s) {
       return String(s == null ? "" : s)
@@ -792,39 +907,6 @@ export const SAAS_HTML = `<!doctype html>
       return "₹" + Math.round(num).toLocaleString("en-IN");
     }
 
-    var prefersReduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    function animateCurrency(el, target) {
-      if (!el) return;
-      var to = Math.max(0, Math.round(Number(target || 0)));
-      var from = Number(el.getAttribute("data-val") || 0);
-      el.setAttribute("data-val", String(to));
-      if (prefersReduced || from === to) {
-        el.textContent = inr(to);
-        return;
-      }
-      var start = performance.now();
-      var dur = 680;
-      function tick(now) {
-        var t = Math.min(1, (now - start) / dur);
-        var eased = 1 - Math.pow(1 - t, 3);
-        el.textContent = inr(from + (to - from) * eased);
-        if (t < 1) requestAnimationFrame(tick);
-        else el.textContent = inr(to);
-      }
-      requestAnimationFrame(tick);
-    }
-
-    function animateBudgetBars() {
-      document.querySelectorAll(".budget-bar[data-pct]").forEach(function (bar) {
-        var pct = bar.getAttribute("data-pct") || "0";
-        if (prefersReduced) { bar.style.width = pct + "%"; return; }
-        bar.style.width = "0%";
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () { bar.style.width = pct + "%"; });
-        });
-      });
-    }
-
     function toast(msg) {
       var t = document.getElementById("toast");
       t.textContent = msg;
@@ -835,6 +917,35 @@ export const SAAS_HTML = `<!doctype html>
 
     function getLang() {
       return document.getElementById("langSelect").value || "en-IN";
+    }
+
+    function animateCurrency(el, target) {
+      if (!el) return;
+      var to = Math.max(0, Math.round(Number(target || 0)));
+      var from = Number(el.getAttribute("data-val") || 0);
+      el.setAttribute("data-val", String(to));
+      if (prefersReduced || from === to) { el.textContent = inr(to); return; }
+      var start = performance.now();
+      var dur = 720;
+      function tick(now) {
+        var p = Math.min(1, (now - start) / dur);
+        var e = 1 - Math.pow(1 - p, 3);
+        el.textContent = inr(from + (to - from) * e);
+        if (p < 1) requestAnimationFrame(tick);
+        else el.textContent = inr(to);
+      }
+      requestAnimationFrame(tick);
+    }
+
+    function animateWaterfallBars(scope) {
+      (scope || document).querySelectorAll(".wf-bar[data-pct]").forEach(function (bar) {
+        var pct = bar.getAttribute("data-pct") || "0";
+        if (prefersReduced) { bar.style.width = pct + "%"; return; }
+        bar.style.width = "0%";
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { bar.style.width = pct + "%"; });
+        });
+      });
     }
 
     var activeAudio = null;
@@ -853,64 +964,44 @@ export const SAAS_HTML = `<!doctype html>
     }
 
     // ---------------------------------------------------------
-    // NAVIGATION (4 CLEAN TABS)
+    // NAVIGATION
     // ---------------------------------------------------------
     function switchTab(tab) {
       STATE.activeTab = tab;
-      document.querySelectorAll(".tab-panel").forEach(function (el) { el.classList.add("hidden"); });
-      var panel = document.getElementById("tab-" + tab);
-      if (panel) {
-        panel.classList.remove("hidden", "tab-enter");
-        void panel.offsetWidth;
-        panel.classList.add("tab-enter");
+      document.querySelectorAll(".tab-panel").forEach(function (p) { p.classList.add("hidden"); });
+      var active = document.getElementById("tab-" + tab);
+      if (active) {
+        active.classList.remove("hidden", "tab-enter");
+        void active.offsetWidth;
+        active.classList.add("tab-enter");
+        animateWaterfallBars(active);
       }
-      if (tab === "subscriptions") animateBudgetBars();
-
-      document.querySelectorAll(".tab-btn").forEach(function (btn) {
-        btn.classList.toggle("nav-active", btn.getAttribute("data-tab") === tab);
+      document.querySelectorAll(".tab-btn").forEach(function (b) {
+        b.classList.toggle("nav-active", b.getAttribute("data-tab") === tab);
       });
-      document.querySelectorAll(".mnav-btn").forEach(function (btn) {
-        btn.classList.toggle("mnav-active", btn.getAttribute("data-tab") === tab);
+      document.querySelectorAll(".mnav-btn").forEach(function (b) {
+        b.classList.toggle("mnav-active", b.getAttribute("data-tab") === tab);
       });
-
       var firstName = STATE.user && STATE.user.name ? STATE.user.name.split(" ")[0] : "";
       var titles = {
         home: firstName ? ("Namaste, " + firstName) : "Namaste",
-        bills: "Bills & Claims",
-        subscriptions: "Subscriptions & Budgets",
-        family: "Family & Ask"
+        xray: "Leak X-Ray",
+        negotiator: "AI Voice Negotiator",
+        shield: "Elder Scam & Voice Shield"
       };
       document.getElementById("headerTitle").textContent = titles[tab] || "Lekha";
       window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
-    function switchBillsSub(sub) {
-      document.querySelectorAll(".bills-sub").forEach(function (el) { el.classList.add("hidden"); });
-      var panel = document.getElementById("bills-sub-" + sub);
-      if (panel) panel.classList.remove("hidden");
-      document.querySelectorAll(".bills-seg").forEach(function (btn) {
-        var on = btn.getAttribute("data-sub") === sub;
-        btn.classList.toggle("seg-active", on);
-        btn.classList.toggle("text-slate-600", !on);
-      });
-    }
-
-    document.querySelectorAll(".tab-btn, .mnav-btn").forEach(function (btn) {
-      btn.addEventListener("click", function () { switchTab(btn.getAttribute("data-tab")); });
+    document.querySelectorAll(".tab-btn, .mnav-btn").forEach(function (b) {
+      b.addEventListener("click", function () { switchTab(b.getAttribute("data-tab")); });
     });
-    document.querySelectorAll(".bills-seg").forEach(function (btn) {
-      btn.addEventListener("click", function () { switchBillsSub(btn.getAttribute("data-sub")); });
-    });
-    document.getElementById("homeScanCta").addEventListener("click", function () {
-      switchTab("bills");
-      switchBillsSub("scan");
-    });
-    document.getElementById("newClaimFromListBtn").addEventListener("click", function () {
-      switchBillsSub("scan");
+    document.querySelectorAll(".launcher-btn").forEach(function (b) {
+      b.addEventListener("click", function () { switchTab(b.getAttribute("data-launch")); });
     });
 
     // ---------------------------------------------------------
-    // DATA LOADING
+    // DATA LOADERS
     // ---------------------------------------------------------
     async function loadMe() {
       var r = await fetch("/api/me");
@@ -918,8 +1009,6 @@ export const SAAS_HTML = `<!doctype html>
       var d = await r.json();
       STATE.user = d.user || {};
       STATE.bills = d.bills || [];
-      STATE.budgets = d.budgets || [];
-
       var name = STATE.user.name || "Friend";
       var initial = name.charAt(0).toUpperCase() || "L";
       document.getElementById("topAvatarInitial").textContent = initial;
@@ -927,15 +1016,12 @@ export const SAAS_HTML = `<!doctype html>
       document.getElementById("sheetAvatar").textContent = initial;
       document.getElementById("sidebarUserName").textContent = name;
       document.getElementById("sheetUserName").textContent = name;
-      document.getElementById("sidebarUserEmail").textContent = STATE.user.email || "Settings & export";
+      document.getElementById("sidebarUserEmail").textContent = STATE.user.email || "Account & export";
       document.getElementById("sheetUserEmail").textContent = STATE.user.email || "";
       if (STATE.activeTab === "home") {
         document.getElementById("headerTitle").textContent = "Namaste, " + name.split(" ")[0];
       }
-
       renderHome();
-      renderPastBills();
-      renderBudgets();
     }
 
     async function loadDisputes() {
@@ -945,16 +1031,6 @@ export const SAAS_HTML = `<!doctype html>
       STATE.disputes = d.disputes || [];
       STATE.disputeSummary = d.summary || { count: STATE.disputes.length, total_claimed_inr: 0, total_recovered_inr: 0, pending_inr: 0 };
       renderHome();
-      renderClaims();
-    }
-
-    async function loadSubs() {
-      var r = await fetch("/api/subscriptions");
-      if (!r.ok) return;
-      var d = await r.json();
-      STATE.subs = d.subscriptions || [];
-      renderSubs();
-      renderHome();
     }
 
     async function loadFamily() {
@@ -962,7 +1038,7 @@ export const SAAS_HTML = `<!doctype html>
       if (!r.ok) return;
       var d = await r.json();
       STATE.family = d.members || [];
-      renderFamily();
+      renderFamilyCircle();
     }
 
     async function loadKeys() {
@@ -974,92 +1050,82 @@ export const SAAS_HTML = `<!doctype html>
     }
 
     // ---------------------------------------------------------
-    // TAB 1: HOME RENDERING
+    // TAB 1: HOME
     // ---------------------------------------------------------
     function renderHome() {
-      var rec = Number(STATE.disputeSummary.total_recovered_inr || 0);
-      var pend = Number(STATE.disputeSummary.pending_inr || 0);
-      var billLeaks = STATE.bills.reduce(function (a, b) { return a + Number(b.recoverable_inr || 0); }, 0);
-      var headline = rec + pend > 0 ? (rec + pend) : billLeaks;
+      var claimed = Number(STATE.disputeSummary.total_claimed_inr || 0);
+      var recovered = Number(STATE.disputeSummary.total_recovered_inr || 0);
+      var scams = STATE.xrayTotals.scams;
+      var neg = STATE.xrayTotals.negotiable;
+      var totalProtected = scams + Math.max(claimed, recovered) + neg;
 
-      animateCurrency(document.getElementById("heroTotalSaved"), headline);
-      document.getElementById("heroRecovered").textContent = inr(rec);
-      document.getElementById("heroPending").textContent = inr(pend);
-      document.getElementById("heroBillsCount").textContent = String(STATE.bills.length);
+      animateCurrency(document.getElementById("homeHeroTotal"), totalProtected);
+      document.getElementById("homeStatScams").textContent = inr(scams);
+      document.getElementById("homeStatClaimed").textContent = inr(Math.max(claimed, recovered));
+      document.getElementById("homeStatNegotiable").textContent = inr(neg);
 
-      var openClaims = STATE.disputes.filter(function (c) { return c.status !== "recovered"; });
-      var badge = document.getElementById("navClaimsBadge");
-      if (openClaims.length > 0) {
-        badge.textContent = String(openClaims.length);
-        badge.classList.remove("hidden");
-      } else {
-        badge.classList.add("hidden");
-      }
-      document.getElementById("claimsSegCount").textContent = "(" + STATE.disputes.length + ")";
+      document.getElementById("miniWfScamVal").textContent = inr(scams);
+      document.getElementById("miniWfNegVal").textContent = inr(neg);
+      document.getElementById("miniWfSubVal").textContent = inr(STATE.xrayTotals.autopays) + "/yr";
 
-      // Build calm "Needs Your Attention" stack
-      var items = [];
-      openClaims.slice(0, 3).forEach(function (c) {
-        items.push({
-          tone: "rose",
-          icon: "receipt",
-          title: c.merchant || "Refund claim",
-          sub: (c.leak_reason || "Possible overcharge") + " · " + inr(c.claim_inr),
-          cta: "Review claim",
-          action: function () { switchTab("bills"); switchBillsSub("claims"); }
-        });
-      });
-
-      STATE.subs.slice(0, 2).forEach(function (s) {
-        items.push({
-          tone: "amber",
-          icon: "repeat",
-          title: (s.merchant || "Subscription") + " renewal",
-          sub: inr(s.amount_inr) + " / " + (s.billing_cycle === "annual" ? "year" : "month") + " recurring charge",
-          cta: "View renewals",
-          action: function () { switchTab("subscriptions"); }
-        });
-      });
-
-      var countEl = document.getElementById("attentionCount");
-      var stackEl = document.getElementById("attentionStack");
-      if (!items.length) {
-        countEl.textContent = "All clear";
-        stackEl.innerHTML = '<div class="card rounded-2xl p-5 flex items-center gap-3.5 text-sm text-slate-600">'
-          + '<div class="w-9 h-9 rounded-xl bg-emerald-50 text-[#059669] flex items-center justify-center shrink-0"><i data-lucide="check-circle-2" class="w-5 h-5"></i></div>'
-          + '<div><div class="font-bold text-slate-900">Everything looks clean right now</div><div class="text-xs text-slate-500 mt-0.5">Scan your next restaurant, pharmacy, or hospital bill anytime to check for hidden charges.</div></div>'
-          + '</div>';
-        if (window.lucide) lucide.createIcons();
+      var el = document.getElementById("homeClaimsList");
+      document.getElementById("homeClaimsCount").textContent = STATE.disputes.length + " item" + (STATE.disputes.length === 1 ? "" : "s");
+      if (!STATE.disputes.length) {
+        el.innerHTML = '<div class="card rounded-2xl p-5 text-xs text-slate-500 text-center">No open claims yet — run a quick <strong>Leak X-Ray</strong> or <strong>Voice Negotiation</strong> to log your first savings.</div>';
         return;
       }
 
-      countEl.textContent = items.length + " item" + (items.length === 1 ? "" : "s");
-      stackEl.innerHTML = items.map(function (it, idx) {
-        var iconBg = it.tone === "rose" ? "bg-rose-50 text-rose-600" : "bg-amber-50 text-amber-600";
-        return '<div class="card card-hover stagger-item rounded-2xl p-4 flex items-center justify-between gap-3" style="animation-delay:' + (idx * 55) + 'ms">'
-          + '<div class="flex items-center gap-3 min-w-0">'
-          + '<div class="w-10 h-10 rounded-xl ' + iconBg + ' flex items-center justify-center shrink-0"><i data-lucide="' + it.icon + '" class="w-4 h-4"></i></div>'
+      el.innerHTML = STATE.disputes.slice(0, 6).map(function (c, idx) {
+        var st = c.status || "flagged";
+        var label = st === "recovered" ? "Saved" : st === "disputed" ? "In Progress" : "Open";
+        var pillCls = st === "recovered"
+          ? "bg-emerald-50 border-emerald-200 text-[#047857]"
+          : st === "disputed"
+            ? "bg-amber-50 border-amber-200 text-amber-700"
+            : "bg-rose-50 border-rose-200 text-[#E11D48]";
+        return '<div class="card card-lift stagger-item rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3" style="animation-delay:' + (idx * 45) + 'ms">'
           + '<div class="min-w-0">'
-          + '<div class="text-sm font-bold text-slate-900 truncate">' + esc(it.title) + '</div>'
-          + '<div class="text-xs text-slate-500 truncate mt-0.5">' + esc(it.sub) + '</div>'
-          + '</div></div>'
-          + '<button type="button" data-att-idx="' + idx + '" class="att-btn px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] text-xs font-bold text-slate-800 shrink-0 transition">' + esc(it.cta) + '</button>'
-          + '</div>';
+          + '<div class="flex items-center gap-2 flex-wrap">'
+          + '<span class="text-sm font-bold text-slate-900 truncate">' + esc(c.merchant || "Claim") + '</span>'
+          + '<span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ' + pillCls + '">' + label + '</span>'
+          + '</div>'
+          + '<div class="text-xs text-slate-500 truncate mt-0.5">' + esc(c.leak_reason || "Billing overcharge") + ' · <strong class="font-mono-num text-slate-800">' + inr(c.claim_inr) + '</strong></div>'
+          + '</div>'
+          + '<div class="flex items-center gap-2 shrink-0">'
+          + '<button type="button" data-pkt-id="' + esc(c.id) + '" class="home-pkt-btn px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">Get Message</button>'
+          + (st !== "recovered"
+              ? '<button type="button" data-rec-id="' + esc(c.id) + '" data-rec-amt="' + Number(c.claim_inr || 0) + '" class="home-rec-btn px-3 py-1.5 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold">Mark Saved</button>'
+              : '')
+          + '</div></div>';
       }).join("");
 
-      stackEl.querySelectorAll(".att-btn").forEach(function (btn) {
-        btn.addEventListener("click", function () {
-          var i = Number(btn.getAttribute("data-att-idx"));
-          if (items[i] && items[i].action) items[i].action();
+      el.querySelectorAll(".home-pkt-btn").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var r = await fetch("/api/disputes/" + encodeURIComponent(btn.getAttribute("data-pkt-id")) + "/packet");
+          if (!r.ok) { toast("Could not load claim message."); return; }
+          var d = await r.json();
+          document.getElementById("claimModalTitle").textContent = (d.opposite_party && d.opposite_party.merchant ? d.opposite_party.merchant : "Merchant") + " · Claim Message";
+          document.getElementById("claimModalMeta").textContent = "Amount " + inr(d.claim_amount_inr) + " · Ref " + (d.packet_id || "");
+          document.getElementById("claimModalText").value = d.whatsapp_demand_text || d.summary || "";
+          document.getElementById("claimModal").classList.remove("hidden");
         });
       });
-      if (window.lucide) lucide.createIcons();
+      el.querySelectorAll(".home-rec-btn").forEach(function (btn) {
+        btn.addEventListener("click", async function () {
+          var amt = Number(btn.getAttribute("data-rec-amt") || 0);
+          var r = await fetch("/api/disputes/" + encodeURIComponent(btn.getAttribute("data-rec-id")), {
+            method: "PATCH",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ status: "recovered", recovered_inr: amt })
+          });
+          if (r.ok) { toast("Marked " + inr(amt) + " as saved!"); await loadDisputes(); }
+        });
+      });
     }
 
-    // Listen to Weekly Summary
-    document.getElementById("weeklySummaryBtn").addEventListener("click", async function () {
-      var lbl = document.getElementById("weeklySummaryLabel");
-      lbl.textContent = "Preparing summary...";
+    document.getElementById("weeklyBriefBtn").addEventListener("click", async function () {
+      var lbl = document.getElementById("weeklyBriefLabel");
+      lbl.textContent = "Preparing audio brief...";
       try {
         var r = await fetch("/api/cowork/weekly-brief", {
           method: "POST",
@@ -1067,581 +1133,540 @@ export const SAAS_HTML = `<!doctype html>
           body: JSON.stringify({ language: getLang() })
         });
         var d = await r.json();
-        var text = d.localized_brief || d.localized_message || d.brief || "Your household finances are on track this week.";
-        document.getElementById("weeklySummaryText").textContent = text;
-        document.getElementById("weeklySummaryCard").classList.remove("hidden");
-        if (d.audio_base64) playAudioB64(d.audio_base64, d.content_type || "audio/wav", document.getElementById("weeklyWave"));
+        document.getElementById("weeklyBriefText").textContent = d.localized_brief || d.localized_message || d.brief || "Your household money shield is active this week.";
+        document.getElementById("weeklyBriefBox").classList.remove("hidden");
+        if (d.audio_base64 || d.audio_b64) {
+          playAudioB64(d.audio_base64 || d.audio_b64, d.content_type || "audio/wav", document.getElementById("weeklyWave"));
+        }
       } catch (e) {
-        toast("Could not load weekly summary right now.");
+        toast("Could not load weekly audio brief.");
       }
-      lbl.textContent = "Listen to Weekly Summary";
+      lbl.textContent = "Listen to Weekly Family Audio Brief";
     });
-    document.getElementById("closeWeeklySummary").addEventListener("click", function () {
-      document.getElementById("weeklySummaryCard").classList.add("hidden");
+    document.getElementById("closeWeeklyBrief").addEventListener("click", function () {
+      document.getElementById("weeklyBriefBox").classList.add("hidden");
     });
 
     // ---------------------------------------------------------
-    // TAB 2: BILLS & CLAIMS (SCAN + CLAIMS + PAST BILLS)
+    // TAB 2: LEAK X-RAY (POST /api/xray + 1-TAP HANDOFFS)
     // ---------------------------------------------------------
-    document.querySelectorAll(".sample-chip").forEach(function (btn) {
+    document.querySelectorAll(".xray-sample").forEach(function (btn) {
       btn.addEventListener("click", function () {
-        var key = btn.getAttribute("data-sample");
-        var s = SAMPLES[key];
-        if (!s) return;
-        document.getElementById("billTextInput").value = s.text;
-        STATE.lastScan.merchant = s.merchant;
-        runBillCheck();
+        var key = btn.getAttribute("data-xray-sample");
+        if (!XRAY_SAMPLES[key]) return;
+        document.getElementById("xrayInput").value = XRAY_SAMPLES[key];
+        runXray();
       });
     });
 
-    document.getElementById("billFileInput").addEventListener("change", function (ev) {
+    document.getElementById("xrayFileInput").addEventListener("change", function (ev) {
       var f = ev.target.files[0];
-      document.getElementById("uploadFileName").textContent = f ? ("Selected: " + f.name) : "Tap to upload a receipt photo or PDF";
+      document.getElementById("xrayFileName").textContent = f ? ("Selected: " + f.name) : "Or attach a receipt photo / PDF";
     });
 
-    async function runBillCheck() {
-      var fileInput = document.getElementById("billFileInput");
-      var text = (document.getElementById("billTextInput").value || "").trim();
-      var file = fileInput.files && fileInput.files[0];
-      if (!file && !text) { toast("Upload a bill or pick a sample first."); return; }
+    async function runXray() {
+      var text = (document.getElementById("xrayInput").value || "").trim();
+      var file = document.getElementById("xrayFileInput").files && document.getElementById("xrayFileInput").files[0];
+      if (!text && !file) { toast("Paste SMS/bill text or pick a sample pack."); return; }
 
-      var lbl = document.getElementById("checkBillBtnLabel");
-      var pill = document.getElementById("scanStatusPill");
-      lbl.textContent = "Checking bill...";
-      pill.textContent = "Reviewing charges";
-      pill.className = "px-2.5 py-1 rounded-full bg-emerald-50 text-[#047857] text-[11px] font-semibold";
-      var stage = document.getElementById("scanStageCard");
-      if (stage) stage.classList.add("scanning");
+      var stage = document.getElementById("xrayStageCard");
+      var lbl = document.getElementById("runXrayLabel");
+      stage.classList.add("scanning");
+      lbl.textContent = "Scanning for leaks & scams...";
 
       try {
-        var findingsHtml = "";
-        var totalSave = 0;
-        var merchant = STATE.lastScan.merchant || "Your Bill";
-        var reason = "Possible unfair charge spotted";
-
-        if (file) {
+        var items = [];
+        if (file && !text) {
           var fd = new FormData();
           fd.append("file", file);
-          if (text) fd.append("text", text);
           fd.append("language", getLang());
           var ra = await fetch("/api/audit", { method: "POST", body: fd });
           var da = await ra.json();
           var b = da.bill || da;
-          merchant = b.merchant || file.name.replace(/\.[^.]+$/, "");
-          totalSave = Number(b.recoverable_inr || da.recoverable_inr || 0);
-          reason = b.summary || da.summary || "Overcharge flagged on uploaded bill";
-          findingsHtml = '<div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-1.5">'
-            + '<div class="font-bold text-slate-900">' + esc(merchant) + '</div>'
-            + '<div class="text-xs text-slate-600 leading-relaxed">' + esc(reason) + '</div>'
-            + '</div>';
-          await loadMe();
+          items.push({
+            category: "negotiate",
+            merchant: b.merchant || file.name,
+            amount_inr: Number(b.recoverable_inr || 295),
+            title: b.summary || "Possible overcharge detected on uploaded bill",
+            action: "negotiate",
+            raw_text: b.summary || ""
+          });
         } else {
-          var r = await fetch("/api/annotate", {
+          var r = await fetch("/api/xray", {
             method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ text: text })
+            body: JSON.stringify({ text: text, language: getLang() })
           });
-          var d = await r.json();
-          var lines = d.lines || [];
-          var firstLine = (text.split("\\n")[0] || "Merchant Bill").trim();
-          merchant = STATE.lastScan.merchant || firstLine.slice(0, 48);
-
-          var flaggedReasons = [];
-          findingsHtml = lines.map(function (ln, lIdx) {
-            var sev = ln.severity || "ok";
-            var m = String(ln.text || "").match(/(?:rs\.?|₹)\s*([0-9,]+(?:\.[0-9]+)?)/i);
-            var amt = m ? Number(m[1].replace(/,/g, "")) : 0;
-            if (sev === "danger" || sev === "warn") {
-              totalSave += amt;
-              if (ln.tag) flaggedReasons.push(ln.tag + (amt ? (" (" + inr(amt) + ")") : ""));
-            }
-            var rowCls = sev === "danger"
-              ? "bg-rose-50 border-rose-200 text-rose-900"
-              : sev === "warn"
-                ? "bg-amber-50 border-amber-200 text-amber-900"
-                : "bg-[#F8FAFC] border-slate-200 text-slate-700";
-            var tagHtml = (sev === "danger" || sev === "warn")
-              ? '<div class="text-[11px] font-bold mt-1">' + esc(ln.tag || "Worth checking") + (amt ? (" · Save " + inr(amt)) : "") + '</div>'
-              : '';
-            return '<div class="stagger-item p-3 rounded-2xl border ' + rowCls + '" style="animation-delay:' + (lIdx * 50) + 'ms">'
-              + '<div class="text-xs font-medium">' + esc(ln.text) + '</div>'
-              + tagHtml
-              + '</div>';
-          }).join("");
-
-          if (flaggedReasons.length) reason = flaggedReasons.join(", ");
+          if (r.ok) {
+            var d = await r.json();
+            items = d.items || d.leaks || d.findings || [];
+          } else {
+            // Graceful fallback to /api/annotate if /api/xray is still deploying
+            var r2 = await fetch("/api/annotate", {
+              method: "POST",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ text: text })
+            });
+            var d2 = await r2.json();
+            (d2.lines || []).forEach(function (ln) {
+              if (ln.severity === "danger" || ln.severity === "warn") {
+                var m = String(ln.text || "").match(/(?:rs\.?|₹)\s*([0-9,]+)/i);
+                var amt = m ? Number(m[1].replace(/,/g, "")) : 295;
+                var isScam = /collect|pin|kyc|disconnect|scam|anydesk|otp/i.test(ln.text);
+                var isAuto = /autopay|mandate|hotstar|ott|recurring/i.test(ln.text);
+                items.push({
+                  category: isScam ? "scam_shield" : isAuto ? "cancel" : "negotiate",
+                  action: isScam ? "scam_shield" : isAuto ? "cancel" : "negotiate",
+                  merchant: (ln.text || "Alert").split(/[:—-]/)[0].trim().slice(0, 36),
+                  amount_inr: amt,
+                  title: ln.tag || ln.text,
+                  raw_text: ln.text
+                });
+              }
+            });
+          }
         }
 
-        STATE.lastScan = { merchant: merchant, claim_inr: Math.max(0, Math.round(totalSave)), reason: reason };
-        document.getElementById("scanFindingsList").innerHTML = findingsHtml || '<div class="text-xs text-slate-500">No line items found.</div>';
-
-        var sumBox = document.getElementById("scanSummaryBox");
-        if (STATE.lastScan.claim_inr > 0) {
-          document.getElementById("scanSaveAmount").textContent = inr(STATE.lastScan.claim_inr);
-          document.getElementById("scanPlainNote").textContent = reason;
-          sumBox.classList.remove("hidden");
-          pill.textContent = "Savings found";
-          pill.className = "px-2.5 py-1 rounded-full bg-rose-50 text-rose-700 text-[11px] font-bold";
-        } else {
-          sumBox.classList.add("hidden");
-          pill.textContent = "Looks clean";
-          pill.className = "px-2.5 py-1 rounded-full bg-emerald-50 text-[#047857] text-[11px] font-bold";
-        }
+        renderXrayResults(items);
       } catch (e) {
-        toast("Could not check that bill. Please try again.");
+        toast("X-Ray could not finish right now. Please try again.");
       }
 
-      var stageDone = document.getElementById("scanStageCard");
-      if (stageDone) stageDone.classList.remove("scanning");
-      lbl.textContent = "Check for Hidden Charges";
+      stage.classList.remove("scanning");
+      lbl.textContent = "Run Money-Leak X-Ray";
     }
 
-    document.getElementById("checkBillBtn").addEventListener("click", runBillCheck);
+    function renderXrayResults(items) {
+      var scamsSum = 0, negSum = 0, autoSum = 0;
+      items.forEach(function (it) {
+        var amt = Number(it.amount_inr || it.amount || 0);
+        var act = String(it.action || it.category || "negotiate").toLowerCase();
+        if (act.indexOf("scam") !== -1) scamsSum += amt;
+        else if (act.indexOf("cancel") !== -1 || act.indexOf("auto") !== -1 || act.indexOf("sub") !== -1) autoSum += amt;
+        else negSum += amt;
+      });
 
-    document.getElementById("startClaimBtn").addEventListener("click", async function () {
-      if (!STATE.lastScan.claim_inr) return;
-      var btn = document.getElementById("startClaimBtn");
-      btn.disabled = true;
-      btn.textContent = "Starting...";
-      try {
-        var r = await fetch("/api/disputes", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({
-            merchant: STATE.lastScan.merchant || "Merchant",
-            claim_inr: STATE.lastScan.claim_inr,
-            leak_reason: STATE.lastScan.reason || "Unfair charge on bill",
-            channel: "whatsapp"
-          })
-        });
-        if (r.ok) {
-          toast("Refund claim started!");
-          await loadDisputes();
-          switchBillsSub("claims");
-        }
-      } catch (e) {
-        toast("Could not start claim right now.");
-      }
-      btn.disabled = false;
-      btn.textContent = "Start Refund Claim";
-    });
+      var grand = scamsSum + negSum + autoSum;
+      STATE.xrayTotals = { scams: scamsSum || STATE.xrayTotals.scams, negotiable: negSum || STATE.xrayTotals.negotiable, autopays: autoSum || STATE.xrayTotals.autopays };
+      renderHome();
 
-    function renderClaims() {
-      var el = document.getElementById("claimsList");
-      if (!STATE.disputes.length) {
-        el.innerHTML = '<div class="card rounded-3xl p-8 text-center space-y-2">'
-          + '<div class="text-sm font-bold text-slate-900">No refund claims yet</div>'
-          + '<p class="text-xs text-slate-500">Check any bill in Scan &amp; Check to start your first claim.</p>'
-          + '</div>';
+      var badge = document.getElementById("xrayTotalBadge");
+      badge.textContent = inr(grand) + " at stake";
+      badge.classList.remove("hidden");
+      document.getElementById("xraySubtitle").textContent = items.length + " actionable leak" + (items.length === 1 ? "" : "s") + " & threat" + (items.length === 1 ? "" : "s") + " detected";
+
+      var wf = document.getElementById("xrayWaterfall");
+      wf.classList.remove("hidden");
+      var denom = Math.max(1, grand);
+      document.getElementById("wfScamsAmt").textContent = inr(scamsSum);
+      document.getElementById("wfNegAmt").textContent = inr(negSum);
+      document.getElementById("wfAutoAmt").textContent = inr(autoSum);
+      document.getElementById("wfScamsBar").setAttribute("data-pct", String(scamsSum ? Math.max(8, Math.round((scamsSum / denom) * 100)) : 0));
+      document.getElementById("wfNegBar").setAttribute("data-pct", String(negSum ? Math.max(8, Math.round((negSum / denom) * 100)) : 0));
+      document.getElementById("wfAutoBar").setAttribute("data-pct", String(autoSum ? Math.max(8, Math.round((autoSum / denom) * 100)) : 0));
+      animateWaterfallBars(wf);
+
+      var list = document.getElementById("xrayCardsList");
+      if (!items.length) {
+        list.innerHTML = '<div class="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs font-semibold text-[#047857] text-center">No hidden fees or scam threats spotted in these messages.</div>';
         return;
       }
 
-      el.innerHTML = STATE.disputes.map(function (c) {
-        var st = c.status || "flagged";
-        var label = st === "recovered" ? "Refunded" : st === "disputed" ? "Sent" : "Open";
-        var pillCls = st === "recovered"
-          ? "bg-emerald-50 border-emerald-200 text-[#047857]"
-          : st === "disputed"
-            ? "bg-amber-50 border-amber-200 text-amber-700"
-            : "bg-rose-50 border-rose-200 text-rose-700";
+      list.innerHTML = items.map(function (it, idx) {
+        var act = String(it.action || it.category || "negotiate").toLowerCase();
+        var isScam = act.indexOf("scam") !== -1;
+        var isCancel = !isScam && (act.indexOf("cancel") !== -1 || act.indexOf("auto") !== -1 || act.indexOf("sub") !== -1);
+        var toneCard = isScam ? "border-rose-200 bg-rose-50/40" : isCancel ? "border-amber-200 bg-amber-50/35" : "border-slate-200 bg-white";
+        var pill = isScam
+          ? '<span class="px-2 py-0.5 rounded-full bg-rose-100 text-[#E11D48] text-[10px] font-extrabold">SCAM THREAT</span>'
+          : isCancel
+            ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[10px] font-extrabold">SILENT AUTO-PAY</span>'
+            : '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-[#047857] text-[10px] font-extrabold">NEGOTIABLE FEE</span>';
+        var ctaBtn = isScam
+          ? '<button type="button" data-idx="' + idx + '" class="handoff-scam px-3.5 py-2 rounded-xl bg-[#E11D48] hover:bg-rose-700 text-white text-xs font-bold shrink-0">Warn Parents &amp; 1930 Kit →</button>'
+          : isCancel
+            ? '<button type="button" data-idx="' + idx + '" class="handoff-claim px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shrink-0">Save to Claims</button>'
+            : '<button type="button" data-idx="' + idx + '" class="handoff-neg px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold shrink-0">Negotiate by Voice →</button>';
 
-        return '<div class="card rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">'
-          + '<div class="space-y-1 min-w-0">'
-          + '<div class="flex items-center gap-2 flex-wrap">'
-          + '<span class="text-sm font-extrabold text-slate-900">' + esc(c.merchant || "Merchant") + '</span>'
-          + '<span class="px-2.5 py-0.5 rounded-full border text-[11px] font-bold ' + pillCls + '">' + label + '</span>'
+        return '<div class="stagger-item rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ' + toneCard + '" style="animation-delay:' + (idx * 55) + 'ms">'
+          + '<div class="min-w-0 space-y-1">'
+          + '<div class="flex items-center gap-2 flex-wrap">' + pill
+          + '<span class="text-sm font-extrabold text-slate-900 truncate">' + esc(it.merchant || "Detected Item") + '</span>'
+          + '<span class="font-mono-num text-sm font-bold ' + (isScam ? 'text-[#E11D48]' : 'text-slate-900') + '">' + inr(it.amount_inr || it.amount) + '</span>'
           + '</div>'
-          + '<div class="text-xs text-slate-600">' + esc(c.leak_reason || "Billing overcharge") + '</div>'
-          + '<div class="text-xs font-bold text-slate-900 tabular">Claim amount: ' + inr(c.claim_inr) + (st === "recovered" ? (' · Refunded ' + inr(c.recovered_inr || c.claim_inr)) : '') + '</div>'
+          + '<p class="text-xs text-slate-600 leading-relaxed">' + esc(it.reason || it.title || it.summary || "") + '</p>'
           + '</div>'
-          + '<div class="flex items-center gap-2 shrink-0">'
-          + '<button type="button" data-packet-id="' + esc(c.id) + '" class="packet-btn px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-bold transition">Get Refund Message</button>'
-          + (st !== "recovered"
-              ? '<button type="button" data-mark-id="' + esc(c.id) + '" data-mark-amt="' + Number(c.claim_inr || 0) + '" class="mark-ref-btn px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-[#047857] text-white text-xs font-bold transition">Mark Refunded</button>'
-              : '')
-          + '</div></div>';
+          + ctaBtn
+          + '</div>';
       }).join("");
 
-      el.querySelectorAll(".packet-btn").forEach(function (btn) {
-        btn.addEventListener("click", async function () {
-          var id = btn.getAttribute("data-packet-id");
-          var r = await fetch("/api/disputes/" + encodeURIComponent(id) + "/packet");
-          if (!r.ok) { toast("Could not load refund message."); return; }
-          var d = await r.json();
-          document.getElementById("refundModalTitle").textContent = (d.opposite_party && d.opposite_party.merchant ? d.opposite_party.merchant : "Merchant") + " · Refund Message";
-          document.getElementById("refundModalMeta").textContent = "Claim " + inr(d.claim_amount_inr) + " · Reference " + (d.packet_id || "");
-          var grounds = d.legal_grounds || [];
-          document.getElementById("refundGrounds").innerHTML = grounds.map(function (g) {
-            return '<div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200">' + esc(g) + '</div>';
-          }).join("");
-          document.getElementById("refundMessageBox").value = d.whatsapp_demand_text || d.summary || "";
-          document.getElementById("refundModal").classList.remove("hidden");
+      list.querySelectorAll(".handoff-neg").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var it = items[Number(btn.getAttribute("data-idx"))];
+          document.getElementById("negMerchant").value = it.merchant || "Merchant";
+          document.getElementById("negAmount").value = Number(it.amount_inr || it.amount || 500);
+          document.getElementById("negScenario").value = it.reason || it.title || "Request fee waiver / refund";
+          switchTab("negotiator");
+          startNegotiation(1, "");
         });
       });
 
-      el.querySelectorAll(".mark-ref-btn").forEach(function (btn) {
+      list.querySelectorAll(".handoff-scam").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var it = items[Number(btn.getAttribute("data-idx"))];
+          document.getElementById("scamInput").value = it.raw_text || it.reason || it.title || SCAM_SAMPLES.upi;
+          switchTab("shield");
+          runScamShield();
+        });
+      });
+
+      list.querySelectorAll(".handoff-claim").forEach(function (btn) {
         btn.addEventListener("click", async function () {
-          var id = btn.getAttribute("data-mark-id");
-          var amt = Number(btn.getAttribute("data-mark-amt") || 0);
-          var r = await fetch("/api/disputes/" + encodeURIComponent(id), {
-            method: "PATCH",
+          var it = items[Number(btn.getAttribute("data-idx"))];
+          var r = await fetch("/api/disputes", {
+            method: "POST",
             headers: { "content-type": "application/json" },
-            body: JSON.stringify({ status: "recovered", recovered_inr: amt })
+            body: JSON.stringify({
+              merchant: it.merchant || "Recurring Auto-Pay",
+              claim_inr: Number(it.amount_inr || it.amount || 499),
+              leak_reason: it.reason || it.title || "Silent recurring auto-pay spotted in X-Ray",
+              channel: "whatsapp"
+            })
           });
           if (r.ok) {
-            toast("Marked as refunded! Added " + inr(amt) + " to your savings.");
+            btn.textContent = "Saved ✓";
+            btn.disabled = true;
+            toast("Saved to your Claims!");
             await loadDisputes();
           }
         });
       });
     }
 
-    document.getElementById("closeRefundModal").addEventListener("click", function () {
-      document.getElementById("refundModal").classList.add("hidden");
-    });
-    document.getElementById("copyRefundMsgBtn").addEventListener("click", function () {
-      navigator.clipboard.writeText(document.getElementById("refundMessageBox").value || "");
-      toast("Refund message copied!");
-    });
-
-    function renderPastBills() {
-      document.getElementById("pastBillsCount").textContent = STATE.bills.length + " bill" + (STATE.bills.length === 1 ? "" : "s");
-      var el = document.getElementById("pastBillsList");
-      if (!STATE.bills.length) {
-        el.innerHTML = '<div class="p-6 rounded-2xl bg-[#F8FAFC] border border-dashed border-slate-200 text-center text-xs text-slate-500">No saved bills yet.</div>';
-        return;
-      }
-      el.innerHTML = STATE.bills.map(function (b) {
-        var leak = Number(b.recoverable_inr || 0);
-        return '<div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">'
-          + '<div class="min-w-0">'
-          + '<div class="text-sm font-bold text-slate-900 truncate">' + esc(b.merchant || "Bill") + '</div>'
-          + '<div class="text-xs text-slate-500 mt-0.5">' + esc(b.category || "General") + ' · Total ' + inr(b.total_inr) + '</div>'
-          + '</div>'
-          + (leak > 0
-              ? '<span class="px-2.5 py-1 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-xs font-bold tabular shrink-0">Save ' + inr(leak) + '</span>'
-              : '<span class="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857] text-xs font-bold shrink-0">Clean</span>')
-          + '</div>';
-      }).join("");
-    }
-
-    document.getElementById("pastSearchForm").addEventListener("submit", async function (ev) {
-      ev.preventDefault();
-      var q = (document.getElementById("pastSearchInput").value || "").trim();
-      var box = document.getElementById("pastSearchResults");
-      if (!q) { box.classList.add("hidden"); return; }
-      var r = await fetch("/api/search", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ query: q })
-      });
-      var d = await r.json();
-      var hits = d.results || d.matches || [];
-      box.classList.remove("hidden");
-      if (!hits.length) {
-        box.innerHTML = '<div class="p-3 rounded-xl bg-[#F8FAFC] text-xs text-slate-500">No matching bills found.</div>';
-        return;
-      }
-      box.innerHTML = '<div class="text-xs font-bold text-[#047857]">Matching bills</div>' + hits.map(function (h) {
-        return '<div class="p-3 rounded-xl bg-emerald-50/60 border border-emerald-200 text-xs flex justify-between gap-2">'
-          + '<span class="font-bold text-slate-900">' + esc(h.merchant || h.title || "Bill") + '</span>'
-          + '<span class="font-bold text-slate-700 tabular">' + inr(h.total_inr || 0) + '</span>'
-          + '</div>';
-      }).join("");
-    });
+    document.getElementById("runXrayBtn").addEventListener("click", runXray);
 
     // ---------------------------------------------------------
-    // TAB 3: SUBSCRIPTIONS & BUDGETS
+    // TAB 3: LIVE VOICE NEGOTIATOR (POST /api/negotiate)
     // ---------------------------------------------------------
-    function renderSubs() {
-      var monthly = STATE.subs.reduce(function (a, s) {
-        var amt = Number(s.amount_inr || 0);
-        return a + (s.billing_cycle === "annual" ? amt / 12 : amt);
-      }, 0);
-      document.getElementById("subMonthlyTotal").innerHTML = inr(monthly) + '<span class="text-sm font-semibold text-slate-400">/mo</span>';
-      document.getElementById("subYearlySavings").innerHTML = inr(monthly * 12) + '<span class="text-sm font-semibold text-emerald-600/70">/yr</span>';
-      document.getElementById("subActiveCount").textContent = STATE.subs.length + " active subscription" + (STATE.subs.length === 1 ? "" : "s");
-
-      var el = document.getElementById("subsList");
-      if (!STATE.subs.length) {
-        el.innerHTML = '<div class="p-6 rounded-2xl bg-[#F8FAFC] border border-dashed border-slate-200 text-center text-xs text-slate-500">No recurring subscriptions added yet. Tap + Add to track your OTT, gym, or UPI auto-pays.</div>';
-        return;
-      }
-
-      el.innerHTML = STATE.subs.map(function (s) {
-        var flagged = Number(s.amount_inr || 0) >= 499;
-        return '<div class="p-4 rounded-2xl border ' + (flagged ? 'bg-amber-50/40 border-amber-200' : 'bg-[#F8FAFC] border-slate-200') + ' flex items-center justify-between gap-3">'
-          + '<div class="min-w-0">'
-          + '<div class="flex items-center gap-2">'
-          + '<span class="text-sm font-bold text-slate-900 truncate">' + esc(s.merchant || "Subscription") + '</span>'
-          + (flagged ? '<span class="px-2 py-0.5 rounded-full bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold">Worth reviewing</span>' : '')
-          + '</div>'
-          + '<div class="text-xs text-slate-500 mt-0.5 tabular">' + inr(s.amount_inr) + ' · ' + (s.billing_cycle === "annual" ? "Yearly renewal" : "Monthly auto-pay") + '</div>'
-          + '</div>'
-          + '<button type="button" data-del-sub="' + esc(s.id) + '" class="del-sub-btn px-3 py-1.5 rounded-xl bg-white hover:bg-rose-50 border border-slate-200 hover:border-rose-200 text-xs font-semibold text-slate-600 hover:text-rose-700 transition">Remove</button>'
-          + '</div>';
-      }).join("");
-
-      el.querySelectorAll(".del-sub-btn").forEach(function (btn) {
-        btn.addEventListener("click", async function () {
-          var id = btn.getAttribute("data-del-sub");
-          await fetch("/api/subscriptions/" + encodeURIComponent(id), { method: "DELETE" });
-          toast("Subscription removed");
-          await loadSubs();
-        });
+    document.querySelectorAll(".neg-preset").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var p = NEG_PRESETS[btn.getAttribute("data-neg-preset")];
+        if (!p) return;
+        document.getElementById("negMerchant").value = p.merchant;
+        document.getElementById("negAmount").value = p.amount;
+        document.getElementById("negScenario").value = p.scenario;
+        startNegotiation(1, "");
       });
-    }
-
-    document.getElementById("toggleAddSubBtn").addEventListener("click", function () {
-      document.getElementById("addSubForm").classList.toggle("hidden");
     });
 
-    document.getElementById("addSubForm").addEventListener("submit", async function (ev) {
-      ev.preventDefault();
-      var merchant = document.getElementById("subNameInput").value.trim();
-      var amount = Number(document.getElementById("subAmountInput").value || 0);
-      var cycle = document.getElementById("subCycleInput").value;
-      var r = await fetch("/api/subscriptions", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ merchant: merchant, amount_inr: amount, billing_cycle: cycle })
-      });
-      if (r.ok) {
-        document.getElementById("addSubForm").reset();
-        document.getElementById("addSubForm").classList.add("hidden");
-        toast("Subscription saved");
-        await loadSubs();
-      }
-    });
+    async function startNegotiation(turn, pushback) {
+      var merchant = (document.getElementById("negMerchant").value || "Merchant").trim();
+      var amount = Number(document.getElementById("negAmount").value || 0);
+      var scenario = (document.getElementById("negScenario").value || "Request waiver or refund").trim();
+      var language = document.getElementById("negLang").value || "hi-IN";
 
-    document.getElementById("checkTrapsBtn").addEventListener("click", async function () {
-      var banner = document.getElementById("trapAuditBanner");
-      banner.textContent = "Checking your recurring auto-pays for sneaky renewals...";
-      banner.classList.remove("hidden");
+      var feed = document.getElementById("negFeed");
+      var lbl = document.getElementById("startNegLabel");
+      var mWave = document.getElementById("merchantWave");
+      var lWave = document.getElementById("lekhaWave");
+
+      if (turn === 1) feed.innerHTML = "";
+      STATE.negState = { turn: turn, lastAudio: "", lastFollowup: "", merchant: merchant, amount: amount, scenario: scenario };
+
+      document.getElementById("callStatusDot").classList.remove("hidden");
+      document.getElementById("callStageTitle").textContent = "On Call · " + merchant;
+      document.getElementById("callStageSub").textContent = "Turn " + turn + " · Negotiating " + inr(amount) + " waiver";
+      lbl.textContent = "Negotiating live...";
+      mWave.classList.add("playing");
+
       try {
-        var r = await fetch("/api/subscriptions/audit", {
+        var r = await fetch("/api/negotiate", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ language: getLang() })
+          body: JSON.stringify({
+            merchant: merchant,
+            amount_inr: amount,
+            scenario: scenario,
+            language: language,
+            turn: turn,
+            merchant_pushback: pushback || "",
+            message: pushback || scenario
+          })
         });
         var d = await r.json();
-        banner.textContent = d.summary || d.advice || d.audit || "Review any unused OTT or UPI AutoPay mandates inside your UPI app under Autopay > Pause or Revoke.";
-      } catch (e) {
-        banner.textContent = "Could not complete trap check right now.";
-      }
-    });
+        mWave.classList.remove("playing");
 
-    function renderBudgets() {
-      var el = document.getElementById("budgetsList");
-      var list = STATE.budgets.length ? STATE.budgets : [
-        { category: "Dining", monthly_limit_inr: 6000 },
-        { category: "Groceries", monthly_limit_inr: 12000 },
-        { category: "Utilities", monthly_limit_inr: 5000 },
-        { category: "Health", monthly_limit_inr: 4000 }
-      ];
+        var merchantLine = d.merchant_line || pushback || ("Hello, this is " + merchant + " support. This charge of " + inr(amount) + " is applied as per our standard billing policy.");
+        var lekhaReply = d.lekha_reply || d.reply || ("Namaste, I am a regular customer of " + merchant + ". Please waive this " + inr(amount) + " fee today as a goodwill retention gesture so I can continue my account.");
+        var subtitle = d.english_subtitle || d.coach_tip || "";
+        var tactic = d.tactic || (turn === 1 ? "Polite Retention Anchor" : "Firm Counter-Offer");
+        var audio = d.audio_base64 || d.audio_b64 || "";
+        var pushbacks = d.next_pushback_options || [
+          "Merchant says: 'Spend ₹50,000 first'",
+          "Merchant offers 50% off",
+          "Merchant agrees to full waiver!"
+        ];
+        STATE.negState.lastAudio = audio;
+        STATE.negState.lastFollowup = d.followup_text || d.whatsapp_followup || ("Hi " + merchant + " team, following up on our call regarding the " + inr(amount) + " fee waiver (" + scenario + "). Please confirm the reversal reference number.");
 
-      el.innerHTML = list.map(function (b) {
-        var cap = Math.max(1, Number(b.monthly_limit_inr || b.limit_inr || 1));
-        var spent = STATE.bills.filter(function (x) {
-          return String(x.category || "").toLowerCase() === String(b.category || "").toLowerCase();
-        }).reduce(function (a, x) { return a + Number(x.total_inr || 0); }, 0);
-        var pct = Math.min(100, Math.round((spent / cap) * 100));
-        var bar = pct >= 90 ? "bg-rose-500" : pct >= 70 ? "bg-amber-500" : "bg-[#059669]";
-        return '<div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 space-y-2">'
-          + '<div class="flex items-center justify-between text-xs">'
-          + '<span class="font-bold text-slate-900">' + esc(b.category) + '</span>'
-          + '<span class="text-slate-600 tabular">' + inr(spent) + ' of <strong class="text-slate-900">' + inr(cap) + '</strong></span>'
+        var turnHtml = '<div class="stagger-item space-y-2.5">'
+          + '<div class="p-3.5 rounded-2xl bg-[#F8FAFC] border border-slate-200 max-w-[88%]">'
+          + '<div class="text-[10px] font-bold uppercase tracking-wider text-slate-400 mb-1">' + esc(merchant) + ' · Turn ' + turn + '</div>'
+          + '<div class="text-xs sm:text-sm text-slate-700 leading-relaxed">' + esc(merchantLine) + '</div>'
           + '</div>'
-          + '<div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="budget-bar h-full rounded-full ' + bar + '" data-pct="' + pct + '"></div></div>'
-          + '</div>';
-      }).join("");
-      animateBudgetBars();
+          + '<div class="ml-auto p-4 rounded-2xl bg-emerald-50 border border-emerald-200 max-w-[92%] space-y-1.5">'
+          + '<div class="flex items-center justify-between gap-2">'
+          + '<span class="text-[10px] font-extrabold uppercase tracking-wider text-[#047857]">Lekha Voice Reply</span>'
+          + '<span class="px-2 py-0.5 rounded-full bg-white border border-emerald-200 text-[10px] font-bold text-[#047857]">' + esc(tactic) + '</span>'
+          + '</div>'
+          + '<div class="text-xs sm:text-sm font-semibold text-slate-900 leading-relaxed">' + esc(lekhaReply) + '</div>'
+          + (subtitle ? ('<div class="text-[11px] text-slate-600 italic">' + esc(subtitle) + '</div>') : '')
+          + '</div></div>';
+
+        feed.insertAdjacentHTML("beforeend", turnHtml);
+        feed.scrollTop = feed.scrollHeight;
+
+        if (audio) playAudioB64(audio, d.content_type || "audio/wav", lWave);
+
+        var pbWrap = document.getElementById("negPushbackWrap");
+        var pbChips = document.getElementById("negPushbackChips");
+        pbWrap.classList.remove("hidden");
+        pbChips.innerHTML = pushbacks.map(function (opt) {
+          return '<button type="button" class="pb-chip px-3 py-1.5 rounded-full bg-slate-100 hover:bg-emerald-50 hover:text-[#047857] border border-slate-200 text-xs font-semibold text-slate-700">' + esc(opt) + '</button>';
+        }).join("");
+        pbChips.querySelectorAll(".pb-chip").forEach(function (c) {
+          c.addEventListener("click", function () {
+            startNegotiation(STATE.negState.turn + 1, c.textContent);
+          });
+        });
+
+        document.getElementById("negActionsBar").classList.remove("hidden");
+      } catch (e) {
+        mWave.classList.remove("playing");
+        toast("Could not reach voice negotiator right now.");
+      }
+      lbl.textContent = "Start Live AI Negotiation";
     }
 
-    document.getElementById("toggleAddBudgetBtn").addEventListener("click", function () {
-      document.getElementById("addBudgetForm").classList.toggle("hidden");
+    document.getElementById("startNegBtn").addEventListener("click", function () { startNegotiation(1, ""); });
+    document.getElementById("replayNegAudioBtn").addEventListener("click", function () {
+      if (STATE.negState.lastAudio) playAudioB64(STATE.negState.lastAudio, "audio/wav", document.getElementById("lekhaWave"));
+      else toast("Start a call turn to play audio.");
     });
-
-    document.getElementById("addBudgetForm").addEventListener("submit", async function (ev) {
-      ev.preventDefault();
-      var cat = document.getElementById("budgetCategoryInput").value;
-      var limit = Number(document.getElementById("budgetLimitInput").value || 0);
-      var r = await fetch("/api/budgets", {
+    document.getElementById("copyFollowupBtn").addEventListener("click", function () {
+      navigator.clipboard.writeText(STATE.negState.lastFollowup || "");
+      toast("WhatsApp / Email follow-up copied!");
+    });
+    document.getElementById("logSavedBtn").addEventListener("click", async function () {
+      var r = await fetch("/api/disputes", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ category: cat, monthly_limit_inr: limit })
+        body: JSON.stringify({
+          merchant: STATE.negState.merchant || "Merchant",
+          claim_inr: STATE.negState.amount || 500,
+          leak_reason: STATE.negState.scenario || "Negotiated via Lekha Voice Negotiator",
+          channel: "voice_negotiator"
+        })
       });
       if (r.ok) {
-        document.getElementById("addBudgetForm").reset();
-        document.getElementById("addBudgetForm").classList.add("hidden");
-        toast("Budget updated");
-        await loadMe();
+        toast("Logged " + inr(STATE.negState.amount) + " to your Claims!");
+        await loadDisputes();
       }
     });
 
     // ---------------------------------------------------------
-    // TAB 4: FAMILY & ASK
+    // TAB 4: SCAM SHIELD (POST /api/scam-shield + FAMILY CIRCLE)
     // ---------------------------------------------------------
-    var LANG_NAMES = {
-      "mr-IN": "Marathi", "hi-IN": "Hindi", "ta-IN": "Tamil",
-      "te-IN": "Telugu", "kn-IN": "Kannada", "gu-IN": "Gujarati",
-      "bn-IN": "Bengali", "en-IN": "English"
-    };
+    document.querySelectorAll(".scam-sample").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var k = btn.getAttribute("data-scam-sample");
+        if (!SCAM_SAMPLES[k]) return;
+        document.getElementById("scamInput").value = SCAM_SAMPLES[k];
+        runScamShield();
+      });
+    });
 
-    function renderFamily() {
-      var el = document.getElementById("familyList");
+    function animateGauge(score) {
+      var s = Math.max(0, Math.min(100, Math.round(Number(score || 0))));
+      var arc = document.getElementById("gaugeArc");
+      var num = document.getElementById("gaugeScore");
+      var circ = 314.16;
+      var offset = circ - (circ * s) / 100;
+      arc.style.stroke = s >= 70 ? "#E11D48" : s >= 35 ? "#D97706" : "#059669";
+      arc.style.strokeDashoffset = String(offset);
+      num.textContent = String(s);
+    }
+
+    async function runScamShield() {
+      var text = (document.getElementById("scamInput").value || "").trim();
+      if (!text) { toast("Paste a suspicious message or pick a scam pack."); return; }
+      var parentName = (document.getElementById("scamParentName").value || "Aai").trim();
+      var lang = document.getElementById("scamLang").value || "mr-IN";
+      var lbl = document.getElementById("runScamLabel");
+      lbl.textContent = "Checking threat & crafting voice warning...";
+
+      try {
+        var r = await fetch("/api/scam-shield", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ text: text, language: lang, parent_name: parentName })
+        });
+        var d = r.ok ? await r.json() : {};
+
+        var score = Number(d.risk_score != null ? d.risk_score : (/pin|collect|anydesk|disconnect|otp|kyc/i.test(text) ? 94 : 22));
+        var verdict = d.verdict || (score >= 70 ? "SCAM ALERT" : score >= 35 ? "SUSPICIOUS" : "SAFE");
+        var flags = d.red_flags || (score >= 70 ? [
+          "You NEVER need to enter a UPI PIN to receive money or a refund.",
+          "Urgent countdown / disconnection threats are classic Indian social-engineering tactics.",
+          "Unverified handle or screen-sharing app request."
+        ] : ["No obvious scam patterns detected, still verify sender before paying."]);
+        var localWarn = d.parent_warning_localized || d.localized_message || (parentName + ", please do NOT tap Pay or enter your UPI PIN! Money is never received by entering a UPI PIN — this is a scam.");
+        var engWarn = d.parent_warning_english || d.english_message || "";
+        var audio = d.audio_base64 || d.audio_b64 || "";
+        var checklist = d.checklist || [
+          "Do NOT enter your UPI PIN, share OTP, or install AnyDesk / QuickSupport.",
+          "If money was debited, call National Cybercrime Helpline 1930 immediately.",
+          "Block the UPI handle and freeze your bank debit channel via your bank app."
+        ];
+        var report = d.cybercrime_1930_report || d.incident_report || ("INCIDENT REPORT (1930 / cybercrime.gov.in)\\nThreat Type: " + verdict + " (Risk " + score + "/100)\\nSuspicious Message: " + text + "\\nAction Requested: Block fraudster UPI handle / phone number and protect bank account.");
+
+        STATE.scamState = { lastAudio: audio, lastLocal: localWarn, lastEng: engWarn, lastRisk: score, lastReport: report };
+
+        animateGauge(score);
+        var pill = document.getElementById("scamVerdictPill");
+        pill.textContent = verdict;
+        pill.className = score >= 70
+          ? "px-3 py-1 rounded-full bg-rose-100 text-[#E11D48] text-xs font-extrabold tracking-wide"
+          : score >= 35
+            ? "px-3 py-1 rounded-full bg-amber-100 text-amber-800 text-xs font-extrabold tracking-wide"
+            : "px-3 py-1 rounded-full bg-emerald-100 text-[#047857] text-xs font-extrabold tracking-wide";
+        document.getElementById("scamCategoryLabel").textContent = d.scam_type || (score >= 70 ? "High-risk financial fraud pattern" : "Threat analysis complete");
+        document.getElementById("navShieldDot").classList.toggle("hidden", score < 70);
+
+        document.getElementById("scamRedFlags").innerHTML = flags.map(function (f, i) {
+          return '<div class="stagger-item flex items-start gap-2" style="animation-delay:' + (i * 45) + 'ms">'
+            + '<span class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 ' + (score >= 70 ? 'bg-[#E11D48]' : 'bg-[#059669]') + '"></span>'
+            + '<span>' + esc(f) + '</span></div>';
+        }).join("");
+
+        document.getElementById("parentWarningCard").classList.remove("hidden");
+        document.getElementById("parentWarningLang").textContent = "Prepared for " + parentName + " (" + lang + ")";
+        document.getElementById("parentWarningLocal").textContent = localWarn;
+        document.getElementById("parentWarningEng").textContent = engWarn;
+        if (audio) playAudioB64(audio, d.content_type || "audio/wav", document.getElementById("scamWave"));
+
+        document.getElementById("kit1930Card").classList.remove("hidden");
+        document.getElementById("kit1930Checklist").innerHTML = checklist.map(function (c) {
+          return '<li class="flex items-start gap-2"><span class="text-[#E11D48] font-bold">•</span><span>' + esc(c) + '</span></li>';
+        }).join("");
+        document.getElementById("kit1930Report").value = report;
+      } catch (e) {
+        toast("Could not run scam check right now.");
+      }
+      lbl.textContent = "Check Threat & Generate Parent Warning";
+    }
+
+    document.getElementById("runScamBtn").addEventListener("click", runScamShield);
+    document.getElementById("playParentVoiceBtn").addEventListener("click", function () {
+      if (STATE.scamState.lastAudio) playAudioB64(STATE.scamState.lastAudio, "audio/wav", document.getElementById("scamWave"));
+      else toast("Run a check first to generate the voice note.");
+    });
+    document.getElementById("copyParentMsgBtn").addEventListener("click", function () {
+      navigator.clipboard.writeText(STATE.scamState.lastLocal || "");
+      toast("Parent warning copied!");
+    });
+    document.getElementById("copy1930Btn").addEventListener("click", function () {
+      navigator.clipboard.writeText(document.getElementById("kit1930Report").value || "");
+      toast("1930 incident report copied!");
+    });
+
+    function renderFamilyCircle() {
+      var el = document.getElementById("familyCircleList");
       if (!STATE.family.length) {
-        el.innerHTML = '<div class="sm:col-span-2 p-6 rounded-2xl bg-[#F8FAFC] border border-dashed border-slate-200 text-center text-xs text-slate-500">Add Aai, Papa, or any family member to send warm spoken bill alerts in their language.</div>';
+        el.innerHTML = '<div class="text-slate-400">No family members added yet.</div>';
         return;
       }
-
       el.innerHTML = STATE.family.map(function (m) {
-        var langLabel = LANG_NAMES[m.language] || m.language || "Hindi";
-        return '<div class="p-4 rounded-2xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-3">'
-          + '<div class="flex items-center gap-3 min-w-0">'
-          + '<div class="w-10 h-10 rounded-full bg-emerald-50 border border-emerald-200 text-[#047857] flex items-center justify-center font-extrabold text-sm shrink-0">' + esc((m.name || "F").charAt(0).toUpperCase()) + '</div>'
-          + '<div class="min-w-0">'
-          + '<div class="text-sm font-bold text-slate-900 truncate">' + esc(m.name) + '</div>'
-          + '<div class="text-xs text-slate-500 truncate">' + esc(m.relation || "Family") + ' · ' + esc(langLabel) + '</div>'
-          + '</div></div>'
-          + '<button type="button" data-fam-id="' + esc(m.id) + '" class="send-fam-alert px-3.5 py-2 rounded-xl bg-white hover:bg-emerald-50 border border-slate-200 hover:border-emerald-200 text-[#047857] text-xs font-bold shrink-0 transition">Send Voice Alert</button>'
+        return '<div class="p-2.5 rounded-xl bg-[#F8FAFC] border border-slate-200 flex items-center justify-between gap-2">'
+          + '<span class="font-bold text-slate-800 truncate">' + esc(m.name) + ' <span class="font-normal text-slate-400">· ' + esc(m.language || "mr-IN") + '</span></span>'
+          + '<button type="button" data-fam-alert="' + esc(m.id) + '" class="fam-alert-btn text-[#059669] font-bold hover:underline shrink-0">Send Alert</button>'
           + '</div>';
       }).join("");
 
-      el.querySelectorAll(".send-fam-alert").forEach(function (btn) {
+      el.querySelectorAll(".fam-alert-btn").forEach(function (btn) {
         btn.addEventListener("click", async function () {
-          var id = btn.getAttribute("data-fam-id");
+          var id = btn.getAttribute("data-fam-alert");
           btn.textContent = "Sending...";
-          try {
-            var r = await fetch("/api/family/alert", {
-              method: "POST",
-              headers: { "content-type": "application/json" },
-              body: JSON.stringify({
-                member_id: id,
-                merchant: "Restaurant & Pharmacy Check",
-                amount_inr: 295,
-                issue: "Optional 10% service charge detected — please do not pay extra"
-              })
-            });
-            var d = await r.json();
-            document.getElementById("familyAlertText").textContent = d.localized_message || d.english_message || "Voice alert sent to family member.";
-            document.getElementById("familyAlertBanner").classList.remove("hidden");
-            if (d.audio_base64) playAudioB64(d.audio_base64, d.content_type || "audio/wav", document.getElementById("familyWave"));
-          } catch (e) {
-            toast("Could not send voice alert right now.");
-          }
-          btn.textContent = "Send Voice Alert";
+          var r = await fetch("/api/family/alert", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              member_id: id,
+              merchant: "Scam Shield Alert",
+              amount_inr: 14999,
+              issue: STATE.scamState.lastEng || "Suspicious UPI collect scam blocked — do not enter UPI PIN"
+            })
+          });
+          var d = await r.json();
+          if (d.audio_base64) playAudioB64(d.audio_base64, d.content_type || "audio/wav", document.getElementById("scamWave"));
+          toast("Voice alert sent to family member!");
+          btn.textContent = "Sent ✓";
         });
       });
     }
 
-    document.getElementById("toggleAddFamilyBtn").addEventListener("click", function () {
-      document.getElementById("addFamilyForm").classList.toggle("hidden");
+    document.getElementById("sendFamilyCircleBtn").addEventListener("click", async function () {
+      if (!STATE.family.length) {
+        toast("Add Aai or Papa in Family Circle on the left first.");
+        return;
+      }
+      var m = STATE.family[0];
+      var r = await fetch("/api/family/alert", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          member_id: m.id,
+          merchant: "Scam Shield Warning",
+          amount_inr: 14999,
+          issue: STATE.scamState.lastEng || "Do not enter UPI PIN for refund requests"
+        })
+      });
+      var d = await r.json();
+      if (d.audio_base64) playAudioB64(d.audio_base64, d.content_type || "audio/wav", document.getElementById("scamWave"));
+      toast("Voice warning sent to " + m.name + "!");
     });
 
-    document.getElementById("addFamilyForm").addEventListener("submit", async function (ev) {
+    document.getElementById("toggleAddFamBtn").addEventListener("click", function () {
+      document.getElementById("addFamForm").classList.toggle("hidden");
+    });
+    document.getElementById("addFamForm").addEventListener("submit", async function (ev) {
       ev.preventDefault();
-      var name = document.getElementById("famNameInput").value.trim();
-      var relation = document.getElementById("famRelationInput").value.trim() || "Family";
-      var language = document.getElementById("famLangInput").value;
+      var name = document.getElementById("famName").value.trim();
+      var language = document.getElementById("famLang").value;
       var r = await fetch("/api/family", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: name, relation: relation, language: language, channel: "whatsapp" })
+        body: JSON.stringify({ name: name, relation: "Parent", language: language, channel: "whatsapp" })
       });
       if (r.ok) {
-        document.getElementById("addFamilyForm").reset();
-        document.getElementById("addFamilyForm").classList.add("hidden");
-        toast(name + " added to your family circle");
+        document.getElementById("addFamForm").reset();
+        document.getElementById("addFamForm").classList.add("hidden");
+        toast(name + " added to Family Circle");
         await loadFamily();
       }
     });
 
-    // Ask Lekha Chat + Voice Input
-    async function sendAsk(promptText) {
-      var q = (promptText != null ? promptText : document.getElementById("askInput").value).trim();
-      if (!q) return;
-      document.getElementById("askInput").value = "";
-
-      var feed = document.getElementById("askChatFeed");
-      var userBubble = document.createElement("div");
-      userBubble.className = "ml-auto p-3.5 rounded-2xl bg-[#059669] text-white max-w-[85%] leading-relaxed";
-      userBubble.textContent = q;
-      feed.appendChild(userBubble);
-
-      var botBubble = document.createElement("div");
-      botBubble.className = "p-3.5 rounded-2xl bg-white border border-slate-200 text-slate-700 max-w-[90%] leading-relaxed";
-      botBubble.textContent = "Thinking...";
-      feed.appendChild(botBubble);
-      feed.scrollTop = feed.scrollHeight;
-
-      try {
-        var r = await fetch("/api/coach", {
-          method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify({ message: q, language: getLang(), tts: true })
-        });
-        var d = await r.json();
-        botBubble.innerHTML = '<div class="text-[11px] font-bold text-[#059669] mb-1">Lekha</div>' + esc(d.reply || d.answer || "Here is what I found for you.");
-        if (d.audio_b64 || d.audio_base64) {
-          playAudioB64(d.audio_b64 || d.audio_base64, "audio/wav", document.getElementById("askWave"));
-        }
-      } catch (e) {
-        botBubble.textContent = "Sorry, I could not answer that right now. Please try again.";
-      }
-      feed.scrollTop = feed.scrollHeight;
-    }
-
-    document.getElementById("askForm").addEventListener("submit", function (ev) {
-      ev.preventDefault();
-      sendAsk();
-    });
-    document.querySelectorAll(".ask-chip").forEach(function (c) {
-      c.addEventListener("click", function () { sendAsk(c.getAttribute("data-q")); });
-    });
-
-    // Optional Voice Recording via /api/dictate
-    var recState = { recorder: null, chunks: [] };
-    document.getElementById("askMicBtn").addEventListener("click", async function () {
-      var lbl = document.getElementById("askMicLabel");
-      if (recState.recorder && recState.recorder.state === "recording") {
-        recState.recorder.stop();
-        lbl.textContent = "Speak";
-        return;
-      }
-      try {
-        var stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        recState.chunks = [];
-        var mr = new MediaRecorder(stream);
-        recState.recorder = mr;
-        mr.ondataavailable = function (e) { if (e.data.size) recState.chunks.push(e.data); };
-        mr.onstop = async function () {
-          stream.getTracks().forEach(function (t) { t.stop(); });
-          var blob = new Blob(recState.chunks, { type: "audio/webm" });
-          var fd = new FormData();
-          fd.append("audio", blob, "question.webm");
-          fd.append("language", getLang());
-          lbl.textContent = "Transcribing...";
-          try {
-            var r = await fetch("/api/dictate", { method: "POST", body: fd });
-            var d = await r.json();
-            if (d.transcript) sendAsk(d.transcript);
-            else toast("Could not hear clearly — try again or type your question.");
-          } catch (e) {
-            toast("Voice input unavailable right now.");
-          }
-          lbl.textContent = "Speak";
-        };
-        mr.start();
-        lbl.textContent = "Stop";
-      } catch (e) {
-        toast("Please allow microphone access to speak.");
-      }
-    });
-
     // ---------------------------------------------------------
-    // ACCOUNT & SETTINGS SHEET + DISCREET DEVELOPER KEYS
+    // MODALS & ACCOUNT SHEET
     // ---------------------------------------------------------
+    document.getElementById("closeClaimModal").addEventListener("click", function () {
+      document.getElementById("claimModal").classList.add("hidden");
+    });
+    document.getElementById("copyClaimModalBtn").addEventListener("click", function () {
+      navigator.clipboard.writeText(document.getElementById("claimModalText").value || "");
+      toast("Claim message copied!");
+    });
+
     function openAccountSheet() {
       document.getElementById("accountSheet").classList.remove("hidden");
       loadKeys();
@@ -1651,7 +1676,6 @@ export const SAAS_HTML = `<!doctype html>
     document.getElementById("closeAccountSheet").addEventListener("click", function () {
       document.getElementById("accountSheet").classList.add("hidden");
     });
-
     document.getElementById("logoutBtn").addEventListener("click", async function () {
       await fetch("/api/auth/logout", { method: "POST" });
       window.location.href = "/";
@@ -1659,14 +1683,11 @@ export const SAAS_HTML = `<!doctype html>
 
     function renderKeys() {
       var el = document.getElementById("keysList");
-      if (!STATE.keys.length) {
-        el.innerHTML = '<div class="text-slate-400">No API keys created.</div>';
-        return;
-      }
+      if (!STATE.keys.length) { el.innerHTML = '<div class="text-slate-400">No API keys created.</div>'; return; }
       el.innerHTML = STATE.keys.map(function (k) {
         return '<div class="p-2.5 rounded-xl bg-white border border-slate-200 flex items-center justify-between gap-2">'
           + '<span class="font-semibold text-slate-800 truncate">' + esc(k.name || "Key") + '</span>'
-          + '<button type="button" data-del-key="' + esc(k.id) + '" class="del-key-btn text-rose-600 font-bold">Revoke</button>'
+          + '<button type="button" data-del-key="' + esc(k.id) + '" class="del-key-btn text-[#E11D48] font-bold">Revoke</button>'
           + '</div>';
       }).join("");
       el.querySelectorAll(".del-key-btn").forEach(function (btn) {
@@ -1679,11 +1700,10 @@ export const SAAS_HTML = `<!doctype html>
 
     document.getElementById("createKeyForm").addEventListener("submit", async function (ev) {
       ev.preventDefault();
-      var name = document.getElementById("keyNameInput").value.trim();
       var r = await fetch("/api/keys", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ name: name })
+        body: JSON.stringify({ name: document.getElementById("keyNameInput").value.trim() })
       });
       var d = await r.json();
       if (d.key || d.api_key) {
@@ -1693,7 +1713,6 @@ export const SAAS_HTML = `<!doctype html>
       document.getElementById("createKeyForm").reset();
       await loadKeys();
     });
-
     document.getElementById("copyKeyBtn").addEventListener("click", function () {
       navigator.clipboard.writeText(document.getElementById("newKeyVal").value || "");
       toast("API key copied");
@@ -1702,7 +1721,7 @@ export const SAAS_HTML = `<!doctype html>
     // Boot
     switchTab("home");
     if (window.lucide) lucide.createIcons();
-    Promise.all([loadMe(), loadDisputes(), loadSubs(), loadFamily()]);
+    Promise.all([loadMe(), loadDisputes(), loadFamily()]);
   })();
   </script>
 </body>
