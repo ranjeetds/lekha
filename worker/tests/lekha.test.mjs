@@ -11,6 +11,7 @@ import {
   handleCoworkMcpRequest,
 } from "../src/sarvam-studio.js";
 import { hashPassword, verifyPassword, parseCookie } from "../src/auth.js";
+import { annotateReceiptLines, buildNchComplaintPacket } from "../src/v3-recovery.js";
 
 function createMockDb() {
   const bills = [
@@ -138,4 +139,24 @@ test("Sarvam Voice Agents (Samvaad) spec and tool webhooks return CCPA citations
   const lookup = await handleSamvaadToolCall("lookup_bill_leaks", {}, db, user.id);
   assert.equal(lookup.ok, true);
   assert.equal(lookup.bill.recoverable_inr, 295);
+});
+
+test("Visual Annotated Receipt Canvas flags CCPA service charges, GST-on-SC, and UPI Autopay traps", () => {
+  const lines = annotateReceiptLines("Paneer Tikka 450\nService Charge 10% 250\nGST on Service Charge 45\nUPI Autopay Auto-Renew 699");
+  assert.equal(lines.length, 4);
+  assert.equal(lines[0].severity, "ok");
+  assert.equal(lines[1].severity, "danger");
+  assert.equal(lines[2].severity, "danger");
+  assert.equal(lines[3].severity, "warn");
+});
+
+test("NCH 1915 / CCPA Complaint Packet generates valid legal citation and WhatsApp demand notice", () => {
+  const pkt = buildNchComplaintPacket(
+    { name: "Ranjeet Dhumal", email: "ranjeetrdhumal@gmail.com" },
+    { merchant: "Bawarchi Spice Bistro", claim_inr: 295, leak_reason: "Mandatory 10% service charge", nch_ref: "NCH-2026-84192" }
+  );
+  assert.equal(pkt.packet_id, "NCH-2026-84192");
+  assert.equal(pkt.claim_amount_inr, 295);
+  assert.ok(pkt.legal_grounds[0].includes("CCPA"));
+  assert.ok(pkt.whatsapp_demand_text.includes("₹295"));
 });

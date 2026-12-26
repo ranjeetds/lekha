@@ -1,0 +1,23 @@
+{
+  "platform": "Sarvam Cowork",
+  "portal": "https://indus.sarvam.ai/indus",
+  "name": "Lekha Autonomous Family CFO",
+  "description": "Weekly Indian household money-recovery & dark-pattern guard connected to Lekha via MCP Streamable HTTP.",
+  "schedule": "Every Sunday 09:00 IST",
+  "connector": {
+    "type": "mcp-streamable-http",
+    "server_url": "https://lekha.ranjeetrdhumal.workers.dev/mcp",
+    "discovery_url": "https://lekha.ranjeetrdhumal.workers.dev/.well-known/mcp.json",
+    "openapi_url": "https://lekha.ranjeetrdhumal.workers.dev/openapi.json",
+    "auth": { "type": "bearer", "header": "Authorization", "prefix": "Bearer lk_live_" }
+  },
+  "tools": [
+    "lekha_savings_summary",
+    "lekha_list_bills",
+    "lekha_audit_bill",
+    "lekha_audit_subscriptions",
+    "lekha_semantic_search",
+    "lekha_draft_refund_notice"
+  ],
+  "instructions": "Call lekha_savings_summary and lekha_audit_subscriptions every Sunday morning, identify any unrecovered CCPA service-charge leaks or zombie UPI Autopay mandates, draft localized refund notices via lekha_draft_refund_notice, and deliver a 60-second multilingual Family CFO audio brief."
+}

@@ -35,6 +35,14 @@ import {
   getCoworkOpenApiSpec,
   handleCoworkMcpRequest,
 } from "./sarvam-studio.js";
+import {
+  ensureV3Tables,
+  seedV3StarterData,
+  annotateReceiptLines,
+  buildNchComplaintPacket,
+  generateFamilyGuardAlert,
+  generateWeeklyCfoBrief,
+} from "./v3-recovery.js";
 import { LANDING_HTML, authPageHtml } from "./landing.js";
 import { SAAS_HTML } from "./ui.js";
 
@@ -1303,6 +1311,141 @@ export default {
           .run();
 
         return json({ transcript, detected_lang: detectedLang, answer: ansLocal, audio_b64: audioB64 });
+      }
+
+      // --- Lekha v3: Visual Receipt Annotator, Recovery Autopilot Pipeline, NCH 1915 Packet, Family Guard & Cowork CFO Brief ---
+      if (request.method === "POST" && path === "/api/annotate") {
+        const body = await request.json().catch(() => ({}));
+        const lines = annotateReceiptLines(body.text || "");
+        return json({ lines });
+      }
+
+      if (request.method === "GET" && path === "/api/disputes") {
+        await seedV3StarterData(db, user.id);
+        const rows = await db
+          .prepare("SELECT * FROM disputes WHERE user_id = ? ORDER BY created_at DESC")
+          .bind(user.id)
+          .all();
+        const disputes = rows.results || [];
+        const total_claimed_inr = disputes.reduce((a, d) => a + Number(d.claim_inr || 0), 0);
+        const total_recovered_inr = disputes.reduce((a, d) => a + Number(d.recovered_inr || 0), 0);
+        return json({
+          disputes,
+          summary: {
+            count: disputes.length,
+            total_claimed_inr: Math.round(total_claimed_inr),
+            total_recovered_inr: Math.round(total_recovered_inr),
+            pending_inr: Math.max(0, Math.round(total_claimed_inr - total_recovered_inr)),
+          },
+        });
+      }
+
+      if (request.method === "POST" && path === "/api/disputes") {
+        await ensureV3Tables(db);
+        const body = await request.json().catch(() => ({}));
+        const id = randomId("dsp");
+        const merchant = String(body.merchant || "Merchant").slice(0, 120);
+        const leakReason = String(body.leak_reason || "Mandatory service charge / billing leak (CCPA 2022)").slice(0, 280);
+        const claimInr = Number(body.claim_inr || 0);
+        const channel = String(body.channel || "samvaad_voice");
+        const nchRef = `NCH-2026-${Math.floor(10000 + Math.random() * 89999)}`;
+        await db
+          .prepare(
+            `INSERT INTO disputes (id, user_id, bill_id, merchant, leak_reason, claim_inr, recovered_inr, status, channel, nch_ref, notes)
+             VALUES (?, ?, ?, ?, ?, ?, 0, 'flagged', ?, ?, ?)`
+          )
+          .bind(id, user.id, String(body.bill_id || ""), merchant, leakReason, claimInr, channel, nchRef, String(body.notes || ""))
+          .run();
+        const created = await db.prepare("SELECT * FROM disputes WHERE id = ?").bind(id).first();
+        return json({ ok: true, dispute: created });
+      }
+
+      if (request.method === "PATCH" && path.startsWith("/api/disputes/")) {
+        await ensureV3Tables(db);
+        const id = decodeURIComponent(path.slice("/api/disputes/".length)).trim();
+        const body = await request.json().catch(() => ({}));
+        const existing = await db.prepare("SELECT * FROM disputes WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+        if (!existing) return json({ error: "Dispute not found" }, 404);
+        const status = String(body.status || existing.status);
+        const recovered = status === "recovered"
+          ? Number(body.recovered_inr ?? existing.claim_inr)
+          : Number(body.recovered_inr ?? existing.recovered_inr);
+        const notes = body.notes !== undefined ? String(body.notes).slice(0, 300) : existing.notes;
+        await db
+          .prepare("UPDATE disputes SET status = ?, recovered_inr = ?, notes = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?")
+          .bind(status, recovered, notes, id, user.id)
+          .run();
+        const updated = await db.prepare("SELECT * FROM disputes WHERE id = ?").bind(id).first();
+        return json({ ok: true, dispute: updated });
+      }
+
+      if (request.method === "GET" && path.startsWith("/api/disputes/") && path.endsWith("/packet")) {
+        await ensureV3Tables(db);
+        const id = decodeURIComponent(path.slice("/api/disputes/".length, -"/packet".length)).trim();
+        const dispute = await db.prepare("SELECT * FROM disputes WHERE id = ? AND user_id = ?").bind(id, user.id).first();
+        if (!dispute) return json({ error: "Dispute not found" }, 404);
+        const bill = dispute.bill_id
+          ? await db.prepare("SELECT * FROM bills WHERE id = ? AND user_id = ?").bind(dispute.bill_id, user.id).first()
+          : null;
+        return json(buildNchComplaintPacket(user, dispute, bill));
+      }
+
+      if (request.method === "GET" && path === "/api/family") {
+        await seedV3StarterData(db, user.id);
+        const rows = await db
+          .prepare("SELECT * FROM family_members WHERE user_id = ? ORDER BY created_at DESC")
+          .bind(user.id)
+          .all();
+        return json({ members: rows.results || [] });
+      }
+
+      if (request.method === "POST" && path === "/api/family") {
+        await ensureV3Tables(db);
+        const body = await request.json().catch(() => ({}));
+        const id = randomId("fam");
+        await db
+          .prepare(
+            `INSERT INTO family_members (id, user_id, name, relation, language, channel, contact, voice_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
+          )
+          .bind(
+            id,
+            user.id,
+            String(body.name || "Family Member").slice(0, 80),
+            String(body.relation || "Parent").slice(0, 40),
+            String(body.language || "hi-IN"),
+            String(body.channel || "WhatsApp"),
+            String(body.contact || "").slice(0, 80),
+            String(body.voice_id || "").slice(0, 80)
+          )
+          .run();
+        const created = await db.prepare("SELECT * FROM family_members WHERE id = ?").bind(id).first();
+        return json({ ok: true, member: created });
+      }
+
+      if (request.method === "POST" && path === "/api/family/alert") {
+        await seedV3StarterData(db, user.id);
+        const body = await request.json().catch(() => ({}));
+        let member = null;
+        if (body.member_id) {
+          member = await db.prepare("SELECT * FROM family_members WHERE id = ? AND user_id = ?").bind(body.member_id, user.id).first();
+        }
+        if (!member) {
+          member = await db.prepare("SELECT * FROM family_members WHERE user_id = ? ORDER BY created_at ASC LIMIT 1").bind(user.id).first();
+        }
+        if (!member) return json({ error: "Add a family member first" }, 400);
+        const alertRes = await generateFamilyGuardAlert(member, body, apiKey);
+        await db
+          .prepare("UPDATE family_members SET alerts_sent = alerts_sent + 1 WHERE id = ? AND user_id = ?")
+          .bind(member.id, user.id)
+          .run();
+        return json(alertRes);
+      }
+
+      if (request.method === "POST" && path === "/api/cowork/weekly-brief") {
+        const body = await request.json().catch(() => ({}));
+        const brief = await generateWeeklyCfoBrief(db, user, body.language || user.preferred_lang || "hi-IN", apiKey);
+        return json(brief);
       }
 
       if (request.method === "POST" && path === "/api/translate") {

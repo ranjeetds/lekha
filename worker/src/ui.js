@@ -42,7 +42,7 @@ export const SAAS_HTML = `<!DOCTYPE html>
     aside, header, button, #toastStack, #flexCardModal { display: none !important; }
     body, main { background: #ffffff !important; color: #0f172a !important; padding: 0 !important; margin: 0 !important; }
     section { display: block !important; page-break-inside: avoid; }
-    #view-auditor, #view-budgets, #view-coach, #view-bots, #view-studio, #view-exports { display: none !important; }
+    #view-recovery, #view-auditor, #view-budgets, #view-coach, #view-bots, #view-studio, #view-exports { display: none !important; }
   }
 </style>
 </head>
@@ -64,6 +64,10 @@ export const SAAS_HTML = `<!DOCTYPE html>
       <div class="px-3 pt-1 pb-1 text-[10px] font-mono uppercase tracking-widest text-slate-500">Workspace</div>
       <button data-view="dashboard" class="nav-item active w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
         <span class="flex items-center gap-2.5"><i data-lucide="layout-dashboard" class="w-4 h-4"></i> Overview</span>
+      </button>
+      <button data-view="recovery" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
+        <span class="flex items-center gap-2.5"><i data-lucide="shield-check" class="w-4 h-4"></i> Recovery &amp; Family</span>
+        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">v3</span>
       </button>
       <button data-view="auditor" class="nav-item w-full flex items-center justify-between px-3 py-2 rounded-xl text-[13px] font-medium border border-transparent transition">
         <span class="flex items-center gap-2.5"><i data-lucide="scan-line" class="w-4 h-4"></i> Auditor &amp; Dictate</span>
@@ -219,6 +223,125 @@ export const SAAS_HTML = `<!DOCTYPE html>
       </section>
 
       <!-- VIEW 2: AUDITOR & VOICE DICTATION -->
+      <section id="view-recovery" class="hidden space-y-6">
+        <!-- Top KPI + Autonomous Family CFO Brief -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div class="bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Money Recovered</div>
+            <div id="v3RecoveredKpi" class="text-2xl font-bold text-[#059669] mt-1">₹0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Verified refunds logged in D1</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Open Claims</div>
+            <div id="v3PendingKpi" class="text-2xl font-bold text-slate-900 mt-1">₹0</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Active CCPA / UPI disputes</div>
+          </div>
+          <div class="bg-white border border-slate-200 rounded-2xl p-4">
+            <div class="text-[11px] font-medium text-slate-500 uppercase tracking-wider">Family Guard</div>
+            <div id="v3FamilyKpi" class="text-2xl font-bold text-slate-900 mt-1">2</div>
+            <div class="text-[11px] text-slate-400 mt-0.5">Parents &amp; family protected</div>
+          </div>
+          <div class="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-4 flex flex-col justify-between">
+            <div>
+              <div class="text-[11px] font-semibold text-[#059669] uppercase tracking-wider">Sarvam Cowork CFO</div>
+              <div class="text-xs text-slate-700 mt-0.5">Weekly 60s family audio brief</div>
+            </div>
+            <button id="v3CfoBtn" type="button" class="mt-2 w-full py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold transition">Play Weekly CFO Brief</button>
+          </div>
+        </div>
+
+        <!-- Weekly CFO Audio Output -->
+        <div id="v3CfoCard" class="hidden bg-white border border-emerald-200 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-[#059669]">Autonomous Family CFO Brief (Sarvam Cowork + 105B + Mayura + Bulbul v3)</span>
+            <button type="button" onclick="document.getElementById('v3CfoCard').classList.add('hidden')" class="text-xs text-slate-400 hover:text-slate-600">Close</button>
+          </div>
+          <p id="v3CfoText" class="text-xs text-slate-700 leading-relaxed"></p>
+          <audio id="v3CfoAudio" controls class="w-full h-9"></audio>
+        </div>
+
+        <!-- Visual Annotated Receipt Canvas + Recovery Pipeline -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <!-- Annotated Receipt Inspector -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Visual Annotated Receipt Canvas</h3>
+                <p class="text-xs text-slate-500">Spot illegal CCPA service charges, GST errors &amp; dark-pattern fees line-by-line</p>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">X-RAY</span>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="v3-preset px-2.5 py-1 rounded-lg bg-[#FAFAFA] hover:bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700" data-merchant="Bawarchi Spice Bistro" data-claim="295" data-text="Paneer Tikka Masala — ₹450&#10;Dal Makhani — ₹380&#10;Butter Naan x4 — ₹240&#10;Service Charge 10% (Mandatory) — ₹250&#10;GST on Service Charge 18% — ₹45&#10;Total Paid — ₹2,450">Dining 10% SC Trap</button>
+              <button type="button" class="v3-preset px-2.5 py-1 rounded-lg bg-[#FAFAFA] hover:bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700" data-merchant="Apollo Diagnostics Pune" data-claim="650" data-text="CBC Blood Panel — ₹450&#10;Lipid Profile — ₹800&#10;Duplicate Sample Handling Fee — ₹450&#10;Extra Convenience Fee — ₹200&#10;Total — ₹1,900">Medical Duplicate Fee</button>
+              <button type="button" class="v3-preset px-2.5 py-1 rounded-lg bg-[#FAFAFA] hover:bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-700" data-merchant="StreamMax OTT India" data-claim="699" data-text="Free Trial Ended — Auto-Renew Mandate&#10;UPI Autopay Monthly Plan — ₹699&#10;Platform Convenience Fee — ₹49">UPI Autopay Trap</button>
+            </div>
+            <textarea id="v3ReceiptInput" rows="4" class="w-full rounded-xl border border-slate-200 bg-[#FAFAFA] px-3 py-2 text-xs font-mono text-slate-800 focus:outline-none focus:border-emerald-500">Paneer Tikka Masala — ₹450
+Dal Makhani — ₹380
+Service Charge 10% (Mandatory) — ₹250
+GST on Service Charge 18% — ₹45
+Total Paid — ₹2,450</textarea>
+            <div class="flex flex-wrap gap-2">
+              <button id="v3AnnotateBtn" type="button" class="px-3.5 py-2 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold transition">X-Ray Receipt</button>
+              <button id="v3LaunchDisputeBtn" type="button" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 text-xs font-semibold transition">+ Launch Recovery Dispute</button>
+            </div>
+            <div id="v3AnnotatedOut" class="space-y-1.5"></div>
+          </div>
+
+          <!-- Recovery Autopilot Pipeline -->
+          <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-bold text-slate-900">Recovery Autopilot Pipeline</h3>
+                <p class="text-xs text-slate-500">Track disputes from Flagged → Disputed → Recovered ₹ with 1-tap NCH 1915 dossiers</p>
+              </div>
+              <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">NCH 1915</span>
+            </div>
+            <div id="v3DisputesList" class="space-y-2.5 max-h-80 overflow-y-auto pr-1"></div>
+            <div id="v3PacketBox" class="hidden bg-[#FAFAFA] border border-slate-200 rounded-xl p-3.5 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-900">NCH 1915 / CCPA Formal Complaint Packet</span>
+                <button id="v3CopyPacketBtn" type="button" class="px-2 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-semibold text-slate-700">Copy WhatsApp Notice</button>
+              </div>
+              <pre id="v3PacketPre" class="text-[11px] font-mono text-slate-700 whitespace-pre-wrap max-h-44 overflow-y-auto"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Family Guard Mode -->
+        <div class="bg-white border border-slate-200 rounded-2xl p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Family Guard Mode — Regional Cloned-Voice Protection</h3>
+              <p class="text-xs text-slate-500">Protect parents from UPI Autopay traps &amp; overcharges with instant Marathi, Hindi, Tamil &amp; regional voice alerts via Sarvam Mayura + Content Studio</p>
+            </div>
+            <span class="text-[10px] font-mono px-2 py-0.5 rounded bg-emerald-50 text-[#059669] border border-emerald-200">FAMILY GUARD</span>
+          </div>
+          <div id="v3FamilyList" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+          <div id="v3FamilyAlertPreview" class="hidden bg-emerald-50/60 border border-emerald-200 rounded-xl p-4 space-y-2">
+            <div id="v3FamilyAlertMeta" class="text-xs font-bold text-[#059669]"></div>
+            <p id="v3FamilyAlertMsg" class="text-xs text-slate-800"></p>
+            <audio id="v3FamilyAlertAudio" controls class="w-full h-9"></audio>
+          </div>
+          <form id="v3AddFamilyForm" class="grid grid-cols-1 sm:grid-cols-5 gap-2 pt-2 border-t border-slate-100">
+            <input id="famName" placeholder="Name (e.g. Aai / Dad)" required class="rounded-xl border border-slate-200 px-3 py-2 text-xs bg-[#FAFAFA]" />
+            <input id="famRel" placeholder="Relation (Mother/Father)" value="Parent" class="rounded-xl border border-slate-200 px-3 py-2 text-xs bg-[#FAFAFA]" />
+            <select id="famLang" class="rounded-xl border border-slate-200 px-2.5 py-2 text-xs bg-white">
+              <option value="mr-IN">Marathi (mr-IN)</option>
+              <option value="hi-IN">Hindi (hi-IN)</option>
+              <option value="ta-IN">Tamil (ta-IN)</option>
+              <option value="te-IN">Telugu (te-IN)</option>
+              <option value="kn-IN">Kannada (kn-IN)</option>
+              <option value="bn-IN">Bengali (bn-IN)</option>
+              <option value="gu-IN">Gujarati (gu-IN)</option>
+              <option value="en-IN">English (en-IN)</option>
+            </select>
+            <input id="famContact" placeholder="WhatsApp / Telegram" class="rounded-xl border border-slate-200 px-3 py-2 text-xs bg-[#FAFAFA]" />
+            <button type="submit" class="rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-xs font-semibold py-2 transition">+ Add Family</button>
+          </form>
+        </div>
+      </section>
+
       <section id="view-auditor" class="hidden space-y-6">
         <div class="grid lg:grid-cols-12 gap-6">
           <div class="lg:col-span-5 bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
@@ -881,6 +1004,7 @@ let dictateChunks = [];
 
 const VIEW_META = {
   dashboard: ["Overview Dashboard", "Cloud-synced household spend intelligence & leak recovery"],
+  recovery: ["Recovery Autopilot & Family Guard", "Annotated receipts, ₹ recovered pipeline, NCH 1915 dossiers & cloned-voice family alerts"],
   auditor: ["Bill Auditor & Voice Dictation", "All 11 Sarvam AI products chained in one live pipeline"],
   ledger: ["Spend Ledger", "Your D1-persisted bills with semantic search & CSV export"],
   subscriptions: ["Subscriptions & Trap Radar", "Track recurring Indian memberships and flag silent renewals"],
@@ -899,6 +1023,7 @@ function switchView(view) {
   document.getElementById("pageTitle").textContent = VIEW_META[view][0];
   document.getElementById("pageSubtitle").textContent = VIEW_META[view][1];
   if (view === "dashboard") renderCategoryChart();
+  if (view === "recovery" && typeof loadV3Recovery === "function") loadV3Recovery();
 }
 window.switchView = switchView;
 document.querySelectorAll(".nav-item").forEach((b) => { b.onclick = () => switchView(b.dataset.view); });
@@ -2053,6 +2178,209 @@ if (vaToolBtn) {
       body: JSON.stringify({ tool: "cite_ccpa_guideline" }),
     });
     out.textContent = JSON.stringify(await resp.json(), null, 2);
+  };
+}
+
+
+// --- Lekha v3: Visual Annotated Receipt, Recovery Autopilot, Family Guard & Cowork CFO Brief ---
+let v3ActiveMerchant = "Bawarchi Spice Bistro";
+let v3ActiveClaim = 295;
+let v3LastWhatsappNotice = "";
+
+async function runV3Annotate() {
+  const txt = document.getElementById("v3ReceiptInput")?.value || "";
+  const out = document.getElementById("v3AnnotatedOut");
+  if (!out) return;
+  const resp = await fetch("/api/annotate", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: txt }),
+  });
+  const data = await resp.json();
+  out.innerHTML = (data.lines || []).map(function(l) {
+    const cls = l.severity === "danger"
+      ? "bg-rose-50 border-rose-200 text-rose-900"
+      : l.severity === "warn"
+      ? "bg-amber-50 border-amber-200 text-amber-900"
+      : "bg-[#FAFAFA] border-slate-200 text-slate-700";
+    const badgeCls = l.severity === "danger" ? "bg-rose-100 text-rose-700" : "bg-amber-100 text-amber-700";
+    const badge = l.tag
+      ? '<span class="text-[10px] font-semibold px-2 py-0.5 rounded-full ' + badgeCls + '">' + l.tag + '</span>'
+      : '<span class="text-[10px] text-slate-400">OK</span>';
+    const ruleHtml = l.rule ? '<div class="text-[11px] opacity-80">' + l.rule + '</div>' : '';
+    return '<div class="border rounded-xl px-3 py-2 flex flex-col gap-0.5 ' + cls + '">'
+      + '<div class="flex items-center justify-between gap-2"><span class="text-xs font-mono">' + l.text + '</span>' + badge + '</div>'
+      + ruleHtml + '</div>';
+  }).join("");
+}
+
+async function loadV3Recovery() {
+  const results = await Promise.all([fetch("/api/disputes"), fetch("/api/family")]);
+  const dResp = results[0];
+  const fResp = results[1];
+  if (dResp.ok) {
+    const dData = await dResp.json();
+    const s = dData.summary || {};
+    document.getElementById("v3RecoveredKpi").textContent = inr(s.total_recovered_inr || 0);
+    document.getElementById("v3PendingKpi").textContent = inr(s.pending_inr || 0);
+    const list = document.getElementById("v3DisputesList");
+    list.innerHTML = (dData.disputes || []).map(function(d) {
+      const pill = d.status === "recovered"
+        ? "bg-emerald-50 text-[#059669] border-emerald-200"
+        : d.status === "disputed"
+        ? "bg-amber-50 text-amber-700 border-amber-200"
+        : "bg-slate-100 text-slate-700 border-slate-200";
+      const recBtn = d.status !== "recovered"
+        ? '<button type="button" onclick="advanceDispute(\'' + d.id + '\',\'recovered\',' + Number(d.claim_inr || 0) + ')" class="px-2.5 py-1 rounded-lg bg-[#059669] hover:bg-emerald-700 text-white text-[11px] font-semibold">Mark Recovered ₹</button>'
+        : '';
+      return '<div class="border border-slate-200 rounded-xl p-3 bg-[#FAFAFA] space-y-2">'
+        + '<div class="flex items-center justify-between gap-2"><div>'
+        + '<div class="text-xs font-bold text-slate-900">' + d.merchant + ' · ' + inr(d.claim_inr) + '</div>'
+        + '<div class="text-[11px] text-slate-500">' + d.leak_reason + '</div>'
+        + '</div><span class="text-[10px] font-mono uppercase px-2 py-0.5 rounded-full border ' + pill + '">' + d.status + '</span></div>'
+        + '<div class="flex flex-wrap gap-1.5">'
+        + '<button type="button" onclick="openNchPacket(\'' + d.id + '\')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-semibold text-slate-700">NCH 1915 Packet</button>'
+        + recBtn
+        + '<button type="button" onclick="switchView(\'disputes\')" class="px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-medium text-slate-600">Rehearse Call</button>'
+        + '</div></div>';
+    }).join("") || '<div class="text-xs text-slate-400">No disputes yet. X-Ray a receipt to launch one.</div>';
+  }
+  if (fResp.ok) {
+    const fData = await fResp.json();
+    const members = fData.members || [];
+    document.getElementById("v3FamilyKpi").textContent = String(members.length);
+    document.getElementById("v3FamilyList").innerHTML = members.map(function(m) {
+      return '<div class="border border-slate-200 rounded-xl p-3.5 bg-[#FAFAFA] flex items-center justify-between gap-3">'
+        + '<div><div class="text-xs font-bold text-slate-900">' + m.name + ' <span class="font-normal text-slate-500">(' + m.relation + ')</span></div>'
+        + '<div class="text-[11px] text-slate-500">' + m.channel + ' · ' + m.language + ' · ' + (m.alerts_sent || 0) + ' alerts sent</div></div>'
+        + '<button type="button" onclick="sendFamilyAlert(\'' + m.id + '\')" class="px-3 py-1.5 rounded-xl bg-[#059669] hover:bg-emerald-700 text-white text-[11px] font-semibold transition">Send Voice Alert</button>'
+        + '</div>';
+    }).join("");
+  }
+  runV3Annotate();
+}
+window.loadV3Recovery = loadV3Recovery;
+
+window.advanceDispute = async function(id, status, claimInr) {
+  await fetch("/api/disputes/" + encodeURIComponent(id), {
+    method: "PATCH",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ status: status, recovered_inr: claimInr }),
+  });
+  loadV3Recovery();
+};
+
+window.openNchPacket = async function(id) {
+  const box = document.getElementById("v3PacketBox");
+  const pre = document.getElementById("v3PacketPre");
+  box.classList.remove("hidden");
+  pre.textContent = "Generating NCH 1915 / CCPA complaint dossier...";
+  const resp = await fetch("/api/disputes/" + encodeURIComponent(id) + "/packet");
+  const data = await resp.json();
+  v3LastWhatsappNotice = data.whatsapp_demand_text || "";
+  pre.textContent = JSON.stringify(data, null, 2);
+};
+
+window.sendFamilyAlert = async function(memberId) {
+  const box = document.getElementById("v3FamilyAlertPreview");
+  const meta = document.getElementById("v3FamilyAlertMeta");
+  const msg = document.getElementById("v3FamilyAlertMsg");
+  const audio = document.getElementById("v3FamilyAlertAudio");
+  box.classList.remove("hidden");
+  meta.textContent = "Translating via Mayura & synthesizing Family Guard voice alert via Content Studio...";
+  msg.textContent = "";
+  const resp = await fetch("/api/family/alert", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ member_id: memberId, merchant: v3ActiveMerchant, amount_inr: v3ActiveClaim, issue: "mandatory service charge / auto-debit trap" }),
+  });
+  const data = await resp.json();
+  meta.textContent = "Sent to " + (data.member?.name || "Family") + " via " + (data.member?.channel || "WhatsApp") + " (" + (data.member?.language || "hi-IN") + ") — " + (data.provider || "Content Studio");
+  msg.textContent = data.localized_message || data.english_message || "";
+  if (data.audio_base64) {
+    audio.src = "data:" + (data.content_type || "audio/wav") + ";base64," + data.audio_base64;
+    audio.play().catch(function() {});
+  }
+  loadV3Recovery();
+};
+
+document.querySelectorAll(".v3-preset").forEach(function(b) {
+  b.onclick = function() {
+    v3ActiveMerchant = b.dataset.merchant;
+    v3ActiveClaim = Number(b.dataset.claim || 295);
+    document.getElementById("v3ReceiptInput").value = b.dataset.text;
+    runV3Annotate();
+  };
+});
+
+const v3AnnotateBtn = document.getElementById("v3AnnotateBtn");
+if (v3AnnotateBtn) v3AnnotateBtn.onclick = runV3Annotate;
+
+const v3LaunchDisputeBtn = document.getElementById("v3LaunchDisputeBtn");
+if (v3LaunchDisputeBtn) {
+  v3LaunchDisputeBtn.onclick = async function() {
+    await fetch("/api/disputes", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        merchant: v3ActiveMerchant,
+        claim_inr: v3ActiveClaim,
+        leak_reason: "Flagged via Visual Annotated Receipt Canvas (CCPA 2022 / Dark-Pattern Fee)",
+      }),
+    });
+    loadV3Recovery();
+  };
+}
+
+const v3CopyPacketBtn = document.getElementById("v3CopyPacketBtn");
+if (v3CopyPacketBtn) {
+  v3CopyPacketBtn.onclick = async function() {
+    await navigator.clipboard.writeText(v3LastWhatsappNotice).catch(function() {});
+    v3CopyPacketBtn.textContent = "Copied!";
+    setTimeout(function() { v3CopyPacketBtn.textContent = "Copy WhatsApp Notice"; }, 1500);
+  };
+}
+
+const v3AddFamilyForm = document.getElementById("v3AddFamilyForm");
+if (v3AddFamilyForm) {
+  v3AddFamilyForm.onsubmit = async function(e) {
+    e.preventDefault();
+    await fetch("/api/family", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        name: document.getElementById("famName").value.trim(),
+        relation: document.getElementById("famRel").value.trim(),
+        language: document.getElementById("famLang").value,
+        channel: "WhatsApp",
+        contact: document.getElementById("famContact").value.trim(),
+      }),
+    });
+    v3AddFamilyForm.reset();
+    loadV3Recovery();
+  };
+}
+
+const v3CfoBtn = document.getElementById("v3CfoBtn");
+if (v3CfoBtn) {
+  v3CfoBtn.onclick = async function() {
+    const card = document.getElementById("v3CfoCard");
+    const txt = document.getElementById("v3CfoText");
+    const audio = document.getElementById("v3CfoAudio");
+    card.classList.remove("hidden");
+    txt.textContent = "Sarvam Cowork Autonomous Family CFO is auditing your D1 ledger and generating your regional audio brief...";
+    const lang = document.getElementById("globalLang")?.value || "hi-IN";
+    const resp = await fetch("/api/cowork/weekly-brief", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ language: lang }),
+    });
+    const data = await resp.json();
+    txt.textContent = data.brief_localized || data.brief_english || "";
+    if (data.audio_base64) {
+      audio.src = "data:audio/wav;base64," + data.audio_base64;
+      audio.play().catch(function() {});
+    }
   };
 }
 
