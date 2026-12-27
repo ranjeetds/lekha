@@ -1649,6 +1649,9 @@
     }
   }
 
+  window.lekhaBuddyApi = api;
+  window.lekhaOpenConfirmSave = openConfirmSaveModal;
+
   bindEvents();
   loadInitial();
 })();

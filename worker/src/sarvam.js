@@ -331,20 +331,32 @@ export async function synthesizeBulbul(text, targetLang, apiKey) {
 }
 
 // 9. Sarvam Saaras v4 (codemix STT for Voice Coach & Voice Expense Dictation)
-export async function transcribeSaaras(audioFile, apiKey) {
+export async function transcribeSaarasDetailed(audioFile, apiKey, languageCode = "unknown") {
   const fd = new FormData();
   fd.append("file", audioFile, audioFile.name || "audio.webm");
   fd.append("model", "saaras:v4");
   fd.append("mode", "codemix");
-  fd.append("language_code", "unknown");
+  const lang = String(languageCode || "unknown");
+  fd.append("language_code", lang === "auto" || lang === "mixed" ? "unknown" : lang);
   const resp = await fetch(`${SARVAM_BASE}/speech-to-text`, {
     method: "POST",
     headers: { "api-subscription-key": apiKey },
     body: fd,
   });
-  if (!resp.ok) throw new Error(`Saaras failed (${resp.status}): ${await resp.text()}`);
+  if (!resp.ok) throw new Error(`Saaras failed (${resp.status})`);
   const data = await resp.json();
-  return data.transcript || "";
+  return {
+    transcript: data.transcript || "",
+    language_code: data.language_code || null,
+    language_probability: data.language_probability ?? null,
+    model: "saaras:v4",
+    mode: "codemix",
+  };
+}
+
+export async function transcribeSaaras(audioFile, apiKey) {
+  const detailed = await transcribeSaarasDetailed(audioFile, apiKey, "unknown");
+  return detailed.transcript || "";
 }
 
 // 10. Sarvam 105B Ledger + Budget Coach

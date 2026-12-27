@@ -8,6 +8,7 @@ import {
   translateMayura,
   synthesizeBulbul,
   transcribeSaaras,
+  transcribeSaarasDetailed,
   answerCoach105B,
   negotiateMerchant105B,
   auditSubscriptions105B,
@@ -70,6 +71,17 @@ import {
   MONEY_IQ_QUESTIONS,
   STAMP_CATALOG,
 } from "./buddy.js";
+import { featureFlagPayload, isVoiceEntriesEnabled } from "./flags.js";
+import {
+  draftVoiceEntries,
+  commitVoiceBatch,
+  updateVoiceEntry,
+  removeVoiceEntry,
+  listRecentVoiceEntries,
+  checkVoiceRateLimit,
+  ensureVoiceTables,
+  MAX_AUDIO_SECONDS,
+} from "./voice-entries.js";
 
 const WEBHOOK_ORIGIN = "https://lekha.ranjeetrdhumal.workers.dev";
 let extraTablesReady = false;
@@ -886,6 +898,105 @@ export default {
         const body = await request.json().catch(() => ({}));
         const res = await runAskBuddy(db, userKey, body, env.SARVAM_API_KEY || "");
         return json(res, 200, corsHdr);
+      }
+
+      if (request.method === "GET" && path === "/api/buddy/features") {
+        return json({ ok: true, flags: featureFlagPayload(env) }, 200, corsHdr);
+      }
+
+      if (path.startsWith("/api/buddy/voice")) {
+        if (!isVoiceEntriesEnabled(env)) {
+          return json({ ok: false, error: "Voice entries are disabled" }, 404, corsHdr);
+        }
+        await ensureVoiceTables(db);
+
+        if (request.method === "POST" && path === "/api/buddy/voice/stt") {
+          const rate = await checkVoiceRateLimit(db, userKey);
+          if (!rate.ok) return json({ ok: false, error: rate.error, fallback: "typed" }, 429, corsHdr);
+          try {
+            const fd = await request.formData();
+            const audio = fd.get("audio") || fd.get("file");
+            const language = String(fd.get("language") || "unknown");
+            const demoPreset = String(fd.get("demo_preset") || "");
+            if ((!audio || typeof audio !== "object" || audio.size === 0) && demoPreset) {
+              return json({
+                ok: true,
+                transcript: demoPreset.slice(0, 280),
+                demo_fallback: true,
+                demo_label: "Preset demo transcript — microphone or Sarvam key unused.",
+                max_seconds: MAX_AUDIO_SECONDS,
+              }, 200, corsHdr);
+            }
+            if (!audio || typeof audio !== "object" || audio.size === 0) {
+              return json({ ok: false, error: "No audio received", fallback: "typed", transcript: "" }, 400, corsHdr);
+            }
+            if (!env.SARVAM_API_KEY) {
+              return json({
+                ok: false,
+                error: "Sarvam key unavailable",
+                fallback: "typed",
+                demo_fallback: true,
+                demo_label: "Demo fallback: type the entry or use a labelled preset. No live transcription.",
+                transcript: "",
+              }, 503, corsHdr);
+            }
+            const detailed = await transcribeSaarasDetailed(audio, env.SARVAM_API_KEY, language);
+            return json({
+              ok: true,
+              transcript: String(detailed.transcript || "").trim(),
+              language_code: detailed.language_code,
+              language_probability: detailed.language_probability,
+              model: "saaras:v4",
+              mode: "codemix",
+              demo_fallback: false,
+              audio_discarded: true,
+            }, 200, corsHdr);
+          } catch {
+            return json({ ok: false, error: "Speech transcription failed", fallback: "typed", transcript: "" }, 502, corsHdr);
+          }
+        }
+
+        if (request.method === "POST" && path === "/api/buddy/voice/parse") {
+          const body = await request.json().catch(() => ({}));
+          const state = await getBuddyStatePayload(db, userKey);
+          const res = await draftVoiceEntries(db, userKey, { ...body, goal_name: state.goal_name }, env.SARVAM_API_KEY || "");
+          const after = await getBuddyStatePayload(db, userKey);
+          return json({ ...res, saved_amount: after.saved_amount, balance_changed: false }, res.ok ? 200 : (res.status || 400), corsHdr);
+        }
+
+        if (request.method === "POST" && path === "/api/buddy/voice/commit") {
+          const before = await getBuddyStatePayload(db, userKey);
+          const body = await request.json().catch(() => ({}));
+          const res = await commitVoiceBatch(db, userKey, body);
+          const after = await getBuddyStatePayload(db, userKey);
+          return json({
+            ...res,
+            saved_amount_before: before.saved_amount,
+            saved_amount_after: after.saved_amount,
+            balance_changed: after.saved_amount !== before.saved_amount,
+          }, res.ok ? 200 : (res.status || 400), corsHdr);
+        }
+
+        if (request.method === "GET" && path === "/api/buddy/voice/entries") {
+          const entries = await listRecentVoiceEntries(db, userKey);
+          return json({ ok: true, entries }, 200, corsHdr);
+        }
+
+        if (request.method === "PATCH" && path.startsWith("/api/buddy/voice/entries/")) {
+          const entryId = decodeURIComponent(path.slice("/api/buddy/voice/entries/".length)).trim();
+          const body = await request.json().catch(() => ({}));
+          if (!body.target_entry_id && !entryId) {
+            return json({ ok: false, error: "Ask which event to update before applying a correction." }, 400, corsHdr);
+          }
+          const res = await updateVoiceEntry(db, userKey, entryId, body);
+          return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
+        }
+
+        if (request.method === "POST" && path.startsWith("/api/buddy/voice/entries/") && path.endsWith("/remove")) {
+          const entryId = decodeURIComponent(path.slice("/api/buddy/voice/entries/".length, -"/remove".length)).trim();
+          const res = await removeVoiceEntry(db, userKey, entryId);
+          return json(res, 200, corsHdr);
+        }
       }
 
       if (request.method === "POST" && path === "/api/buddy/wishlist") {
