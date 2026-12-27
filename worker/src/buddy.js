@@ -1,3 +1,5 @@
+import { listUserLoans, computeDebtFreeSunrise } from "./loanEngine.js";
+import { listVoiceEntries } from "./voiceParser.js";
 import {
   SARVAM_BASE,
   LANGUAGES,
@@ -1226,6 +1228,8 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
 
   const goalId = deriveGoalId(worldTheme);
   const setAsideEnabled = Boolean(options?.setAsideEnabled);
+  const voiceEntriesEnabled = Boolean(options?.voiceEntriesEnabled);
+  const loanPreviewEnabled = Boolean(options?.loanPreviewEnabled);
   const nowMs = options?.nowMs ?? Date.now();
   const garden = gardenRes?.results || [];
   const gardenTotal = garden.reduce((acc, g) => acc + Number(g.contributed_amount || 0), 0);
@@ -1302,12 +1306,99 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
     };
   }
 
+  // Small game changes: Bus-stop sapling + Weekly story + Debt-free sunrise (honest, supportive, non-manipulative)
+  const nonSeedConfirmed = allActiveSaves.filter((r) => !isDemoSeedRow(isDemo, r));
+  const hasConfirmedDecision = allActiveSaves.length > 0;
+  const hasReportedContribution = setAsidePayload
+    ? (setAsidePayload.ledger || []).some((e) => e.entry_type === "contribution" && Number(e.amount_paise || 0) > 0)
+    : false;
+  const day7Checkins = setAsidePayload
+    ? (setAsidePayload.retention?.checkins || []).filter((c) => Number(c.milestone_day) === 7 && c.status !== "skip")
+    : [];
+  const day7RetainedPaise = day7Checkins.reduce((acc, c) => acc + Math.max(0, Number(c.reported_remaining_paise || 0)), 0);
+  const saplingStage = day7RetainedPaise > 0 ? 3 : (hasReportedContribution ? 2 : (hasConfirmedDecision ? 1 : 0));
+  const saplingSource =
+    saplingStage === 3
+      ? "Day-7 retention check · ₹" + Math.round(day7RetainedPaise / 100).toLocaleString("en-IN") + " reported still held"
+      : saplingStage === 2
+        ? "Watered by your reported transfer (self-reported)"
+        : saplingStage === 1
+          ? "Planted by your confirmed lower-cost decision"
+          : "Confirm a lower-cost choice to plant your Bus-Stop Sapling";
+  const busStopSapling = {
+    stage: saplingStage,
+    stage_label: ["Seed", "Sapling planted", "Sapling watered", "Leaf grown"][saplingStage],
+    source_label: saplingSource,
+    day7_retained_inr: Math.round(day7RetainedPaise / 100),
+    confirmed_decisions_count: nonSeedConfirmed.length,
+  };
+
+  // Weekly story: decision, set aside, reported held (Unknown if unreported), review rewarded at most once/week
+  const weekBoundsForStory = getCurrentIstWeekBounds(nowMs);
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS weekly_story_reviews (id TEXT PRIMARY KEY, user_key TEXT NOT NULL, week_start_ist TEXT NOT NULL, xp_awarded INTEGER NOT NULL DEFAULT 25, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(user_key, week_start_ist))"
+    )
+    .run()
+    .catch(() => {});
+  const storyReviewRow = await db
+    .prepare("SELECT id, xp_awarded, created_at FROM weekly_story_reviews WHERE user_key = ? AND week_start_ist = ?")
+    .bind(userKey, weekBoundsForStory.week_start_date)
+    .first()
+    .catch(() => null);
+  const allCheckins = setAsidePayload?.retention?.checkins || [];
+  const answeredCheckins = allCheckins.filter((c) => c.status !== "skip");
+  const retentionReported = answeredCheckins.length > 0;
+  const reportedHeldInr = retentionReported
+    ? Math.round(answeredCheckins.reduce((acc, c) => acc + Math.max(0, Number(c.reported_remaining_paise || 0)), 0) / 100)
+    : null;
+  const openSetAsideInr = setAsidePayload?.open_to_set_aside_inr || 0;
+  const weeklyStory = {
+    week_start_ist: weekBoundsForStory.week_start_date,
+    week_range_label: weeklyWrapped.week_range_label,
+    decisions_this_week: weeklyWrapped.weekly_decisions_count || 0,
+    spent_less_this_week_inr: setAsidePayload ? setAsidePayload.weekly.spent_less_inr : weeklyWrapped.weekly_saved_inr,
+    money_set_aside_this_week_inr: setAsidePayload ? setAsidePayload.weekly.moved_inr : 0,
+    money_still_reported_held_inr: reportedHeldInr,
+    retention_status: retentionReported ? "reported" : "unknown",
+    retention_label: retentionReported ? "₹" + reportedHeldInr.toLocaleString("en-IN") + " reported held" : "Unknown (not checked yet)",
+    next_voluntary_action:
+      openSetAsideInr > 0
+        ? "Optional: review ₹" + openSetAsideInr.toLocaleString("en-IN") + " still open to set aside"
+        : "Optional: check in on your savings whenever it suits you",
+    review_rewarded_this_week: Boolean(storyReviewRow),
+    review_xp_this_week: Number(storyReviewRow?.xp_awarded || 0),
+    public_debt_balances_shown: false,
+    no_forced_streaks: true,
+  };
+  if (storyReviewRow) {
+    effectiveXp += Number(storyReviewRow.xp_awarded || 0);
+  }
+
+  let loansList = [];
+  let debtFreeSunrise = null;
+  if (loanPreviewEnabled) {
+    loansList = await listUserLoans(db, userKey).catch(() => []);
+    debtFreeSunrise = computeDebtFreeSunrise(loansList[0] || null);
+  }
+  let voiceEntries = [];
+  if (voiceEntriesEnabled) {
+    voiceEntries = await listVoiceEntries(db, userKey, 20).catch(() => []);
+  }
+
   return {
     ok: true,
     user_key: userKey,
     goal_id: goalId,
     is_demo: isDemo,
     set_aside_enabled: setAsideEnabled,
+    voice_entries_enabled: voiceEntriesEnabled,
+    loan_preview_enabled: loanPreviewEnabled,
+    bus_stop_sapling: busStopSapling,
+    weekly_story: weeklyStory,
+    debt_free_sunrise: debtFreeSunrise,
+    loans: loansList,
+    voice_entries: voiceEntries,
     goal_name: goalName,
     goal_target: goalTarget,
     world_theme: worldTheme,
@@ -2335,5 +2426,47 @@ export async function generateStatementMissions(db, userKey, statementText = "")
     generated_missions: finalMissions,
     monthly_savings_potential_inr: finalMissions.reduce((a, m) => a + m.save_amount * 4, 0),
     state: await getBuddyStatePayload(db, userKey),
+  };
+}
+
+
+export async function claimWeeklyStoryReview(db, userKey, nowMs = Date.now(), options = {}) {
+  await ensureBuddyTables(db);
+  await db
+    .prepare(
+      "CREATE TABLE IF NOT EXISTS weekly_story_reviews (id TEXT PRIMARY KEY, user_key TEXT NOT NULL, week_start_ist TEXT NOT NULL, xp_awarded INTEGER NOT NULL DEFAULT 25, created_at TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(user_key, week_start_ist))"
+    )
+    .run()
+    .catch(() => {});
+  const bounds = getCurrentIstWeekBounds(nowMs);
+  const existing = await db
+    .prepare("SELECT * FROM weekly_story_reviews WHERE user_key = ? AND week_start_ist = ?")
+    .bind(userKey, bounds.week_start_date)
+    .first()
+    .catch(() => null);
+  if (existing) {
+    const state = await getBuddyStatePayload(db, userKey, { ...options, nowMs });
+    return {
+      ok: true,
+      already_rewarded: true,
+      xp_awarded: 0,
+      week_start_ist: bounds.week_start_date,
+      note: "Weekly review habit already rewarded once this week.",
+      state,
+    };
+  }
+  const id = "wsr_" + crypto.randomUUID().slice(0, 12);
+  await db
+    .prepare("INSERT INTO weekly_story_reviews (id, user_key, week_start_ist, xp_awarded) VALUES (?, ?, ?, 25)")
+    .bind(id, userKey, bounds.week_start_date)
+    .run();
+  const state = await getBuddyStatePayload(db, userKey, { ...options, nowMs });
+  return {
+    ok: true,
+    already_rewarded: false,
+    xp_awarded: 25,
+    week_start_ist: bounds.week_start_date,
+    note: "Weekly review habit rewarded (+25 XP, max once per week — even if you needed funds back).",
+    state,
   };
 }

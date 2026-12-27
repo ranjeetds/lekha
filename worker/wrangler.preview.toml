@@ -5,6 +5,8 @@ account_id = "4194da7f9650860bd1f6d964c9a26805"
 
 [vars]
 SET_ASIDE_V2 = "1"
+VOICE_ENTRIES_V1 = "1"
+LOAN_PREVIEW_V1 = "1"
 
 [[d1_databases]]
 binding = "DB"

@@ -183,6 +183,31 @@
             </div>
           </div>
 
+          
+          <!-- VOICE ENTRIES V1: Visible Mic on Home -->
+          <div class="vl-voice-card hidden" id="homeVoiceEntryCard">
+            <div>
+              <strong>Speak once, review once</strong>
+              <span>Marathi, Hindi, English · Sarvam Saaras v4</span>
+            </div>
+            <button type="button" class="vl-mic-pill" id="homeVoiceMicBtn" aria-label="Record voice entry">🎙 Speak</button>
+          </div>
+
+          <!-- WEEKLY STORY: Honest weekly check-in (no public debt balances, no forced streaks) -->
+          <div class="vl-story-card hidden" id="weeklyStoryCard">
+            <div class="section-head" style="margin-bottom:4px;">
+              <strong>Weekly Story</strong>
+              <span class="section-note" id="weeklyStoryRange">This week</span>
+            </div>
+            <div class="vl-story-grid">
+              <div><span>Decisions</span><strong id="weeklyStoryDecisions">0 · ₹0</strong></div>
+              <div><span>Set aside</span><strong id="weeklyStorySetAside">₹0</strong></div>
+              <div><span>Still held</span><strong id="weeklyStoryHeld">Unknown</strong></div>
+            </div>
+            <p class="section-note" id="weeklyStoryNextAction" style="margin:4px 0 8px;"></p>
+            <button type="button" class="sa-pill-btn" id="weeklyStoryClaimBtn">Log weekly review (+25 XP · max 1/week)</button>
+          </div>
+
           <!-- Statement Scanner Banner -->
           <button type="button" class="scanner-banner" id="homeJumpScannerBtn">
             <div class="scanner-banner-left">
@@ -289,6 +314,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
               <span id="askMicLabel">Tap to speak</span>
             </button>
+            <button type="button" class="dock-btn hidden" id="askVoiceEntryBtn" aria-label="Log voice entries" title="Voice Entry Review">🎙 Log</button>
             <button type="button" class="dock-btn dock-kbd" id="askKbdBtn" aria-label="Type your question">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6" y2="9"/><line x1="10" y1="9" x2="10" y2="9"/><line x1="14" y1="9" x2="14" y2="9"/><line x1="18" y1="9" x2="18" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>
               <span>Type</span>
@@ -349,6 +375,80 @@
               <span class="section-note hidden" id="islandLastCheckedLabel"></span>
             </div>
           </div>
+
+          
+          <!-- BUS-STOP SAPLING (Small game change: source-attributed progression) -->
+          <div class="vl-sapling-card hidden" id="busStopSaplingCard">
+            <div class="vl-sapling-row">
+              <span class="vl-sapling-icon" id="saplingStageIcon">🌱</span>
+              <div>
+                <strong id="saplingStageLabel">Bus-stop sapling · Seed</strong>
+                <div class="section-note" id="saplingSourceLabel">Confirm a lower-cost choice to plant your sapling.</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- LOAN PAYOFF PREVIEW (LOAN_PREVIEW_V1): Collapsed accordion under Goals / My World -->
+          <details class="vl-loan-acc hidden" id="loanPayoffAccordion">
+            <summary>
+              <span>🏦 Loan payoff preview (estimate)</span>
+              <span class="section-note">Tap to expand ▾</span>
+            </summary>
+            <div style="margin-top:10px;">
+              <div class="vl-sunrise-box">
+                <strong id="loanSunriseLabel">🌅 Debt-free sunrise · Add a loan to preview</strong>
+                <div class="progress-track" style="height:6px;margin:6px 0;"><div class="progress-fill" id="loanSunriseBar" style="width:4%"></div></div>
+                <div class="section-note" id="loanSunriseNote">Permanent sunrise reflects actual recorded principal progress only — never hypothetical interest.</div>
+              </div>
+              <div class="vl-loan-grid">
+                <label>Outstanding principal (₹)<input type="number" id="loanPrincipalInput" value="3000000" min="0" /></label>
+                <label>Annual interest rate (%)<input type="number" id="loanRateInput" value="8.5" step="0.05" min="0" max="100" /></label>
+                <label>Current EMI (₹)<input type="number" id="loanEmiInput" value="30000" min="0" /></label>
+                <label>Next payment date<input type="date" id="loanNextDateInput" value="2027-01-05" /></label>
+                <label>Rate type
+                  <select id="loanRateTypeSelect">
+                    <option value="floating" selected>Floating</option>
+                    <option value="fixed">Fixed</option>
+                    <option value="unknown">Unknown</option>
+                  </select>
+                </label>
+                <label>Loan structure
+                  <select id="loanStructureSelect">
+                    <option value="reducing_balance_term" selected>Reducing-balance term</option>
+                    <option value="revolving_credit">Revolving credit (unsupported)</option>
+                    <option value="moratorium">Moratorium (unsupported)</option>
+                  </select>
+                </label>
+                <label>One-off extra (₹ · default)<input type="number" id="loanOneOffInput" value="280" min="0" /></label>
+                <label>Recurring monthly extra (₹)<input type="number" id="loanRecurringInput" value="3000" min="0" /></label>
+                <label>Prepayment fee (% · blank=RBI/unknown)<input type="number" id="loanFeePctInput" placeholder="Check contract" step="0.1" min="0" /></label>
+                <label>Lender min prepayment (₹)<input type="number" id="loanMinPrepayInput" value="0" min="0" /></label>
+                <label>Revised EMI if rate rises (₹)<input type="number" id="loanRevisedEmiInput" placeholder="Optional" min="0" /></label>
+                <label>Borrower type
+                  <select id="loanBorrowerSelect">
+                    <option value="individual_non_business" selected>Individual (non-business)</option>
+                    <option value="business">Business</option>
+                    <option value="unknown">Unknown</option>
+                  </select>
+                </label>
+              </div>
+              <label style="display:flex;align-items:center;gap:6px;font-size:0.8rem;margin:6px 0 10px;">
+                <input type="checkbox" id="loanRepeatMonthlyToggle" />
+                Switch default from one-off to recurring monthly prepayment
+              </label>
+              <button type="button" class="btn-primary btn-full" id="loanRunPreviewBtn">Calculate payoff estimate</button>
+              <div id="loanPreviewOutput" class="hidden" style="margin-top:10px;"></div>
+
+              <hr style="border:none;border-top:1px solid #e2e8f0;margin:14px 0;" />
+              <strong style="font-size:0.86rem;">Prepay vs build savings (educational)</strong>
+              <div class="vl-loan-grid">
+                <label>Assumed after-tax return (%)<input type="number" id="loanUserReturnInput" value="6.0" step="0.5" /></label>
+                <label>Protected emergency reserve (₹)<input type="number" id="loanEmergencyReserveInput" value="50000" min="0" /></label>
+              </div>
+              <button type="button" class="btn-ghost btn-full" id="loanRunCompareBtn">Compare prepay vs savings</button>
+              <div id="loanCompareOutput" class="hidden" style="margin-top:10px;"></div>
+            </div>
+          </details>
 
           <!-- 5-Stage Evolution Track -->
           <div class="section-block">
@@ -939,7 +1039,43 @@
   </div>
 
   <script src="/app.js?v=8.0" defer></script>
+  
+      <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Speak once, review once -->
+      <div class="sheet-backdrop hidden" id="voiceEntryModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="voiceModalTitle">🎙 Voice Entry · Speak once, review once</h3>
+            <button type="button" class="sheet-close" id="voiceCloseBtn" aria-label="Close voice entry">✕</button>
+          </div>
+          <div class="vl-privacy-note">
+            <strong>Privacy before mic permission:</strong> Sarvam Saaras v4 processes your short clip on the server and discards audio immediately. Never dictate PINs, OTPs, CVVs, or login credentials.
+          </div>
+          <div class="vl-controls-row">
+            <select id="voiceLangSelect" class="lang-select" aria-label="Spoken language">
+              <option value="unknown" selected>Auto-detect (MR/HI/EN)</option>
+              <option value="mr-IN">मराठी (Marathi)</option>
+              <option value="hi-IN">हिन्दी (Hindi)</option>
+              <option value="en-IN">English (India)</option>
+            </select>
+            <button type="button" class="vl-mic-pill" id="voiceRecToggleBtn">🎙 Tap to start (20s max)</button>
+            <button type="button" class="sa-pill-btn hidden" id="voiceRecCancelBtn">Cancel</button>
+          </div>
+          <div class="vl-rec-timer hidden" id="voiceRecTimer">● Recording · 0:20 left</div>
+          <textarea id="voiceTypedInput" class="vl-typed-area" placeholder="Typed fallback: e.g. आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले..."></textarea>
+          <div class="vl-controls-row">
+            <button type="button" class="btn-primary" id="voiceParseBtn" style="flex:1;">Review draft</button>
+            <button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">Demo Marathi utterance (demo data)</button>
+          </div>
+          <p class="section-note" id="voiceStatusNote" style="margin:4px 0 8px;"></p>
+          <div id="voiceReviewContainer" class="hidden"></div>
+          <div id="voicePostConfirmBox" class="hidden" style="margin-top:10px;">
+            <button type="button" class="btn-primary btn-full" id="voiceSetAsideNowBtn">Set aside up to ₹280 →</button>
+          </div>
+        </div>
+      </div>
+
   <script src="/set-aside.js?v=8.0" defer></script>
+  <script src="/voice-loan.js?v=1.0" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>

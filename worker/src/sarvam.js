@@ -331,12 +331,14 @@ export async function synthesizeBulbul(text, targetLang, apiKey) {
 }
 
 // 9. Sarvam Saaras v4 (codemix STT for Voice Coach & Voice Expense Dictation)
-export async function transcribeSaaras(audioFile, apiKey) {
+export async function transcribeSaaras(audioFile, apiKey, languageCode = "unknown") {
+  const allowedLangs = new Set(["unknown", "mr-IN", "hi-IN", "en-IN", "ta-IN", "te-IN", "bn-IN", "gu-IN", "kn-IN", "ml-IN", "pa-IN", "od-IN"]);
+  const lang = allowedLangs.has(languageCode) ? languageCode : "unknown";
   const fd = new FormData();
   fd.append("file", audioFile, audioFile.name || "audio.webm");
   fd.append("model", "saaras:v4");
   fd.append("mode", "codemix");
-  fd.append("language_code", "unknown");
+  fd.append("language_code", lang);
   const resp = await fetch(`${SARVAM_BASE}/speech-to-text`, {
     method: "POST",
     headers: { "api-subscription-key": apiKey },

@@ -2591,3 +2591,56 @@ button, input, select, textarea {
   justify-content: space-between;
   gap: 6px;
 }
+
+
+/* === Voice Entries (VOICE_ENTRIES_V1), Loan Payoff Preview (LOAN_PREVIEW_V1) & Small Game Cards === */
+.vl-voice-card { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:12px 14px; margin:0 0 12px; background:#fff; border:1px solid #e6ece8; border-radius:16px; box-shadow:0 2px 8px rgba(15,35,28,0.04); }
+.vl-voice-card strong { display:block; font-size:0.92rem; color:#18241e; }
+.vl-voice-card span { display:block; font-size:0.78rem; color:#5a6b62; }
+.vl-mic-pill { display:inline-flex; align-items:center; gap:6px; padding:9px 14px; border-radius:999px; border:none; background:#166534; color:#fff; font-weight:600; font-size:0.84rem; cursor:pointer; white-space:nowrap; }
+.vl-mic-pill.is-recording { background:#b91c1c; }
+.vl-privacy-note { font-size:0.78rem; color:#475569; background:#f8faf9; border:1px solid #e2e8f0; border-radius:10px; padding:8px 10px; margin-bottom:10px; line-height:1.4; }
+.vl-controls-row { display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+.vl-rec-timer { font-size:0.8rem; font-weight:600; color:#b91c1c; }
+.vl-typed-area { width:100%; min-height:68px; border:1px solid #d5dfd9; border-radius:12px; padding:10px; font-family:inherit; font-size:0.9rem; resize:vertical; margin-bottom:8px; background:#fff; color:#18241e; }
+.vl-summary-strip { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin:10px 0; }
+.vl-summary-strip > div { background:#f6faf7; border:1px solid #e1ece5; border-radius:10px; padding:8px; text-align:center; }
+.vl-summary-strip span { display:block; font-size:0.7rem; color:#5a6b62; }
+.vl-summary-strip strong { font-size:0.95rem; color:#18241e; }
+.vl-entry-list { display:flex; flex-direction:column; gap:8px; margin:8px 0; }
+.vl-entry-row { background:#fff; border:1px solid #e2e8f0; border-radius:12px; padding:10px; }
+.vl-entry-top { display:flex; align-items:center; justify-content:space-between; gap:6px; margin-bottom:8px; }
+.vl-check { display:flex; align-items:center; gap:6px; font-size:0.82rem; font-weight:600; text-transform:capitalize; }
+.vl-flow-pill { font-size:0.7rem; padding:2px 8px; border-radius:999px; font-weight:600; text-transform:uppercase; }
+.vl-pill-out { background:#fef2f2; color:#991b1b; }
+.vl-pill-in { background:#ecfdf5; color:#166534; }
+.vl-pill-none { background:#f1f5f9; color:#475569; }
+.vl-remove-btn { border:none; background:transparent; color:#64748b; cursor:pointer; font-size:0.9rem; padding:2px 6px; }
+.vl-entry-edit { display:flex; gap:6px; align-items:center; }
+.vl-amt-input { width:92px; padding:6px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.86rem; }
+.vl-cat-input { flex:1; padding:6px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; }
+.vl-date-pill { font-size:0.72rem; color:#64748b; white-space:nowrap; }
+.vl-alt-card { background:#fffbeb; border:1px dashed #d97706; border-radius:12px; padding:10px 12px; margin:10px 0; font-size:0.84rem; color:#78350f; }
+.vl-alt-kicker { display:block; font-size:0.68rem; font-weight:700; letter-spacing:0.04em; color:#b45309; margin-bottom:4px; }
+.vl-clarify-box { background:#fff7ed; border:1px solid #fdba74; border-radius:12px; padding:10px 12px; font-size:0.84rem; color:#7c2d12; }
+.vl-note-banner { font-size:0.8rem; color:#475569; background:#f8fafc; border-radius:8px; padding:6px 10px; margin:6px 0; }
+.vl-sapling-card, .vl-story-card { background:#fff; border:1px solid #e6ece8; border-radius:16px; padding:12px 14px; margin:0 0 12px; }
+.vl-sapling-row { display:flex; align-items:center; gap:10px; }
+.vl-sapling-icon { font-size:1.5rem; }
+.vl-story-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:8px 0; }
+.vl-story-grid > div { background:#f8faf9; border-radius:10px; padding:8px; }
+.vl-story-grid span { display:block; font-size:0.68rem; color:#64748b; }
+.vl-story-grid strong { font-size:0.82rem; color:#18241e; }
+.vl-loan-acc { background:#fff; border:1px solid #e6ece8; border-radius:16px; padding:12px 14px; margin:0 0 14px; }
+.vl-loan-acc summary { font-weight:700; font-size:0.94rem; color:#18241e; cursor:pointer; list-style:none; display:flex; justify-content:space-between; align-items:center; }
+.vl-loan-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:10px 0; }
+.vl-loan-grid label { display:flex; flex-direction:column; gap:3px; font-size:0.75rem; color:#475569; }
+.vl-loan-grid input, .vl-loan-grid select { padding:7px 8px; border:1px solid #cbd5e1; border-radius:8px; font-size:0.84rem; background:#fff; color:#18241e; }
+.vl-estimate-badge { display:inline-block; font-size:0.7rem; font-weight:600; color:#166534; background:#ecfdf5; border:1px solid #bbf7d0; border-radius:999px; padding:3px 10px; margin:8px 0; }
+.vl-loan-table { width:100%; border-collapse:collapse; font-size:0.78rem; margin:6px 0; }
+.vl-loan-table th, .vl-loan-table td { border-bottom:1px solid #e2e8f0; padding:6px 4px; text-align:left; vertical-align:top; }
+.vl-loan-table th { color:#64748b; font-weight:600; font-size:0.72rem; }
+.vl-infeasible { color:#b91c1c; font-weight:600; font-size:0.78rem; }
+.vl-rbi-note { font-size:0.76rem; color:#475569; background:#f8fafc; border-radius:8px; padding:8px; margin:8px 0; line-height:1.4; }
+.vl-rate-rise-box { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:8px 10px; font-size:0.78rem; color:#78350f; margin:8px 0; }
+.vl-sunrise-box { background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px; margin:10px 0; font-size:0.8rem; }

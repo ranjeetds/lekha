@@ -69,6 +69,7 @@ import {
   generateStatementMissions,
   MONEY_IQ_QUESTIONS,
   STAMP_CATALOG,
+  claimWeeklyStoryReview,
 } from "./buddy.js";
 import {
   isSetAsideV2Enabled,
@@ -82,6 +83,21 @@ import {
   updatePilotCohort,
   computePilotOutcomeMetrics,
 } from "./setAside.js";
+import {
+  isVoiceEntriesEnabled,
+  parseVoiceDraft,
+  commitVoiceDraftBatch,
+  correctVoiceEntry,
+  listVoiceEntries,
+  MAX_VOICE_AUDIO_BYTES,
+} from "./voiceParser.js";
+import {
+  isLoanPreviewEnabled,
+  buildLoanPayoffPreview,
+  comparePrepayVsSavings,
+  listUserLoans,
+  saveUserLoan,
+} from "./loanEngine.js";
 
 const WEBHOOK_ORIGIN = "https://lekha.ranjeetrdhumal.workers.dev";
 let extraTablesReady = false;
@@ -825,6 +841,158 @@ export default {
     }
 
 
+
+    // Voice Entries APIs (feature-flagged via VOICE_ENTRIES_V1; Saaras v4 + Sarvam 105B deterministic draft-only)
+    if (request.method === "OPTIONS" && (path.startsWith("/api/voice/") || path.startsWith("/api/loans"))) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization, x-buddy-key",
+        },
+      });
+    }
+
+    if (path.startsWith("/api/voice/")) {
+      const corsHdr = { "access-control-allow-origin": "*", "cache-control": "no-store" };
+      if (!isVoiceEntriesEnabled(env, request)) {
+        return json({ ok: false, error: "Voice entries preview is not enabled." }, 404, corsHdr);
+      }
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+      const userKey = getBuddyUserKey(request, maybeUser);
+      const buddyOpts = {
+        setAsideEnabled: isSetAsideV2Enabled(env, request),
+        voiceEntriesEnabled: true,
+        loanPreviewEnabled: isLoanPreviewEnabled(env, request),
+      };
+
+      if (request.method === "POST" && path === "/api/voice/transcribe") {
+        try {
+          const ct = (request.headers.get("content-type") || "").toLowerCase();
+          if (!ct.includes("multipart/form-data")) {
+            return json({ ok: false, error: "Expected multipart/form-data audio upload." }, 400, corsHdr);
+          }
+          const fd = await request.formData();
+          const audio = fd.get("audio") || fd.get("file");
+          const lang = String(fd.get("language_code") || "unknown").trim();
+          const durationSec = Number(fd.get("duration_sec") || 0);
+          if (Number.isFinite(durationSec) && durationSec > 20.5) {
+            return json({ ok: false, error: "Audio clip exceeds the 20-second limit." }, 400, corsHdr);
+          }
+          if (!audio || typeof audio === "string") {
+            return json({ ok: false, error: "Audio file is required." }, 400, corsHdr);
+          }
+          if (Number(audio.size || 0) > MAX_VOICE_AUDIO_BYTES) {
+            return json({ ok: false, error: "Audio clip exceeds maximum size for a 20-second recording." }, 413, corsHdr);
+          }
+          if (!env.SARVAM_API_KEY) {
+            return json(
+              {
+                ok: true,
+                demo_fallback: true,
+                model: "saaras:v4",
+                transcript: "",
+                note: "Live speech key unavailable — use typed input or preset demo utterance.",
+              },
+              200,
+              corsHdr
+            );
+          }
+          // Process audio immediately via Saaras v4 and discard without logging or persisting
+          const transcript = await transcribeSaaras(audio, env.SARVAM_API_KEY, lang);
+          return json(
+            {
+              ok: true,
+              demo_fallback: false,
+              model: "saaras:v4",
+              language_code: lang,
+              transcript: String(transcript || "").trim(),
+              audio_discarded: true,
+            },
+            200,
+            corsHdr
+          );
+        } catch (err) {
+          return json({ ok: false, error: "Speech transcription failed. Please use typed fallback." }, 502, corsHdr);
+        }
+      }
+
+      if (request.method === "POST" && path === "/api/voice/parse") {
+        const body = await request.json().catch(() => ({}));
+        const currentState = await getBuddyStatePayload(db, userKey, buddyOpts);
+        const draft = await parseVoiceDraft(
+          body.text || "",
+          {
+            goal_id: currentState.goal_id,
+            skipLlm: Boolean(body.skip_llm),
+            nowMs: body.now_ms ? Number(body.now_ms) : Date.now(),
+          },
+          env.SARVAM_API_KEY || ""
+        );
+        return json({ ...draft, draft_only: true, balance_changed: false }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/voice/commit") {
+        const body = await request.json().catch(() => ({}));
+        const currentState = await getBuddyStatePayload(db, userKey, buddyOpts);
+        const res = await commitVoiceDraftBatch(db, userKey, currentState.goal_id, body, buddyOpts);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/voice/correct") {
+        const body = await request.json().catch(() => ({}));
+        const res = await correctVoiceEntry(db, userKey, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "GET" && path === "/api/voice/entries") {
+        const entries = await listVoiceEntries(db, userKey, 30);
+        return json({ ok: true, entries }, 200, corsHdr);
+      }
+
+      return json({ ok: false, error: "Unknown voice endpoint" }, 404, corsHdr);
+    }
+
+    // Loan Payoff Preview APIs (feature-flagged via LOAN_PREVIEW_V1; deterministic integer-paise, pure read-only scenarios)
+    if (path === "/api/loans" || path.startsWith("/api/loans/")) {
+      const corsHdr = { "access-control-allow-origin": "*", "cache-control": "no-store" };
+      if (!isLoanPreviewEnabled(env, request)) {
+        return json({ ok: false, error: "Loan payoff preview is not enabled." }, 404, corsHdr);
+      }
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+      const userKey = getBuddyUserKey(request, maybeUser);
+
+      if (request.method === "GET" && path === "/api/loans") {
+        const loans = await listUserLoans(db, userKey);
+        return json({ ok: true, loans }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/loans") {
+        const body = await request.json().catch(() => ({}));
+        const res = await saveUserLoan(db, userKey, body);
+        return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/loans/preview") {
+        const body = await request.json().catch(() => ({}));
+        const preview = buildLoanPayoffPreview(body);
+        return json({ ...preview, read_only_scenario: true, balance_changed: false }, preview.ok ? 200 : 400, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/loans/compare-savings") {
+        const body = await request.json().catch(() => ({}));
+        const cmp = comparePrepayVsSavings(body);
+        return json({ ...cmp, read_only_scenario: true, balance_changed: false }, cmp.ok ? 200 : 400, corsHdr);
+      }
+
+      return json({ ok: false, error: "Unknown loan endpoint" }, 404, corsHdr);
+    }
+
     // Independent Set Aside v2 Ledger & Retention APIs (feature-flagged via SET_ASIDE_V2)
     if (request.method === "OPTIONS" && path.startsWith("/api/set-aside/")) {
       return new Response(null, {
@@ -845,7 +1013,11 @@ export default {
       }
       const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
       const userKey = getBuddyUserKey(request, maybeUser);
-      const buddyOpts = { setAsideEnabled: true };
+      const buddyOpts = {
+        setAsideEnabled: true,
+        voiceEntriesEnabled: isVoiceEntriesEnabled(env, request),
+        loanPreviewEnabled: isLoanPreviewEnabled(env, request),
+      };
 
       if (request.method === "GET" && path === "/api/set-aside/metrics") {
         const res = await computePilotOutcomeMetrics(db);
@@ -937,7 +1109,16 @@ export default {
       const corsHdr = { "access-control-allow-origin": "*", "cache-control": "no-store" };
       const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
       const userKey = getBuddyUserKey(request, maybeUser);
-      const buddyOpts = { setAsideEnabled: isSetAsideV2Enabled(env, request) };
+      const buddyOpts = {
+        setAsideEnabled: isSetAsideV2Enabled(env, request),
+        voiceEntriesEnabled: isVoiceEntriesEnabled(env, request),
+        loanPreviewEnabled: isLoanPreviewEnabled(env, request),
+      };
+
+      if (request.method === "POST" && path === "/api/buddy/weekly-review-claim") {
+        const res = await claimWeeklyStoryReview(db, userKey, Date.now(), buddyOpts);
+        return json(res, 200, corsHdr);
+      }
 
       if (request.method === "GET" && path === "/api/buddy/state") {
         const state = await getBuddyStatePayload(db, userKey, buddyOpts);
