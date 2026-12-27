@@ -1511,3 +1511,194 @@ test("RT-9: /pricing, /api/waitlist, /manifest.webmanifest, /sw.js return 200 OK
     "PWA manifest and service worker files must exist",
   );
 });
+
+
+// ============================================================================
+// REAL SQLITE (node:sqlite) D1-COMPATIBLE REGRESSION SUITE (7410b79 QA FIXES)
+// ============================================================================
+import { DatabaseSync } from "node:sqlite";
+import { readFileSync } from "node:fs";
+import {
+  extractComparisonNumbers,
+  computeConsecutiveStreakDays,
+  computeWeeklyWrapped,
+  getCurrentIstWeekBounds,
+} from "../src/buddy.js";
+
+function createRealSqliteD1() {
+  const sql = new DatabaseSync(":memory:");
+  return {
+    _sql: sql,
+    async exec(q) {
+      sql.exec(q);
+    },
+    prepare(q) {
+      let params = [];
+      return {
+        bind(...a) {
+          params = a;
+          return this;
+        },
+        async run() {
+          return sql.prepare(q).run(...params);
+        },
+        async first() {
+          return sql.prepare(q).get(...params) || null;
+        },
+        async all() {
+          return { results: sql.prepare(q).all(...params) };
+        },
+      };
+    },
+  };
+}
+
+async function sqliteReq(db, user, route, method = "GET", body) {
+  const res = await worker.fetch(
+    new Request("https://example.test/api/buddy/" + route, {
+      method,
+      headers: { "x-buddy-key": user, "content-type": "application/json" },
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    }),
+    { DB: db, SARVAM_API_KEY: "" },
+  );
+  const data = await res.json();
+  if (!res.ok) throw new Error(JSON.stringify(data));
+  return data;
+}
+
+test("SQLite QA-1: Demo save 125 -> edit 150 -> edit 300 (crosses Beach Hut) -> undo -> reload restores exact [4750, 450, 4]", async () => {
+  const db = createRealSqliteD1();
+  const user = "demo:sqlite_qa1";
+  const snap = async () => {
+    const s = await sqliteReq(db, user, "state");
+    return { saved: s.saved_amount, xp: s.xp, streak: s.streak_days, beachHut: s.milestones.find((m) => m.id === "beach_hut")?.unlocked };
+  };
+
+  const start = await snap();
+  assert.deepEqual([start.saved, start.xp, start.streak, start.beachHut], [4750, 450, 4, false]);
+
+  const r = await sqliteReq(db, user, "save", "POST", { confirmed: true, amount: 125, source: "Cook dinner at home" });
+  const saved = await snap();
+  assert.deepEqual([saved.saved, saved.xp, saved.streak, saved.beachHut], [4875, 500, 5, false]);
+
+  await sqliteReq(db, user, "history/" + r.save_id, "PATCH", { amount: 150 });
+  const edited = await snap();
+  assert.deepEqual([edited.saved, edited.xp, edited.streak, edited.beachHut], [4900, 500, 5, false]);
+
+  // Cross ₹5,000 Beach Hut milestone (+120 XP)
+  await sqliteReq(db, user, "history/" + r.save_id, "PATCH", { amount: 300 });
+  const crossed = await snap();
+  assert.deepEqual([crossed.saved, crossed.xp, crossed.streak, crossed.beachHut], [5050, 620, 5, true]);
+
+  // Undo and reread -> exact baseline restored!
+  await sqliteReq(db, user, "history/" + r.save_id + "/undo", "POST");
+  const restored = await snap();
+  assert.deepEqual([restored.saved, restored.xp, restored.streak, restored.beachHut], [4750, 450, 4, false]);
+});
+
+test("SQLite QA-2: Personal account save/edit/undo restores [0, 0, 0] and never treats personal rows as demo seeds", async () => {
+  const db = createRealSqliteD1();
+  const user = "user:sqlite_qa2";
+  const snap = async () => {
+    const s = await sqliteReq(db, user, "state");
+    return [s.saved_amount, s.xp, s.streak_days];
+  };
+
+  assert.deepEqual(await snap(), [0, 0, 0]);
+  const r = await sqliteReq(db, user, "save", "POST", {
+    confirmed: true,
+    amount: 125,
+    source: "Skipped weekend lounge & hosted at home", // identical to demo seed text, must NOT be treated as seed!
+  });
+  assert.deepEqual(await snap(), [125, 50, 1]);
+  await sqliteReq(db, user, "history/" + r.save_id, "PATCH", { amount: 150 });
+  assert.deepEqual(await snap(), [150, 50, 1]);
+  await sqliteReq(db, user, "history/" + r.save_id + "/undo", "POST");
+  assert.deepEqual(await snap(), [0, 0, 0]);
+});
+
+test("SQLite QA-3: Consecutive calendar days handle same-day duplicates and gaps accurately", () => {
+  assert.equal(computeConsecutiveStreakDays([]), 0);
+  assert.equal(computeConsecutiveStreakDays(["2026-12-27", "2026-12-27"]), 1); // two saves on one day -> 1
+  assert.equal(computeConsecutiveStreakDays(["2026-12-27", "2026-12-26", "2026-12-25"]), 3);
+  assert.equal(computeConsecutiveStreakDays(["2026-12-27", "2026-12-26", "2026-12-24"]), 2); // gap on Dec 25 -> 2
+});
+
+test("SQLite QA-4: Comparison extraction separates counts/durations from currency, keeps equal/zero fares, and detects missing alternatives", async () => {
+  const db = createRealSqliteD1();
+  const user = "user:sqlite_qa4";
+
+  const cases = [
+    ["equal-both", "Bus and metro both cost ₹50. What do I save if I take the metro?", 0, "no_difference"],
+    ["equal-explicit", "₹50 bus versus ₹50 metro", 0, "no_difference"],
+    ["missing-bus", "I could take a bus instead of a ₹320 taxi. What do I save?", 0, "needs_clarification"],
+    ["missing-unknown", "₹320 taxi, unknown bus fare", 0, "needs_clarification"],
+    ["count-per-trip", "I take 2 trips this week. Cab ₹320 versus bus ₹40. How much do I save per trip?", 280, "saving"],
+    ["count-both-trips", "I take 2 trips this week. Cab ₹320 versus bus ₹40. How much do I save for both trips?", 560, "saving"],
+    ["free-walk", "Should I walk instead of a ₹320 taxi?", 320, "saving"],
+  ];
+
+  for (const [id, text, expectedSave, expectedType] of cases) {
+    const r = await sqliteReq(db, user, "ask", "POST", { text, language: "en-IN", persona: "hype" });
+    assert.equal(r.save_amount ?? 0, expectedSave, `[${id}] save_amount mismatch: got ${r.save_amount}, reply: ${r.reply_text}`);
+    assert.equal(r.decision_type, expectedType, `[${id}] decision_type mismatch: got ${r.decision_type}`);
+    if (expectedSave === 0) {
+      assert.equal(r.is_saving, false, `[${id}] must not be is_saving when save_amount is 0`);
+      assert.equal(r.credit_allowed_for_asked_option, false);
+    }
+  }
+
+  // Unit check: currency with explicit ₹0 fare
+  const z = extractComparisonNumbers("₹320 cab versus ₹0 walking");
+  assert.equal(z.expensive, 320);
+  assert.equal(z.cheap, 0);
+  assert.equal(z.diff, 320);
+});
+
+test("SQLite QA-5: Weekly Money Wrapped scopes strictly to current IST week from full ledger, excludes undone, and preserves all-time progress", async () => {
+  const db = createRealSqliteD1();
+  const user = "user:sqlite_qa5";
+  // Initialize user
+  await sqliteReq(db, user, "state");
+
+  // Insert a prior-week ₹1,000 save (10 days ago), a current-week ₹280 save (now), and an undone current-week ₹500 save
+  const priorTs = new Date(Date.now() - 10 * 86400 * 1000).toISOString();
+  const nowTs = new Date().toISOString();
+  db._sql
+    .prepare(
+      "INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, xp_earned, is_seed, undone, created_at) VALUES (?, ?, ?, ?, 'My Savings Goal', 50, 0, 0, ?)",
+    )
+    .run("sav_prior", user, 1000, "Prior week flight switch", priorTs);
+  db._sql
+    .prepare(
+      "INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, xp_earned, is_seed, undone, created_at) VALUES (?, ?, ?, ?, 'My Savings Goal', 50, 0, 0, ?)",
+    )
+    .run("sav_curr", user, 280, "Bus instead of cab", nowTs);
+  db._sql
+    .prepare(
+      "INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, xp_earned, is_seed, undone, created_at) VALUES (?, ?, ?, ?, 'My Savings Goal', 50, 0, 1, ?)",
+    )
+    .run("sav_undone", user, 500, "Undone coffee save", nowTs);
+
+  // Recompute state via an edit/noop or direct recompute by updating buddy_state via save+undo
+  const tmp = await sqliteReq(db, user, "save", "POST", { confirmed: true, amount: 10, source: "temp" });
+  await sqliteReq(db, user, "history/" + tmp.save_id + "/undo", "POST");
+
+  const st = await sqliteReq(db, user, "state");
+  assert.equal(st.saved_amount, 1280);
+  assert.ok(st.weekly_wrapped, "weekly_wrapped must be present on /api/buddy/state");
+  assert.equal(st.weekly_wrapped.weekly_decisions, 1);
+  assert.equal(st.weekly_wrapped.weekly_saved_inr, 280);
+  assert.equal(st.weekly_wrapped.all_time_saved_inr, 1280);
+  assert.equal(st.weekly_wrapped.all_time_decisions, 2);
+  assert.equal(st.weekly_wrapped.weekly_top_habit, "Bus instead of cab");
+  assert.ok(st.weekly_wrapped.week_range_label.includes("–"), "week_range_label must include date range");
+});
+
+test("QA-6: Frontend has ZERO falsy '|| 4750' fallbacks in app.js and landing.js", () => {
+  const appJs = readFileSync(new URL("../public/app.js", import.meta.url), "utf8");
+  const landingJs = readFileSync(new URL("../public/landing.js", import.meta.url), "utf8");
+  assert.ok(!/\|\|\s*4750/.test(appJs), "app.js must not contain '|| 4750' fallback");
+  assert.ok(!/\|\|\s*4750/.test(landingJs), "landing.js must not contain '|| 4750' fallback");
+});

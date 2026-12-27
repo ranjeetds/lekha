@@ -445,42 +445,178 @@ export function detectUtteranceLanguage(text, requestedLanguage = "hi-IN") {
   return validReq;
 }
 
+const NON_MONETARY_AFTER_RE =
+  /^\s*(?:%|percent\b|trips?\b|rides?\b|times?\b|x\b|days?\b|weeks?\b|months?\b|years?\b|hrs?\b|hours?\b|mins?\b|minutes?\b|secs?\b|seconds?\b|h\b|am\b|pm\b|people\b|persons?\b|friends?\b|tickets?\b|cups?\b|plates?\b|meals?\b|items?\b|orders?\b|bottles?\b|glasses?\b|packs?\b|sets?\b|pairs?\b|seats?\b|flights?\b|km\b|kms?\b|meters?\b|kg\b|liters?\b|litres?\b|ml\b|gb\b|mb\b|stars?\b|st\b|nd\b|rd\b|th\b|फेऱ्या|ट्रिप्स|वेळा|बार|लोग|कप|दिवस|आठवडे|महिने|दिन|हफ्ते|साल|घंटे)/iu;
+
+const CURRENCY_BEFORE_RE = /(?:₹|rs\.?|inr)\s*$/i;
+const CURRENCY_AFTER_RE = /^\s*(?:\/-|rupees?\b|rs\.?\b|inr\b|रुपये|रुपए|रु\.?)/iu;
+
 export function extractComparisonNumbers(text) {
   const normalized = normalizeIndicNumerals(text).replace(/(\d),(?=\d{2,3}\b)/g, "$1");
-  const matches = normalized.match(/\d+(?:\.\d+)?/g) || [];
-  const nums = matches
-    .map((m) => Math.round(Number(m)))
-    .filter((n) => Number.isFinite(n) && n > 0 && n <= 10000000);
-  const unique = [];
-  for (const n of nums) {
-    if (!unique.includes(n)) unique.push(n);
+  const numRe = /\d+(?:\.\d+)?/g;
+  const currencyAmounts = [];
+  const bareAmounts = [];
+  let tripCount = 1;
+
+  let m;
+  while ((m = numRe.exec(normalized)) !== null) {
+    const val = Math.round(Number(m[0]));
+    if (!Number.isFinite(val) || val < 0 || val > 10000000) continue;
+
+    const before = normalized.slice(Math.max(0, m.index - 12), m.index);
+    const after = normalized.slice(m.index + m[0].length, m.index + m[0].length + 28);
+
+    const isCurrency = CURRENCY_BEFORE_RE.test(before) || CURRENCY_AFTER_RE.test(after);
+    const isNonMonetary = !isCurrency && NON_MONETARY_AFTER_RE.test(after);
+
+    if (!isCurrency && /^\s*(?:trips?|rides?|times?|वेळा|बार|फेऱ्या|ट्रिप्स)\b/iu.test(after)) {
+      if (val >= 2 && val <= 100) tripCount = val;
+      continue;
+    }
+    if (isNonMonetary) continue;
+
+    if (isCurrency) {
+      currencyAmounts.push(val);
+    } else if (val > 0) {
+      bareAmounts.push(val);
+    }
   }
-  if (unique.length >= 2) {
-    const expensive = Math.max(unique[0], unique[1]);
-    const cheap = Math.min(unique[0], unique[1]);
-    const diff = expensive - cheap;
+
+  // Prefer explicit currency-marked amounts; fall back to bare monetary amounts only when < 2 currency amounts exist
+  const amounts =
+    currencyAmounts.length >= 2
+      ? currencyAmounts
+      : currencyAmounts.length === 1 && bareAmounts.length >= 1
+        ? [currencyAmounts[0], ...bareAmounts]
+        : currencyAmounts.length === 1
+          ? currencyAmounts
+          : bareAmounts;
+
+  const asksPerUnit = /\b(per\s+(trip|ride|day|time|meal|order)|each\s+(trip|ride|day|time)?|a\s+(trip|ride))\b|प्रति\s*(ट्रिप|फेरी)/iu.test(
+    normalized,
+  );
+  const asksTotalMultiple =
+    tripCount >= 2 &&
+    !asksPerUnit &&
+    /\b(both|total|altogether|in\s+total|for\s+all|all\s+\d+|for\s+both|this\s+week\s+total)\b/i.test(normalized);
+
+  const equalPriceCue =
+    /\b(both\s+cost|same\s+price|same\s+fare|same\s+cost|costs?\s+the\s+same|both\s+are\s+₹?\d+|both\s+at|equal\s+fare|equal\s+price|equally)\b/i.test(
+      normalized,
+    ) || /(दोन्ही.{0,15}सारख|दोनों.{0,15}(समान|बराबर|एक\s*ही))/u.test(normalized);
+
+  const freeAlternativeCue =
+    /\b(walk|walking|on\s+foot|free|zero\s+cost|₹\s*0|0\s*rupees?|cook|home\s+meal|tiffin|skip|cancel|don'?t\s+buy)\b|घरी|घर\s*पर/iu.test(
+      normalized,
+    );
+
+  // Case A: Two or more monetary amounts found (duplicates preserved!)
+  if (amounts.length >= 2) {
+    const a0 = amounts[0];
+    const a1 = amounts[1];
+    const expensive = Math.max(a0, a1);
+    const cheap = Math.min(a0, a1);
+    const perUnitDiff = expensive - cheap;
+    const isEqualPrice = perUnitDiff === 0;
+    const effectiveDiff = asksTotalMultiple ? perUnitDiff * tripCount : perUnitDiff;
     return {
-      is_comparison: diff > 0,
-      amounts: unique,
+      is_comparison: true,
+      is_equal_price: isEqualPrice,
+      missing_alternative_price: false,
+      amounts,
       expensive,
       cheap,
-      diff,
+      per_unit_diff: perUnitDiff,
+      diff: effectiveDiff,
+      trip_count: tripCount,
+      asks_total_multiple: asksTotalMultiple,
       primary_spend: expensive,
     };
   }
+
+  // Case B: One monetary amount with explicit equal-price phrasing ("Bus and metro both cost ₹50")
+  if (amounts.length === 1 && equalPriceCue) {
+    const p = amounts[0];
+    return {
+      is_comparison: true,
+      is_equal_price: true,
+      missing_alternative_price: false,
+      amounts: [p, p],
+      expensive: p,
+      cheap: p,
+      per_unit_diff: 0,
+      diff: 0,
+      trip_count: tripCount,
+      asks_total_multiple: false,
+      primary_spend: p,
+    };
+  }
+
+  // Case C: One monetary amount with a two-option comparison where the alternative price is missing/unknown
+  if (amounts.length === 1) {
+    const hasMissingCue =
+      /\b(unknown|don'?t\s+know|do\s+not\s+know|not\s+sure|no\s+idea|missing|forgot|forgot\s+the)\b|माहित\s*नाही|पता\s*नहीं/iu.test(
+        normalized,
+      );
+    const hasTwoOptionCompare =
+      /\b(instead\s+of|versus|vs\.?|rather\s+than|compared\s+(?:to|with)|over\s+a|take\s+(?:a|the)\s+\w+\s+instead)\b|ऐवजी|बजाय|की\s*जगह|पेक्षा/iu.test(
+        normalized,
+      );
+    const mentionsTransportAlt =
+      /\b(bus|metro|train|auto|rickshaw|cab|taxi|uber|ola|flight|ferry|shuttle)\b|बस|मेट्रो|ट्रेन|रिक्षा|कॅब/iu.test(
+        normalized,
+      );
+    if ((hasMissingCue || (hasTwoOptionCompare && mentionsTransportAlt)) && !freeAlternativeCue) {
+      return {
+        is_comparison: false,
+        is_equal_price: false,
+        missing_alternative_price: true,
+        amounts,
+        expensive: amounts[0],
+        cheap: 0,
+        per_unit_diff: 0,
+        diff: 0,
+        trip_count: tripCount,
+        asks_total_multiple: false,
+        primary_spend: amounts[0],
+      };
+    }
+    // Single spend with explicit free alternative (e.g. "walk instead of ₹320 taxi")
+    if (hasTwoOptionCompare && /\b(walk|walking|on\s+foot|free)\b/i.test(normalized)) {
+      return {
+        is_comparison: true,
+        is_equal_price: false,
+        missing_alternative_price: false,
+        amounts: [amounts[0], 0],
+        expensive: amounts[0],
+        cheap: 0,
+        per_unit_diff: amounts[0],
+        diff: asksTotalMultiple ? amounts[0] * tripCount : amounts[0],
+        trip_count: tripCount,
+        asks_total_multiple: asksTotalMultiple,
+        primary_spend: amounts[0],
+      };
+    }
+  }
+
   return {
     is_comparison: false,
-    amounts: unique,
-    expensive: unique[0] || 0,
+    is_equal_price: false,
+    missing_alternative_price: false,
+    amounts,
+    expensive: amounts[0] || 0,
     cheap: 0,
+    per_unit_diff: 0,
     diff: 0,
-    primary_spend: unique[0] || 0,
+    trip_count: tripCount,
+    asks_total_multiple: false,
+    primary_spend: amounts[0] || 0,
   };
 }
 
 // Detect directional extra-spend intent (choosing the MORE expensive option vs cheaper option)
 export function detectExtraCostIntent(normalizedUtterance, comparison) {
-  if (!comparison?.is_comparison) return false;
+  if (!comparison?.is_comparison || comparison.is_equal_price || comparison.diff <= 0) return false;
   const s = String(normalizedUtterance || "");
   // If user explicitly asks how much they SAVE by taking the cheaper option, that's saving intent
   if (/how much (do|will|can|would) i save|किती\s*वाचतील|कितने\s*बचेंगे|बचत\s*होगी|वाचतील/i.test(s)) {
@@ -575,6 +711,8 @@ export async function ensureBuddyTables(db) {
       amount_inr REAL NOT NULL,
       source TEXT NOT NULL,
       goal_name TEXT NOT NULL DEFAULT 'Savings goal',
+      xp_earned INTEGER NOT NULL DEFAULT 0,
+      is_seed INTEGER NOT NULL DEFAULT 0,
       undone INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`,
@@ -619,6 +757,126 @@ export async function ensureBuddyTables(db) {
   await db.prepare("ALTER TABLE buddy_state ADD COLUMN last_save_date TEXT").run().catch(() => {});
   await db.prepare("ALTER TABLE buddy_state ADD COLUMN world_theme TEXT DEFAULT 'goa'").run().catch(() => {});
   await db.prepare("ALTER TABLE buddy_saves ADD COLUMN xp_earned INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+  await db.prepare("ALTER TABLE buddy_saves ADD COLUMN is_seed INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
+}
+
+const IST_OFFSET_MS = 5.5 * 3600 * 1000;
+const DAY_MS = 86400 * 1000;
+const DEMO_SEED_SOURCES = new Set([
+  "Skipped weekend lounge & hosted at home",
+  "Cancelled unused streaming & gym autopay",
+  "Took metro & packed tiffin for 4 days",
+]);
+
+function isDemoSeedRow(isDemo, row) {
+  if (!isDemo || !row) return false;
+  return Number(row.is_seed || 0) === 1 || DEMO_SEED_SOURCES.has(String(row.source || ""));
+}
+
+export function toIstDateString(rawTs, fallbackMs = Date.now()) {
+  let dt;
+  if (rawTs instanceof Date) {
+    dt = rawTs;
+  } else if (typeof rawTs === "number") {
+    dt = new Date(rawTs);
+  } else {
+    const s = String(rawTs || "").trim();
+    if (!s) {
+      dt = new Date(fallbackMs);
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      return s;
+    } else {
+      dt = new Date(s.includes("T") ? s : s.replace(" ", "T") + "Z");
+      if (Number.isNaN(dt.getTime())) dt = new Date(fallbackMs);
+    }
+  }
+  return new Date(dt.getTime() + IST_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+export function getCurrentIstWeekBounds(nowMs = Date.now()) {
+  const istNow = new Date(nowMs + IST_OFFSET_MS);
+  const dow = istNow.getUTCDay(); // 0=Sun, 1=Mon ... 6=Sat
+  const daysSinceMonday = (dow + 6) % 7;
+  const mondayUtcMs = Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate() - daysSinceMonday);
+  const sundayUtcMs = mondayUtcMs + 6 * DAY_MS;
+  const startDate = new Date(mondayUtcMs);
+  const endDate = new Date(sundayUtcMs);
+  const months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const startLabel = `${startDate.getUTCDate()} ${months[startDate.getUTCMonth()]}`;
+  const endLabel = `${endDate.getUTCDate()} ${months[endDate.getUTCMonth()]} ${endDate.getUTCFullYear()}`;
+  return {
+    week_start_date: startDate.toISOString().slice(0, 10),
+    week_end_date: endDate.toISOString().slice(0, 10),
+    week_range_label: `${startLabel} – ${endLabel}`,
+  };
+}
+
+export function computeConsecutiveStreakDays(istDayIterable) {
+  const sorted = Array.from(new Set(Array.from(istDayIterable || []).filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))))
+    .sort()
+    .reverse();
+  if (sorted.length === 0) return 0;
+  let streak = 1;
+  let prevMs = Date.parse(sorted[0] + "T00:00:00Z");
+  for (let i = 1; i < sorted.length; i++) {
+    const curMs = Date.parse(sorted[i] + "T00:00:00Z");
+    if (prevMs - curMs === DAY_MS) {
+      streak++;
+      prevMs = curMs;
+    } else {
+      break;
+    }
+  }
+  return streak;
+}
+
+export function computeWeeklyWrapped(allActiveSaves, savedAmount, goalTarget, nowMs = Date.now()) {
+  const bounds = getCurrentIstWeekBounds(nowMs);
+  const active = (allActiveSaves || []).filter((r) => Number(r.undone || 0) !== 1);
+  const weekRows = active.filter((r) => {
+    const d = toIstDateString(r.created_at, nowMs);
+    return d >= bounds.week_start_date && d <= bounds.week_end_date;
+  });
+
+  const weeklySaved = weekRows.reduce((acc, r) => acc + Math.max(0, Math.round(Number(r.amount_inr || 0))), 0);
+  const weeklyDecisions = weekRows.length;
+  const allTimeSaved = Math.max(0, Math.round(Number(savedAmount ?? 0)));
+  const allTimeDecisions = active.length;
+  const rem = Math.max(0, Math.max(500, Math.round(Number(goalTarget ?? 10000))) - allTimeSaved);
+
+  let weeklyTopHabit = "Start your first confirmed saving";
+  if (weekRows.length > 0) {
+    const sortedWeek = [...weekRows].sort((a, b) => Number(b.amount_inr || 0) - Number(a.amount_inr || 0));
+    weeklyTopHabit = String(sortedWeek[0].source || "Smart saving");
+  } else if (allTimeDecisions > 0) {
+    weeklyTopHabit = "No confirmed savings yet this week";
+  }
+
+  const weekDaySet = new Set(weekRows.map((r) => toIstDateString(r.created_at, nowMs)));
+  const weeklyActiveDays = weekDaySet.size;
+
+  let projectedDays;
+  if (allTimeDecisions === 0 || allTimeSaved <= 0) {
+    projectedDays = "Log your first confirmed saving to unlock your pace forecast";
+  } else if (rem === 0) {
+    projectedDays = "Goal 100% funded!";
+  } else if (weeklyDecisions > 0 && weeklySaved > 0) {
+    const avgDaily = Math.max(1, Math.round(weeklySaved / Math.max(1, weeklyActiveDays)));
+    projectedDays = `${Math.max(1, Math.ceil(rem / avgDaily))} days at this week's pace`;
+  } else {
+    projectedDays = "Log a saving this week to update your weekly pace";
+  }
+
+  return {
+    ...bounds,
+    weekly_saved_inr: weeklySaved,
+    weekly_decisions: weeklyDecisions,
+    weekly_active_days: weeklyActiveDays,
+    weekly_top_habit: weeklyTopHabit,
+    all_time_saved_inr: allTimeSaved,
+    all_time_decisions: allTimeDecisions,
+    projected_days: projectedDays,
+  };
 }
 
 function safeParseJson(raw, fallback) {
@@ -798,18 +1056,20 @@ export async function seedBuddyForUser(db, userKey) {
       .first()
       .catch(() => ({ c: 0 }));
     if (!sCount || Number(sCount.c || 0) === 0) {
+      const nowMs = Date.now();
       const demoSaves = [
-        { amt: 2500, src: "Skipped weekend lounge & hosted at home" },
-        { amt: 1450, src: "Cancelled unused streaming & gym autopay" },
-        { amt: 800, src: "Took metro & packed tiffin for 4 days" },
+        { amt: 2500, src: "Skipped weekend lounge & hosted at home", daysAgo: 3 },
+        { amt: 1450, src: "Cancelled unused streaming & gym autopay", daysAgo: 2 },
+        { amt: 800, src: "Took metro & packed tiffin for 4 days", daysAgo: 1 },
       ];
       for (const ds of demoSaves) {
+        const ts = new Date(nowMs - ds.daysAgo * DAY_MS).toISOString();
         await db
           .prepare(
-            `INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, undone)
-             VALUES (?, ?, ?, ?, 'Goa trip', 0)`,
+            `INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, xp_earned, is_seed, undone, created_at)
+             VALUES (?, ?, ?, ?, 'Goa trip', 150, 1, 0, ?)`,
           )
-          .bind(randomId("sav"), userKey, ds.amt, ds.src)
+          .bind(randomId("sav"), userKey, ds.amt, ds.src, ts)
           .run()
           .catch(() => {});
       }
@@ -896,7 +1156,7 @@ export async function updateBuddyGoal(db, userKey, body = {}) {
 export async function getBuddyStatePayload(db, userKey) {
   await seedBuddyForUser(db, userKey);
 
-  const [stateRow, missionsRes, wishlistRes, gardenRes, quizRes, commitmentsRes, savesRes] = await Promise.all([
+  const [stateRow, missionsRes, wishlistRes, gardenRes, quizRes, commitmentsRes, savesRes, allActiveSavesRes] = await Promise.all([
     db.prepare("SELECT * FROM buddy_state WHERE user_key = ?").bind(userKey).first().catch(() => null),
     db.prepare("SELECT * FROM buddy_missions WHERE user_key = ? ORDER BY created_at ASC").bind(userKey).all().catch(() => ({ results: [] })),
     db.prepare("SELECT * FROM buddy_wishlist WHERE user_key = ? ORDER BY created_at DESC").bind(userKey).all().catch(() => ({ results: [] })),
@@ -904,6 +1164,7 @@ export async function getBuddyStatePayload(db, userKey) {
     db.prepare("SELECT MAX(score) as best_score, COUNT(*) as attempts FROM buddy_quiz_scores WHERE user_key = ?").bind(userKey).first().catch(() => null),
     db.prepare("SELECT * FROM buddy_commitments WHERE user_key = ? AND status = 'pending' ORDER BY created_at DESC").bind(userKey).all().catch(() => ({ results: [] })),
     db.prepare("SELECT * FROM buddy_saves WHERE user_key = ? ORDER BY created_at DESC LIMIT 60").bind(userKey).all().catch(() => ({ results: [] })),
+    db.prepare("SELECT id, amount_inr, source, undone, created_at FROM buddy_saves WHERE user_key = ? AND undone = 0 ORDER BY created_at DESC").bind(userKey).all().catch(() => ({ results: [] })),
   ]);
 
   const isDemo = isDemoUserKey(userKey);
@@ -966,8 +1227,11 @@ export async function getBuddyStatePayload(db, userKey) {
     source: r.source,
     goal_name: r.goal_name || goalName,
     undone: Number(r.undone || 0) === 1,
+    is_seed: Number(r.is_seed || 0) === 1,
     created_at: r.created_at,
   }));
+  const allActiveSaves = allActiveSavesRes?.results || savesHistory.filter((r) => !r.undone);
+  const weeklyWrapped = computeWeeklyWrapped(allActiveSaves, savedAmount, goalTarget);
 
   return {
     ok: true,
@@ -996,6 +1260,7 @@ export async function getBuddyStatePayload(db, userKey) {
     missions,
     pending_commitments: commitmentsRes?.results || [],
     saves_history: savesHistory,
+    weekly_wrapped: weeklyWrapped,
     milestones,
     stamps,
     wishlist: wishlistRes?.results || [],
@@ -1053,75 +1318,17 @@ export async function recordBuddySave(db, userKey, payload = {}) {
     missionId = before.active_mission.id;
   }
 
-  const newSaved = before.saved_amount + amount;
-  const { pct: newPct, stage: newStage } = computeIslandStage(newSaved, before.goal_target, before.world_theme);
   const oldPct = before.progress_pct;
-  const worldMilestones = getWorldMilestones(before.world_theme);
-
   const prevUnlocked = new Set(before.milestones.filter((m) => m.unlocked).map((m) => m.id));
-  let newlyUnlocked = null;
-  for (const m of worldMilestones) {
-    const thresholdInr = Math.round((before.goal_target * m.pct) / 100);
-    if (m.pct > 0 && newSaved >= thresholdInr && !prevUnlocked.has(m.id)) {
-      prevUnlocked.add(m.id);
-      newlyUnlocked = m;
-    }
-  }
-
-  const stamps = new Set(before.stamps.filter((s) => s.unlocked).map((s) => s.id));
-  let stampEarned = null;
-  const addStamp = (id) => {
-    if (!stamps.has(id)) {
-      stamps.add(id);
-      stampEarned = STAMP_CATALOG.find((s) => s.id === id) || null;
-    }
-  };
-  addStamp("first_acorn");
-  if (newPct >= 50) addStamp("beach_hut_stamp");
-  if (newPct >= 70) addStamp("hammock_chill");
-  if (newPct >= 100) addStamp("goa_captain");
-  if (/cook|dinner|tiffin|home/i.test(source)) addStamp("tiffin_hero");
-  if (wishlistId) addStamp("impulse_slayer");
-
-  const xpGain = 50 + (newlyUnlocked ? 120 : 0);
-  const newXp = before.xp + xpGain;
-
-  const istToday = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-  const newStreak = before.last_save_date === istToday ? before.streak_days : before.streak_days + 1;
-  if (newStreak >= 4) addStamp("streak_4");
+  const prevStamps = new Set(before.stamps.filter((s) => s.unlocked).map((s) => s.id));
 
   const saveId = randomId("sav");
   await db
     .prepare(
-      `INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, xp_earned, undone)
-       VALUES (?, ?, ?, ?, ?, ?, 0)`,
+      `INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, xp_earned, is_seed, undone)
+       VALUES (?, ?, ?, ?, ?, 50, 0, 0)`,
     )
-    .bind(saveId, userKey, amount, source, before.goal_name, xpGain)
-    .run()
-    .catch(() => {});
-
-  await db
-    .prepare(
-      `UPDATE buddy_state
-       SET saved_amount = ?, island_stage = ?, xp = ?, streak_days = ?, last_save_date = ?, stamps_json = ?, unlocked_milestones_json = ?, updated_at = CURRENT_TIMESTAMP
-       WHERE user_key = ?`,
-    )
-    .bind(
-      newSaved,
-      newStage.stage,
-      newXp,
-      newStreak,
-      istToday,
-      JSON.stringify(Array.from(stamps)),
-      JSON.stringify(Array.from(prevUnlocked)),
-      userKey,
-    )
-    .run()
-    .catch(() => {});
-
-  await db
-    .prepare("UPDATE shared_garden SET contributed_amount = ?, updated_at = CURRENT_TIMESTAMP WHERE user_key = ? AND member_name = 'You'")
-    .bind(newSaved, userKey)
+    .bind(saveId, userKey, amount, source, before.goal_name)
     .run()
     .catch(() => {});
 
@@ -1161,7 +1368,12 @@ export async function recordBuddySave(db, userKey, payload = {}) {
       .catch(() => {});
   }
 
+  await recomputeDerivedStateFromSaves(db, userKey);
   const after = await getBuddyStatePayload(db, userKey);
+  const newPct = after.progress_pct;
+  const newlyUnlocked = after.milestones.find((m) => m.pct > 0 && m.unlocked && !prevUnlocked.has(m.id)) || null;
+  const stampEarned = after.stamps.find((s) => s.unlocked && !prevStamps.has(s.id)) || null;
+  const xpGain = Math.max(0, after.xp - before.xp);
 
   let headline = `+₹${amount.toLocaleString("en-IN")} closer to ${after.goal_name}!`;
   if (oldPct < 50 && newPct >= 50) {
@@ -1222,26 +1434,32 @@ export async function recomputeDerivedStateFromSaves(db, userKey) {
   const worldMilestones = getWorldMilestones(worldTheme);
 
   const activeSaves = activeSavesRes?.results || [];
-  const activeSavedSum = activeSaves.reduce((acc, r) => acc + Math.max(0, Math.round(Number(r.amount_inr || 0))), 0);
+  // Single source of truth: sum ONLY active ledger rows (seeded demo rows are already in buddy_saves — NEVER add a separate base 4750!)
+  const savedAmount = activeSaves.reduce((acc, r) => acc + Math.max(0, Math.round(Number(r.amount_inr || 0))), 0);
   const activeCount = activeSaves.length;
 
-  // Distinct IST calendar days with at least one active save
-  const distinctDays = new Set();
+  // Separate explicit demo seed rows from user-confirmed rows (personal accounts NEVER have seed rows)
+  const seedRows = activeSaves.filter((r) => isDemoSeedRow(isDemo, r));
+  const userRows = activeSaves.filter((r) => !isDemoSeedRow(isDemo, r));
+
+  // Build IST calendar day set for consecutive-day streak calculation
+  const daySet = new Set();
   let latestSaveDate = null;
-  for (const r of activeSaves) {
-    const rawTs = r.created_at ? String(r.created_at) : "";
-    let dt = new Date(rawTs.includes("T") ? rawTs : rawTs.replace(" ", "T") + "Z");
-    if (Number.isNaN(dt.getTime())) dt = new Date();
-    const istDay = new Date(dt.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
-    distinctDays.add(istDay);
+  for (const r of userRows) {
+    const istDay = toIstDateString(r.created_at);
+    daySet.add(istDay);
     if (!latestSaveDate || istDay > latestSaveDate) latestSaveDate = istDay;
   }
+  if (isDemo && seedRows.length > 0) {
+    const nowMs = Date.now();
+    // Seeded demo represents a prior 4-day streak ending yesterday so saving today -> 5, undoing -> 4
+    for (let d = 1; d <= 4; d++) {
+      const histDay = toIstDateString(nowMs - d * DAY_MS);
+      daySet.add(histDay);
+      if (!latestSaveDate || histDay > latestSaveDate) latestSaveDate = histDay;
+    }
+  }
 
-  const baseSaved = isDemo ? 4750 : 0;
-  const baseXp = isDemo ? 450 : 0;
-  const baseStreak = isDemo ? 4 : 0;
-
-  const savedAmount = Math.max(0, baseSaved + activeSavedSum);
   const { pct, stage } = computeIslandStage(savedAmount, goalTarget, worldTheme);
 
   // Recompute unlocked milestones strictly from recomputed savedAmount
@@ -1257,20 +1475,14 @@ export async function recomputeDerivedStateFromSaves(db, userKey) {
     }
   }
 
-  const streakDays = isDemo
-    ? baseStreak + distinctDays.size
-    : activeCount === 0
-      ? 0
-      : distinctDays.size;
+  const streakDays = computeConsecutiveStreakDays(daySet);
+  const lastSaveDate = daySet.size === 0 ? null : latestSaveDate;
 
-  const lastSaveDate = activeCount === 0 ? null : latestSaveDate;
-
-  // Deterministic XP: base + 50 per active save + 120 per unlocked non-zero milestone
-  const xp = isDemo
-    ? baseXp + activeCount * 50 + unlockedNonZero.length * 120
-    : activeCount === 0
-      ? 0
-      : activeCount * 50 + unlockedNonZero.length * 120;
+  // Deterministic XP: demo seed baseline (450 when all 3 seed rows active) + 50 per user save + 120 per unlocked non-zero milestone
+  const seedXp = isDemo && seedRows.length > 0 ? Math.round((seedRows.length / 3) * 450) : 0;
+  const userXp = userRows.length * 50;
+  const milestoneXp = unlockedNonZero.length * 120;
+  const xp = activeCount === 0 ? 0 : seedXp + userXp + milestoneXp;
 
   // Recompute stamps strictly from recomputed state
   const stamps = new Set();
@@ -1497,6 +1709,56 @@ function buildContextualFallback({ normalizedUtterance, comparison, isExtraCost,
   const isTransport = /cab|taxi|uber|ola|auto|bus|metro|train|कॅब|बस|मेट्रो|रिक्षा/i.test(normalizedUtterance);
   const isFood = /order|swiggy|zomato|biryani|pizza|dinner|khana|food|lunch|burger|जेवण|खाना|ऑर्डर/i.test(normalizedUtterance);
 
+  // Equal-price comparison: both options cost the same -> ₹0 saved, no recording CTA
+  if (comparison.is_equal_price) {
+    const pFmt = (comparison.expensive || 0).toLocaleString("en-IN");
+    const replyText =
+      language === "mr-IN"
+        ? `दोन्ही पर्यायांना ₹${pFmt} लागतात, त्यामुळे बचत ₹0 आहे. तुमचे ${state.goal_name} लक्ष्य ₹${state.saved_amount.toLocaleString("en-IN")} वरच राहील.`
+        : language === "hi-IN"
+          ? `दोनों विकल्पों की कीमत ₹${pFmt} है, इसलिए बचत ₹0 है। आपका ${state.goal_name} कुल ₹${state.saved_amount.toLocaleString("en-IN")} पर ही रहेगा।`
+          : `Both options cost ₹${pFmt}, so switching saves ₹0. Your ${state.goal_name} total stays at ₹${state.saved_amount.toLocaleString("en-IN")}.`;
+    return {
+      decision_type: "no_difference",
+      is_saving: false,
+      credit_allowed_for_asked_option: false,
+      extra_cost_amount: 0,
+      primary_action_type: "none",
+      reply_text: replyText,
+      save_amount: 0,
+      new_total: state.saved_amount,
+      alternative_action: "No price difference between options",
+      primary_cta_label: "No savings to record (₹0)",
+      decision_summary: `Equal fare: ₹${comparison.expensive} vs ₹${comparison.cheap} (₹0 saved)`,
+      next_milestone_text: "No price difference (₹0 saved)",
+    };
+  }
+
+  // Missing alternative price: ask user for the missing fare instead of treating it as ₹0!
+  if (comparison.missing_alternative_price) {
+    const knownFmt = (comparison.expensive || 0).toLocaleString("en-IN");
+    const replyText =
+      language === "mr-IN"
+        ? `एक पर्याय ₹${knownFmt} आहे, पण दुसऱ्या पर्यायाचे भाडे किती आहे? दोन्ही किमती सांगा म्हणजे ${state.goal_name} साठी अचूक बचत मोजता येईल.`
+        : language === "hi-IN"
+          ? `एक विकल्प ₹${knownFmt} का है, लेकिन दूसरे विकल्प का किराया कितना है? दोनों कीमतें बताएं ताकि ${state.goal_name} की सही बचत निकाल सकूँ।`
+          : `I have the ₹${knownFmt} fare, but what does the alternative cost? Share both fares so I can calculate your exact saving for ${state.goal_name}.`;
+    return {
+      decision_type: "needs_clarification",
+      is_saving: false,
+      credit_allowed_for_asked_option: false,
+      extra_cost_amount: 0,
+      primary_action_type: "clarify",
+      reply_text: replyText,
+      save_amount: 0,
+      new_total: state.saved_amount,
+      alternative_action: "Share the missing alternative fare",
+      primary_cta_label: "Share both fares to calculate",
+      decision_summary: `Need alternative fare (known: ₹${comparison.expensive})`,
+      next_milestone_text: "Share the alternative fare to calculate exact savings",
+    };
+  }
+
   // Directional extra-spend response: NEVER frame taking the expensive option as a saving!
   if (isExtraCost && comparison.is_comparison) {
     const diff = comparison.diff;
@@ -1691,11 +1953,15 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
         ? `After saving, remaining to ${projectedNextMs.title} (₹${projectedNextMs.threshold_inr}) is EXACTLY ₹${projectedNextMs.remaining_inr}. Do NOT invent any other remaining figure.`
         : `Goal reaches 100% funded!`;
 
-      const mathHint = isExtraCost
-        ? `DIRECTIONAL REASONING: The user is asking how much EXTRA the expensive option (₹${comparison.expensive}) costs compared with the cheaper option (₹${comparison.cheap}). Taking the ₹${comparison.expensive} option SPENDS ₹${comparison.diff} EXTRA (NOT a saving!). Set decision_type="extra_cost", extra_cost_amount=${comparison.diff}. TONE RULE: Be calm, grounded, and honest — NEVER use celebratory or enthusiastic words like "wonderful", "opportunity", "great", "awesome", "boost", "congratulations", "yay", "exciting", or "fantastic" when describing a spending increase. State clearly that it costs ₹${comparison.diff} extra and slows down ${state.goal_name}, then suggest choosing the ₹${comparison.cheap} option instead to keep ₹${comparison.diff}.`
-        : comparison.is_comparison
-          ? `The user is comparing ₹${comparison.expensive} vs ₹${comparison.cheap}. Exact saving = ${comparison.expensive} - ${comparison.cheap} = ₹${comparison.diff}. New total = ${state.saved_amount} + ${comparison.diff} = ₹${state.saved_amount + comparison.diff}. ${projectedMsHint}`
-          : `The user is considering spending ₹${spendAmt}. Suggest skipping it or a cheaper alternative (e.g. cooking at home saves ₹${fallback.save_amount}). save_amount MUST be <= ₹${spendAmt}. Then new_total = ${state.saved_amount} + save_amount = ₹${state.saved_amount + fallback.save_amount}. ${projectedMsHint}`;
+      const mathHint = comparison.is_equal_price
+        ? `EQUAL PRICES: Both options cost ₹${comparison.expensive}. Exact saving = ₹0. Set decision_type="no_difference", save_amount=0, extra_cost_amount=0, new_total=${state.saved_amount}. Explain clearly that both options cost the same so switching saves ₹0.`
+        : comparison.missing_alternative_price
+          ? `MISSING ALTERNATIVE FARE: Only one price (₹${comparison.expensive}) is given and the alternative option's fare is missing/unknown. Set decision_type="needs_clarification", save_amount=0, extra_cost_amount=0, new_total=${state.saved_amount}. Ask the user for the missing alternative fare — NEVER treat an unknown fare as ₹0 and NEVER claim ₹${comparison.expensive} is saved.`
+          : isExtraCost
+            ? `DIRECTIONAL REASONING: The user is asking how much EXTRA the expensive option (₹${comparison.expensive}) costs compared with the cheaper option (₹${comparison.cheap}). Taking the ₹${comparison.expensive} option SPENDS ₹${comparison.diff} EXTRA (NOT a saving!). Set decision_type="extra_cost", extra_cost_amount=${comparison.diff}. TONE RULE: Be calm, grounded, and honest — NEVER use celebratory or enthusiastic words like "wonderful", "opportunity", "great", "awesome", "boost", "congratulations", "yay", "exciting", or "fantastic" when describing a spending increase. State clearly that it costs ₹${comparison.diff} extra and slows down ${state.goal_name}, then suggest choosing the ₹${comparison.cheap} option instead to keep ₹${comparison.diff}.`
+            : comparison.is_comparison
+              ? `The user is comparing ₹${comparison.expensive} vs ₹${comparison.cheap}${comparison.asks_total_multiple ? ` across ${comparison.trip_count} trips` : ""}. Exact saving = ₹${comparison.diff}${comparison.asks_total_multiple ? ` (₹${comparison.per_unit_diff} × ${comparison.trip_count})` : ` (${comparison.expensive} - ${comparison.cheap})`}. New total = ${state.saved_amount} + ${comparison.diff} = ₹${state.saved_amount + comparison.diff}. ${projectedMsHint}`
+              : `The user is considering spending ₹${spendAmt}. Suggest skipping it or a cheaper alternative (e.g. cooking at home saves ₹${fallback.save_amount}). save_amount MUST be <= ₹${spendAmt}. Then new_total = ${state.saved_amount} + save_amount = ₹${state.saved_amount + fallback.save_amount}. ${projectedMsHint}`;
 
       const systemPrompt = [
         `You are ${personaGuide}`,
@@ -1756,16 +2022,30 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
     fallbackReason = "no_api_key";
   }
 
-  const finalDecisionType =
-    isExtraCost || llmResult?.decision_type === "extra_cost" ? "extra_cost" : "saving";
+  const finalDecisionType = comparison.is_equal_price
+    ? "no_difference"
+    : comparison.missing_alternative_price
+      ? "needs_clarification"
+      : isExtraCost || llmResult?.decision_type === "extra_cost"
+        ? "extra_cost"
+        : "saving";
   const finalIsSaving = finalDecisionType === "saving";
 
   let saveAmount = fallback.save_amount;
-  if (llmResult && Number.isFinite(Number(llmResult.save_amount)) && Number(llmResult.save_amount) > 0) {
+  if (
+    finalDecisionType !== "no_difference" &&
+    finalDecisionType !== "needs_clarification" &&
+    llmResult &&
+    Number.isFinite(Number(llmResult.save_amount)) &&
+    Number(llmResult.save_amount) > 0
+  ) {
     saveAmount = Math.round(Number(llmResult.save_amount));
   }
   let mathCorrected = false;
-  if (comparison.is_comparison) {
+  if (finalDecisionType === "no_difference" || finalDecisionType === "needs_clarification") {
+    if (saveAmount !== 0) mathCorrected = true;
+    saveAmount = 0;
+  } else if (comparison.is_comparison) {
     if (saveAmount !== comparison.diff) {
       saveAmount = comparison.diff;
       mathCorrected = true;
@@ -1779,18 +2059,26 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
   const newTotal = state.saved_amount + saveAmount;
   const nextAfterSave = computeNextMilestone(newTotal, state.goal_target, state.world_theme);
   const milestoneUnlockedBySave =
-    state.next_milestone && newTotal >= state.next_milestone.threshold_inr ? state.next_milestone : null;
+    saveAmount > 0 && state.next_milestone && newTotal >= state.next_milestone.threshold_inr ? state.next_milestone : null;
 
   let finalReply = (llmResult?.reply_text || "").trim() || fallback.reply_text;
   let finalCta =
-    finalDecisionType === "extra_cost"
+    finalDecisionType === "extra_cost" || finalDecisionType === "no_difference" || finalDecisionType === "needs_clarification"
       ? fallback.primary_cta_label
       : (llmResult?.primary_cta_label || "").trim() || fallback.primary_cta_label;
   const finalAlt = (llmResult?.alternative_action || "").trim() || fallback.alternative_action;
 
   if (llmResult) {
     const replyNorm = normalizeIndicNumerals(finalReply);
-    if (mathCorrected || (comparison.is_comparison && !replyNorm.includes(String(comparison.diff)))) {
+    if (finalDecisionType === "no_difference") {
+      if (!/\b0\b|₹0|no\s+difference|same|₹\s*0/i.test(replyNorm)) {
+        finalReply = fallback.reply_text;
+      }
+    } else if (finalDecisionType === "needs_clarification") {
+      if (!/\?|cost|fare|price|किराया|भाडे|किंमत|कितना|किती/i.test(replyNorm)) {
+        finalReply = fallback.reply_text;
+      }
+    } else if (mathCorrected || (comparison.is_comparison && !replyNorm.includes(String(comparison.diff)))) {
       finalReply = fallback.reply_text;
     }
     // Guard against LLM leaking "Goa" for non-Goa goals
@@ -1842,13 +2130,17 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
 
   const audioBytesLen = audioB64 ? Math.floor((audioB64.length * 3) / 4) : 0;
   const goalImpactText =
-    finalDecisionType === "extra_cost"
-      ? `⚠️ Extra spend: ₹${extraCostAmount.toLocaleString("en-IN")} (not a saving) · Switch to save ₹${saveAmount.toLocaleString("en-IN")}`
-      : milestoneUnlockedBySave
-        ? `Unlocks ${milestoneUnlockedBySave.title} (₹${milestoneUnlockedBySave.threshold_inr.toLocaleString("en-IN")})!`
-        : nextAfterSave
-          ? `Moves ${state.goal_name} to ₹${newTotal.toLocaleString("en-IN")} · ₹${nextAfterSave.remaining_inr.toLocaleString("en-IN")} to ${nextAfterSave.title}`
-          : `${state.goal_name} reaches ₹${newTotal.toLocaleString("en-IN")} (100% funded!)`;
+    finalDecisionType === "no_difference"
+      ? "No price difference (₹0 saved)"
+      : finalDecisionType === "needs_clarification"
+        ? "Share the alternative fare to calculate exact savings"
+        : finalDecisionType === "extra_cost"
+          ? `⚠️ Extra spend: ₹${extraCostAmount.toLocaleString("en-IN")} (not a saving) · Switch to save ₹${saveAmount.toLocaleString("en-IN")}`
+          : milestoneUnlockedBySave
+            ? `Unlocks ${milestoneUnlockedBySave.title} (₹${milestoneUnlockedBySave.threshold_inr.toLocaleString("en-IN")})!`
+            : nextAfterSave
+              ? `Moves ${state.goal_name} to ₹${newTotal.toLocaleString("en-IN")} · ₹${nextAfterSave.remaining_inr.toLocaleString("en-IN")} to ${nextAfterSave.title}`
+              : `${state.goal_name} reaches ₹${newTotal.toLocaleString("en-IN")} (100% funded!)`;
 
   return {
     ok: true,
@@ -1883,7 +2175,14 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
     is_saving: finalIsSaving,
     credit_allowed_for_asked_option: finalIsSaving,
     extra_cost_amount: extraCostAmount,
-    primary_action_type: finalDecisionType === "extra_cost" ? "switch_to_cheaper" : "confirm_saving",
+    primary_action_type:
+      finalDecisionType === "no_difference"
+        ? "none"
+        : finalDecisionType === "needs_clarification"
+          ? "clarify"
+          : finalDecisionType === "extra_cost"
+            ? "switch_to_cheaper"
+            : "confirm_saving",
     persona,
     language: effectiveLanguage,
     language_name: langMeta.name,

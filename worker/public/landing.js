@@ -256,7 +256,7 @@
         metaEl.textContent = model + " · " + ms + "ms · " + (data.language || lang);
       }
       if (saveEl) saveEl.textContent = "Save: " + formatINR(data.save_amount || 0);
-      if (totalEl) totalEl.textContent = "Goal total: " + formatINR(data.new_total || 4750);
+      if (totalEl) totalEl.textContent = "Goal total: " + formatINR(data.new_total ?? 0);
       if (playBtn) {
         if (data.audio_base64) {
           lastAudioUrl = data.audio_base64.startsWith("data:") ? data.audio_base64 : "data:audio/wav;base64," + data.audio_base64;

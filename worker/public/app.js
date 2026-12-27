@@ -189,15 +189,28 @@
     currentAsk.utterance = preset.utterance;
     currentAsk.save_amount = lang === "hi-IN" ? 250 : 280;
     currentAsk.spend_amount = lang === "hi-IN" ? 500 : 320;
+    currentAsk.decision_type = "saving";
     currentAsk.primary_cta_label = preset.cta;
 
     $("askUtteranceText").textContent = "“" + preset.utterance + "”";
+    if (!appState) {
+      $("buddyReplyText").textContent = "Loading your goal progress…";
+      $("buddyImpactPill").textContent = "Syncing your goal…";
+      $("askPrimaryCta").textContent = preset.cta;
+      $("askPrimaryCta").disabled = true;
+      return;
+    }
+
     $("buddyReplyText").textContent = preset.defaultReply(appState);
     $("askPrimaryCta").textContent = preset.cta;
+    $("askPrimaryCta").disabled = false;
 
-    const ms = appState?.next_milestone;
+    const curSaved = Number.isFinite(Number(appState.saved_amount))
+      ? Math.max(0, Math.round(Number(appState.saved_amount)))
+      : 0;
+    const ms = appState.next_milestone;
     if (ms) {
-      const nextTotal = (appState?.saved_amount || 4750) + currentAsk.save_amount;
+      const nextTotal = curSaved + currentAsk.save_amount;
       $("buddyImpactPill").textContent =
         nextTotal >= ms.threshold_inr
           ? "Unlocks " + ms.title + " (" + fmtInr(ms.threshold_inr) + ")!"
@@ -511,33 +524,66 @@
   }
 
   function computeWrappedStats(s) {
-    const activeSaves = (s?.saves_history || []).filter((r) => !r.undone);
-    const decisions = activeSaves.length;
-    const saved = Math.max(0, Math.round(Number(s?.saved_amount || 0)));
-    const target = Math.max(500, Math.round(Number(s?.goal_target || 10000)));
-    const rem = Math.max(0, target - saved);
-
-    if (decisions === 0 || saved <= 0) {
+    const w = s?.weekly_wrapped;
+    const allTimeSaved = Number.isFinite(Number(s?.saved_amount)) ? Math.max(0, Math.round(Number(s.saved_amount))) : 0;
+    const target = Number.isFinite(Number(s?.goal_target)) ? Math.max(500, Math.round(Number(s.goal_target))) : 10000;
+    if (w && typeof w === "object") {
       return {
-        decisions: 0,
-        topHabit: "Start your first confirmed saving",
-        projectedDays: "Log your first confirmed saving to unlock your pace forecast",
+        weekRangeLabel: w.week_range_label || "This week",
+        weeklySaved: Math.max(0, Math.round(Number(w.weekly_saved_inr ?? 0))),
+        weeklyDecisions: Math.max(0, Math.round(Number(w.weekly_decisions ?? 0))),
+        allTimeSaved: Math.max(0, Math.round(Number(w.all_time_saved_inr ?? allTimeSaved))),
+        allTimeDecisions: Math.max(0, Math.round(Number(w.all_time_decisions ?? 0))),
+        topHabit: w.weekly_top_habit || "Start your first confirmed saving",
+        projectedDays: w.projected_days || "Log your first confirmed saving to unlock your pace forecast",
+        target,
       };
     }
 
-    const sorted = [...activeSaves].sort((a, b) => Number(b.amount_inr || 0) - Number(a.amount_inr || 0));
-    const topHabit = String(sorted[0].source || "Smart saving");
-
-    const daySet = new Set(
-      activeSaves.map((r) => String(r.created_at || "").slice(0, 10)).filter(Boolean),
-    );
-    const activeDays = Math.max(1, daySet.size || Number(s?.streak_days || 1));
-    const avgDaily = Math.max(50, Math.round(saved / activeDays));
+    // Fallback IST week boundary calculation if weekly_wrapped is absent
+    const IST_MS = 5.5 * 3600 * 1000;
+    const nowIst = new Date(Date.now() + IST_MS);
+    const daysSinceMon = (nowIst.getUTCDay() + 6) % 7;
+    const monMs = Date.UTC(nowIst.getUTCFullYear(), nowIst.getUTCMonth(), nowIst.getUTCDate() - daysSinceMon);
+    const sunMs = monMs + 6 * 86400000;
+    const weekStart = new Date(monMs).toISOString().slice(0, 10);
+    const weekEnd = new Date(sunMs).toISOString().slice(0, 10);
+    const activeSaves = (s?.saves_history || []).filter((r) => !r.undone);
+    const weekRows = activeSaves.filter((r) => {
+      const raw = String(r.created_at || "");
+      const dt = new Date(raw.includes("T") ? raw : raw.replace(" ", "T") + "Z");
+      if (Number.isNaN(dt.getTime())) return false;
+      const d = new Date(dt.getTime() + IST_MS).toISOString().slice(0, 10);
+      return d >= weekStart && d <= weekEnd;
+    });
+    const weeklySaved = weekRows.reduce((a, r) => a + Math.max(0, Math.round(Number(r.amount_inr || 0))), 0);
+    const weeklyDecisions = weekRows.length;
+    const rem = Math.max(0, target - allTimeSaved);
+    const sorted = [...weekRows].sort((a, b) => Number(b.amount_inr || 0) - Number(a.amount_inr || 0));
+    const topHabit =
+      weeklyDecisions > 0
+        ? String(sorted[0].source || "Smart saving")
+        : activeSaves.length > 0
+          ? "No confirmed savings yet this week"
+          : "Start your first confirmed saving";
     const projectedDays =
-      rem === 0
-        ? "Goal 100% funded!"
-        : Math.max(1, Math.ceil(rem / avgDaily)) + " days at your current pace";
-    return { decisions, topHabit, projectedDays };
+      activeSaves.length === 0 || allTimeSaved <= 0
+        ? "Log your first confirmed saving to unlock your pace forecast"
+        : rem === 0
+          ? "Goal 100% funded!"
+          : weeklyDecisions > 0 && weeklySaved > 0
+            ? Math.max(1, Math.ceil(rem / Math.max(1, Math.round(weeklySaved / Math.max(1, new Set(weekRows.map((r) => String(r.created_at || "").slice(0, 10))).size))))) + " days at this week's pace"
+            : "Log a saving this week to update your weekly pace";
+    return {
+      weekRangeLabel: weekStart + " – " + weekEnd,
+      weeklySaved,
+      weeklyDecisions,
+      allTimeSaved,
+      allTimeDecisions: activeSaves.length,
+      topHabit,
+      projectedDays,
+      target,
+    };
   }
 
   function openWrappedModal() {
@@ -550,16 +596,19 @@
       $("wrappedHeroImg").alt = (s.world_label || "Savings World") + " illustration";
     }
     $("wrappedWorldPill").textContent = s.world_label || "Savings World";
+    if ($("wrappedEyebrow")) {
+      $("wrappedEyebrow").textContent = "WEEKLY POSTCARD · " + stats.weekRangeLabel;
+    }
     if ($("wrappedPostcardTitle")) {
       $("wrappedPostcardTitle").textContent = "Your " + s.goal_name + " Postcard";
     }
-    $("wrappedTotalSaved").textContent = fmtInr(s.saved_amount);
+    $("wrappedTotalSaved").textContent = fmtInr(stats.weeklySaved);
     if ($("wrappedProgressPct")) {
-      $("wrappedProgressPct").textContent = s.progress_pct + "%";
+      $("wrappedProgressPct").textContent = fmtInr(stats.allTimeSaved) + " (" + s.progress_pct + "%)";
     }
     $("wrappedGoalLine").textContent =
-      fmtInr(s.saved_amount) + " saved of " + fmtInr(s.goal_target) + " target · " + (curStage?.title || "Stage 1");
-    $("wrappedDecisionsCount").textContent = String(stats.decisions);
+      "All-time: " + fmtInr(stats.allTimeSaved) + " of " + fmtInr(s.goal_target) + " · " + (curStage?.title || "Stage 1");
+    $("wrappedDecisionsCount").textContent = String(stats.weeklyDecisions);
     $("wrappedStreakVal").textContent = s.streak_days + (s.streak_days === 1 ? " day" : " days");
     $("wrappedTopHabit").textContent = stats.topHabit;
     $("wrappedProjectedDays").textContent = stats.projectedDays;
@@ -660,7 +709,7 @@
     // Eyebrow & Title
     ctx.fillStyle = "#EE7B24";
     ctx.font = "bold 24px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("WEEKLY ACHIEVEMENT POSTCARD", 96, 610);
+    ctx.fillText("WEEKLY POSTCARD · " + String(stats.weekRangeLabel || "THIS WEEK").toUpperCase(), 96, 610);
 
     ctx.fillStyle = "#0E6B5E";
     ctx.font = "bold 56px 'Fredoka', sans-serif";
@@ -668,13 +717,13 @@
 
     ctx.fillStyle = "#496961";
     ctx.font = "600 28px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText(fmtInr(s.saved_amount) + " saved of " + fmtInr(s.goal_target) + " · " + (curStage?.title || "Stage 1"), 96, 728);
+    ctx.fillText("All-time: " + fmtInr(stats.allTimeSaved) + " of " + fmtInr(s.goal_target) + " · " + (curStage?.title || "Stage 1"), 96, 728);
 
     // 4 Editorial metrics
     const metrics = [
-      { label: "CONFIRMED SAVED", val: fmtInr(s.saved_amount) },
-      { label: "GOAL PROGRESS", val: s.progress_pct + "%" },
-      { label: "SMART DECISIONS", val: String(stats.decisions) },
+      { label: "SAVED THIS WEEK", val: fmtInr(stats.weeklySaved) },
+      { label: "ALL-TIME PROGRESS", val: fmtInr(stats.allTimeSaved) + " (" + s.progress_pct + "%)" },
+      { label: "DECISIONS THIS WEEK", val: String(stats.weeklyDecisions) },
       { label: "ACTIVE STREAK", val: s.streak_days + (s.streak_days === 1 ? " day" : " days") },
     ];
     metrics.forEach((m, i) => {
@@ -1033,6 +1082,11 @@
     } finally {
       $("soundwave").classList.remove("active");
       setAskLoading(false);
+      const canRecord =
+        Number(currentAsk.save_amount) > 0 &&
+        currentAsk.decision_type !== "no_difference" &&
+        currentAsk.decision_type !== "needs_clarification";
+      if ($("askPrimaryCta")) $("askPrimaryCta").disabled = !canRecord;
     }
   }
 
@@ -1315,12 +1369,21 @@
     });
 
     $("askPrimaryCta").addEventListener("click", () => {
+      const amt = Math.round(Number(currentAsk.save_amount ?? 0));
+      if (
+        amt <= 0 ||
+        currentAsk.decision_type === "no_difference" ||
+        currentAsk.decision_type === "needs_clarification"
+      ) {
+        showToast("Share two different fares so Buddy can calculate a positive saving.");
+        return;
+      }
       const src =
         currentAsk.decision_type === "extra_cost"
           ? currentAsk.alternative_action || currentAsk.primary_cta_label || "Switched to cheaper alternative"
           : "Ask Buddy: " + currentAsk.utterance;
       openConfirmSaveModal({
-        amount: currentAsk.save_amount || 250,
+        amount: amt,
         source: src,
         comparison: currentAsk.comparison_meta || null,
       });
