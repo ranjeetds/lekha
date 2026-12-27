@@ -703,7 +703,21 @@ export default {
       });
     }
 
-    if (request.method === "POST" && path === "/api/intercept") {
+    if (request.method === "POST" && path === "/api/stt") {
+        try {
+          const fd = await request.formData();
+          const audio = fd.get("audio") || fd.get("file");
+          if (!audio || typeof audio !== "object" || audio.size === 0) {
+            return json({ ok: false, error: "No audio received", transcript: "" }, 400);
+          }
+          const transcript = await transcribeSaaras(audio, apiKey);
+          return json({ ok: true, transcript: String(transcript || "").trim() });
+        } catch (err) {
+          return json({ ok: false, error: err?.message || "Speech transcription failed", transcript: "" }, 502);
+        }
+      }
+
+      if (request.method === "POST" && path === "/api/intercept") {
       const body = await request.json().catch(() => ({}));
       const result = await runImpulseInterceptor(
         {
