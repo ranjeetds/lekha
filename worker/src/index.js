@@ -830,7 +830,7 @@ export default {
         return json({ ...state, authenticated_user: maybeUser ? { id: maybeUser.id, name: maybeUser.name, email: maybeUser.email } : null }, 200, corsHdr);
       }
 
-      if (request.method === "POST" && path === "/api/buddy/goal") {
+      if (request.method === "POST" && (path === "/api/buddy/goal" || path === "/api/buddy/state")) {
         await ensureBuddyTables(db);
         const body = await request.json().catch(() => ({}));
         if (body.reset_demo) {
@@ -1045,9 +1045,28 @@ export default {
       }
     }
 
-    // Public pages
-    if (request.method === "GET" && path === "/") {
-      return new Response(LANDING_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
+    // Public multi-page consumer routes
+    const staticPageMap = {
+      "/": { asset: "/index.html", title: "Lekha — Little saves. Big Goa plans." },
+      "/demo": { asset: "/demo.html", title: "Lekha · Bachat Buddy — Live Demo" },
+      "/onboarding": { asset: "/onboarding.html", title: "Set My Goal — Lekha · Bachat Buddy" },
+      "/app": { asset: "/app.html", title: "Lekha · Bachat Buddy — Personalised App" },
+      "/technology": { asset: "/technology.html", title: "Technology & Sarvam AI Architecture — Lekha" },
+      "/privacy": { asset: "/privacy.html", title: "Privacy Policy — Lekha" },
+      "/terms": { asset: "/terms.html", title: "Terms of Use — Lekha" },
+      "/about": { asset: "/about.html", title: "About Lekha — Bachat Buddy" },
+    };
+    const normalizedPath = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
+    if (request.method === "GET" && staticPageMap[normalizedPath]) {
+      const page = staticPageMap[normalizedPath];
+      if (env && env.ASSETS && typeof env.ASSETS.fetch === "function") {
+        const assetUrl = new URL(page.asset, url.origin);
+        return env.ASSETS.fetch(new Request(assetUrl.toString(), { method: "GET", headers: request.headers }));
+      }
+      return new Response(
+        `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${page.title}</title></head><body><h1>${page.title}</h1></body></html>`,
+        { status: 200, headers: { "content-type": "text/html; charset=utf-8" } }
+      );
     }
     if (request.method === "GET" && path === "/favicon.ico") {
       return new Response(null, { status: 204 });
@@ -1057,9 +1076,6 @@ export default {
     }
     if (request.method === "GET" && path === "/signup") {
       return new Response(authPageHtml("signup"), { headers: { "content-type": "text/html; charset=utf-8" } });
-    }
-    if (request.method === "GET" && path === "/app") {
-      return Response.redirect(new URL("/", url), 302);
     }
     if (request.method === "GET" && path === "/classic") {
       return new Response(SAAS_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });

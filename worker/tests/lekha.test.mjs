@@ -718,6 +718,14 @@ function createBuddyMockDb() {
               st.xp += args[0];
               st.stamps_json = args[1];
             }
+          } else if (sql.includes("SET goal_name = ?, goal_target = ?")) {
+            const st = states.get(args[4]);
+            if (st) {
+              st.goal_name = args[0];
+              st.goal_target = args[1];
+              if (args[2]) st.language = args[2];
+              if (args[3]) st.persona = args[3];
+            }
           } else if (sql.includes("UPDATE buddy_state SET persona = ?")) {
             const st = states.get(args[2]);
             if (st) {
@@ -977,4 +985,39 @@ test("Bachat Buddy pending commitment records ₹0 credited until explicitly con
   assert.equal(cmt.credited, 0);
   assert.equal(cmt.state.saved_amount, 4750);
   assert.equal(cmt.state.pending_commitments.length, 1);
+});
+
+test("Multi-page Lekha routes (/, /demo, /onboarding, /app, /technology, /privacy, /terms, /about) return 200 HTML", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+  const routes = ["/", "/demo", "/onboarding", "/app", "/technology", "/privacy", "/terms", "/about"];
+  for (const r of routes) {
+    const resp = await worker.fetch(new Request("https://lekha.ranjeetrdhumal.workers.dev" + r), env);
+    assert.equal(resp.status, 200, "Route " + r + " should return 200");
+    assert.ok((resp.headers.get("content-type") || "").includes("text/html"), "Route " + r + " should return HTML");
+    const html = await resp.text();
+    assert.ok(html.includes("Lekha"), "Route " + r + " HTML should include Lekha");
+  }
+});
+
+test("Onboarding POST /api/buddy/state persists custom goal, language, and persona in D1", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+  const hdrs = { "x-buddy-key": "test_onb_1", "content-type": "application/json" };
+
+  const resp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/state", {
+      method: "POST",
+      headers: hdrs,
+      body: JSON.stringify({ goal_name: "New Laptop", goal_target: 55000, language: "mr-IN", persona: "aai" }),
+    }),
+    env,
+  );
+  assert.equal(resp.status, 200);
+  const body = await resp.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.state.goal_name, "New Laptop");
+  assert.equal(body.state.goal_target, 55000);
+  assert.equal(body.state.language, "mr-IN");
+  assert.equal(body.state.persona, "aai");
 });

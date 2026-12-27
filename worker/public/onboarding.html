@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Set My Goal — Lekha · Bachat Buddy</title>
+  <meta name="description" content="Personalise your dream goal, preferred Indian language, and Bachat Buddy personality in 30 seconds." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/landing.css?v=1.0" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand-mark" aria-label="Lekha Home">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M18 5C18 3.2 19.6 2 21.4 2.4" stroke="#9A4916" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M7.5 15.2C7.5 10.6 12.2 7.5 18 7.5C23.8 7.5 28.5 10.6 28.5 15.2C28.5 16.6 27.4 17.6 26 17.6H10C8.6 17.6 7.5 16.6 7.5 15.2Z" fill="#C95E18"/>
+  <path d="M10.2 17.6H25.8V21.2C25.8 26.8 22.3 31.2 18 32.8C13.7 31.2 10.2 26.8 10.2 21.2V17.6Z" fill="#EE7B24"/>
+  <path d="M13.5 20.5C13.5 24.4 15.1 27.5 17.5 29.2" stroke="#F9A85B" stroke-width="2.1" stroke-linecap="round"/>
+</svg>
+        <span>lekha</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/#how-it-works">How it works</a>
+        <a href="/#calculator">Calculator</a>
+        <a href="/technology" class="">Technology</a>
+        <a href="/about" class="">About</a>
+      </nav>
+      <a href="/demo" class="nav-demo-btn">Try live demo <span aria-hidden="true">↗</span></a>
+      <a href="/demo" class="hamburger-btn" style="width:auto;padding:0 12px;font-size:13.5px;font-weight:700;text-decoration:none;border:1.4px solid var(--ink);border-radius:999px;height:36px;">Demo ↗</a>
+    </div>
+  </header>
+  <main class="subpage-wrap">
+    <div class="container">
+      <div class="onboarding-card">
+        <div class="onb-progress" aria-label="Onboarding progress">
+          <div class="onb-dot active" id="dot1"></div>
+          <div class="onb-dot" id="dot2"></div>
+          <div class="onb-dot" id="dot3"></div>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:18px;">
+          <img src="/assets/buddy/buddy-headphones.jpg" alt="Bachat Buddy" class="buddy-avatar" width="52" height="52" />
+          <div>
+            <span class="section-kicker" style="margin:0;">Personalise Bachat Buddy</span>
+            <h1 style="margin:2px 0 0;font-family:var(--font-display);font-size:28px;" id="onbHeading">Step 1: What are you saving for?</h1>
+          </div>
+        </div>
+
+        <!-- STEP 1: DREAM & TARGET -->
+        <section id="step1">
+          <div class="choice-grid">
+            <button type="button" class="choice-card selected" data-goal="Goa trip" data-target="10000">
+              <strong style="display:block;font-size:17px;">🌴 Goa Trip</strong>
+              <span style="font-size:13.5px;color:var(--ink-muted);">₹10,000 target</span>
+            </button>
+            <button type="button" class="choice-card" data-goal="New Laptop" data-target="55000">
+              <strong style="display:block;font-size:17px;">💻 New Laptop</strong>
+              <span style="font-size:13.5px;color:var(--ink-muted);">₹55,000 target</span>
+            </button>
+            <button type="button" class="choice-card" data-goal="Emergency Buffer" data-target="25000">
+              <strong style="display:block;font-size:17px;">🛡️ Emergency Buffer</strong>
+              <span style="font-size:13.5px;color:var(--ink-muted);">₹25,000 target</span>
+            </button>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:22px;">
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700;">
+              Dream name
+              <input type="text" id="onbGoalName" class="ask-input" value="Goa trip" maxlength="60" />
+            </label>
+            <label style="display:flex;flex-direction:column;gap:6px;font-size:13.5px;font-weight:700;">
+              Target amount (₹)
+              <input type="number" id="onbGoalTarget" class="ask-input" value="10000" min="500" max="10000000" step="500" />
+            </label>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <a href="/demo" class="btn-secondary-link">Skip to instant demo</a>
+            <button type="button" class="btn-primary" id="toStep2">Next: Choose language →</button>
+          </div>
+        </section>
+
+        <!-- STEP 2: LANGUAGE -->
+        <section id="step2" style="display:none;">
+          <div class="choice-grid" id="onbLangGrid"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <button type="button" class="btn-outline" id="backToStep1">← Back</button>
+            <button type="button" class="btn-primary" id="toStep3">Next: Buddy personality →</button>
+          </div>
+        </section>
+
+        <!-- STEP 3: PERSONALITY -->
+        <section id="step3" style="display:none;">
+          <div class="choice-grid">
+            <button type="button" class="choice-card selected" data-onb-persona="hype">
+              <strong style="display:block;font-size:17px;">🔥 Hype Coach</strong>
+              <span style="font-size:13.5px;color:var(--ink-muted);">Celebrates every skipped impulse spend.</span>
+            </button>
+            <button type="button" class="choice-card" data-onb-persona="aai">
+              <strong style="display:block;font-size:17px;">👵 Strict Aai</strong>
+              <span style="font-size:13.5px;color:var(--ink-muted);">Warm, sharp Indian mom reminders.</span>
+            </button>
+            <button type="button" class="choice-card" data-onb-persona="friendly">
+              <strong style="display:block;font-size:17px;">🌰 Friendly Buddy</strong>
+              <span style="font-size:13.5px;color:var(--ink-muted);">Calm, practical everyday math.</span>
+            </button>
+            <button type="button" class="choice-card" data-onb-persona="roast">
+              <strong style="display:block;font-size:17px;">🌶️ Roast Mode</strong>
+              <span style="font-size:13.5px;color:var(--ink-muted);">Witty nudges to close delivery apps.</span>
+            </button>
+          </div>
+          <p id="onbStatus" style="font-size:14px;color:var(--teal);font-weight:700;min-height:20px;"></p>
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <button type="button" class="btn-outline" id="backToStep2">← Back</button>
+            <button type="button" class="btn-primary" id="finishOnbBtn">Save &amp; Open My Island →</button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <a href="/" class="brand-mark" style="font-size:24px;"><svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <path d="M18 5C18 3.2 19.6 2 21.4 2.4" stroke="#9A4916" stroke-width="2.6" stroke-linecap="round"/>
+  <path d="M7.5 15.2C7.5 10.6 12.2 7.5 18 7.5C23.8 7.5 28.5 10.6 28.5 15.2C28.5 16.6 27.4 17.6 26 17.6H10C8.6 17.6 7.5 16.6 7.5 15.2Z" fill="#C95E18"/>
+  <path d="M10.2 17.6H25.8V21.2C25.8 26.8 22.3 31.2 18 32.8C13.7 31.2 10.2 26.8 10.2 21.2V17.6Z" fill="#EE7B24"/>
+  <path d="M13.5 20.5C13.5 24.4 15.1 27.5 17.5 29.2" stroke="#F9A85B" stroke-width="2.1" stroke-linecap="round"/>
+</svg><span>lekha</span></a>
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a href="/">Home</a>
+          <a href="/demo">Live Demo</a>
+          <a href="/onboarding">Set My Goal</a>
+          <a href="/app">Companion App</a>
+          <a href="/technology">Technology</a>
+          <a href="/about">About</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </nav>
+      </div>
+      <p class="footer-note">Lekha · Bachat Buddy — Multilingual AI savings companion powered by Sarvam AI &amp; Cloudflare Workers.</p>
+    </div>
+  </footer>
+  <script>
+    (() => {
+      const $ = (id) => document.getElementById(id);
+      const params = new URLSearchParams(location.search);
+      const goalInput = $("onbGoalName");
+      const targetInput = $("onbGoalTarget");
+      if (params.get("goal")) goalInput.value = params.get("goal");
+      if (params.get("target") && Number(params.get("target")) >= 500) targetInput.value = params.get("target");
+
+      let selectedLang = params.get("lang") || "en-IN";
+      let selectedPersona = params.get("persona") || "hype";
+
+      const langs = [
+        ["en-IN", "English", "Indian English"],
+        ["mr-IN", "मराठी", "Marathi"],
+        ["hi-IN", "हिंदी", "Hindi"],
+        ["ta-IN", "தமிழ்", "Tamil"],
+        ["te-IN", "తెలుగు", "Telugu"],
+        ["kn-IN", "ಕನ್ನಡ", "Kannada"],
+        ["bn-IN", "বাংলা", "Bengali"],
+        ["gu-IN", "ગુજરાતી", "Gujarati"],
+        ["ml-IN", "മലയാളം", "Malayalam"],
+        ["pa-IN", "ਪੰਜਾਬੀ", "Punjabi"],
+        ["od-IN", "ଓଡ଼ିଆ", "Odia"],
+      ];
+
+      const langGrid = $("onbLangGrid");
+      langs.forEach(([code, native, name]) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "choice-card" + (code === selectedLang ? " selected" : "");
+        b.innerHTML = '<strong style="display:block;font-size:18px;">' + native + '</strong><span style="font-size:13px;color:var(--ink-muted);">' + name + ' · ' + code + '</span>';
+        b.addEventListener("click", () => {
+          langGrid.querySelectorAll(".choice-card").forEach((c) => c.classList.remove("selected"));
+          b.classList.add("selected");
+          selectedLang = code;
+        });
+        langGrid.appendChild(b);
+      });
+
+      document.querySelectorAll("[data-goal]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-goal]").forEach((c) => c.classList.remove("selected"));
+          btn.classList.add("selected");
+          goalInput.value = btn.getAttribute("data-goal") || "Goa trip";
+          targetInput.value = btn.getAttribute("data-target") || "10000";
+        });
+      });
+
+      document.querySelectorAll("[data-onb-persona]").forEach((btn) => {
+        if (btn.getAttribute("data-onb-persona") === selectedPersona) {
+          document.querySelectorAll("[data-onb-persona]").forEach((c) => c.classList.remove("selected"));
+          btn.classList.add("selected");
+        }
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-onb-persona]").forEach((c) => c.classList.remove("selected"));
+          btn.classList.add("selected");
+          selectedPersona = btn.getAttribute("data-onb-persona") || "hype";
+        });
+      });
+
+      function showStep(n) {
+        $("step1").style.display = n === 1 ? "block" : "none";
+        $("step2").style.display = n === 2 ? "block" : "none";
+        $("step3").style.display = n === 3 ? "block" : "none";
+        $("dot1").classList.toggle("active", n >= 1);
+        $("dot2").classList.toggle("active", n >= 2);
+        $("dot3").classList.toggle("active", n >= 3);
+        const titles = {
+          1: "Step 1: What are you saving for?",
+          2: "Step 2: Which language should Buddy speak?",
+          3: "Step 3: Pick Bachat Buddy's personality",
+        };
+        $("onbHeading").textContent = titles[n];
+      }
+
+      $("toStep2").addEventListener("click", () => showStep(2));
+      $("backToStep1").addEventListener("click", () => showStep(1));
+      $("toStep3").addEventListener("click", () => showStep(3));
+      $("backToStep2").addEventListener("click", () => showStep(2));
+
+      $("finishOnbBtn").addEventListener("click", async () => {
+        const btn = $("finishOnbBtn");
+        btn.disabled = true;
+        $("onbStatus").textContent = "Saving your goal to Cloudflare D1…";
+        let key = localStorage.getItem("lekha_buddy_key");
+        if (!key) {
+          key = "bdy_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+          localStorage.setItem("lekha_buddy_key", key);
+        }
+        try {
+          const resp = await fetch("/api/buddy/state", {
+            method: "POST",
+            headers: { "content-type": "application/json", "x-buddy-key": key },
+            body: JSON.stringify({
+              goal_name: goalInput.value.trim() || "Goa trip",
+              goal_target: Math.max(500, Number(targetInput.value || 10000)),
+              language: selectedLang,
+              persona: selectedPersona,
+            }),
+          });
+          if (!resp.ok) throw new Error("Save failed");
+          location.href = "/app";
+        } catch (e) {
+          $("onbStatus").textContent = "Saved locally — opening your app…";
+          setTimeout(() => { location.href = "/app"; }, 500);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

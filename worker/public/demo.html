@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Lekha · Bachat Buddy — Voice-First Savings Game</title>
+  <meta name="description" content="Lekha · Bachat Buddy: Turn everyday impulse pauses into a growing Goa island. Voice-first savings companion powered by all 11 Sarvam AI products." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=5.0" />
+</head>
+<body data-lekha-mode="demo">
+  <div class="desktop-stage">
+    <!-- Left Desktop Editorial Context (hidden on mobile < 1024px) -->
+    <aside class="desktop-guide" aria-label="Bachat Buddy Demo Guide">
+      <div class="guide-brand">
+        <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px;"><a href="/" style="font-size:13px;font-weight:700;color:#0E6B5E;text-decoration:none;">← Lekha Home</a><a href="/onboarding" style="font-size:13px;font-weight:600;color:#55726D;text-decoration:underline;">Set my goal</a></div>
+        <span class="guide-pill">Instant Live Demo · No Signup Needed</span>
+        <h1>Lekha · Bachat Buddy</h1>
+        <p>Turn a ₹500 impulse pause into ₹250 confirmed savings and watch Buddy's Goa island evolve in under 60 seconds.</p>
+      </div>
+
+      <div class="guide-card">
+        <h3>60-Second Live Flow</h3>
+        <ol class="guide-steps">
+          <li><strong>Home:</strong> You're at <span>₹4,750 of ₹10,000</span> towards Goa with a 4-day streak.</li>
+          <li><strong>Ask Buddy:</strong> Tap <em>Ask Buddy</em> and say or tap <em>"₹500 ka order karun?"</em> in Hindi, Marathi, or 9 more languages.</li>
+          <li><strong>Unlock:</strong> Tap <em>I'll cook tonight</em> to bank ₹250 → crosses 50% and unlocks the <strong>Beach Hut</strong>!</li>
+          <li><strong>Explore:</strong> Visit <em>My Island</em>, stamps, 48h Wishlist Vault, Money IQ Quiz &amp; Shared Garden.</li>
+        </ol>
+      </div>
+
+      <div class="guide-meta">
+        <div class="guide-chips">
+          <span>Saaras STT</span>
+          <span>Sarvam 105B</span>
+          <span>Bulbul v3 TTS</span>
+          <span>Mayura 11 Langs</span>
+          <span>Document AI</span>
+          <span>Cowork MCP</span>
+        </div>
+        <div class="guide-links">
+          <a href="/mcp" target="_blank" rel="noopener">Cowork MCP ↗</a>
+          <a href="/api/buddy/export.csv" target="_blank" rel="noopener">Export CSV ↗</a>
+          <button type="button" class="text-link-btn" id="desktopResetBtn">Reset ₹4,750 Demo</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Primary Consumer Mobile App Shell -->
+    <div class="app-frame" id="appFrame">
+      <!-- SCREEN 1: HOME -->
+      <section class="screen active" id="screen-home" aria-label="Home">
+        <header class="app-header">
+          <div class="brand-lockup"><a href="/" style="font-size:11px;font-weight:700;color:#0E6B5E;text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-bottom:1px;">← Lekha</a>
+            <span class="brand-title">Bachat Buddy</span>
+            <span class="brand-sub">by Lekha</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="streak-pill" id="streakPill" title="Current savings streak">
+              <span class="flame-ico" aria-hidden="true">🔥</span>
+              <span id="streakCount">4 days</span>
+            </button>
+            <button type="button" class="icon-circle-btn" id="openAccountBtn" aria-label="Account and settings">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M5 20c1.4-3.5 4.2-5 7-5s5.6 1.5 7 5"/></svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="screen-scroll">
+          <!-- Storybook Hero Card -->
+          <div class="hero-illustration-wrap">
+            <img id="homeHeroImg" src="/assets/buddy/hero-goa.jpg" alt="Buddy the squirrel sitting on a suitcase overlooking a sunny Goa beach" class="hero-illustration" />
+            <div class="hero-stage-chip" id="homeStageChip">Stage 1 · Sandy Shore</div>
+          </div>
+
+          <!-- Goal Progress Block -->
+          <div class="goal-block">
+            <div class="goal-title-row">
+              <h1 class="goal-name" id="homeGoalName">Goa trip</h1>
+              <button type="button" class="edit-goal-btn" id="openGoalModalBtn" aria-label="Edit savings goal">Edit goal</button>
+            </div>
+            <div class="goal-numbers">
+              <span class="goal-saved" id="homeSavedAmt">₹4,750</span>
+              <span class="goal-target" id="homeTargetAmt">of ₹10,000</span>
+            </div>
+            <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48">
+              <div class="progress-fill" id="homeProgressFill" style="width: 47.5%"></div>
+            </div>
+            <div class="goal-hint-row">
+              <span id="homeNextUnlockHint">₹250 more to unlock <strong>Beach Hut</strong> 🏝️</span>
+              <span class="xp-tag" id="homeXpTag">450 XP</span>
+            </div>
+          </div>
+
+          <!-- TODAY'S MISSION Peach Card -->
+          <div class="mission-card" id="homeMissionCard">
+            <div class="mission-top">
+              <div class="mission-art-wrap">
+                <img src="/assets/buddy/tiffin-mission.png" alt="Indian tiffin dabba with hibiscus flower" class="mission-tiffin-img" />
+              </div>
+              <div class="mission-copy">
+                <div class="mission-eyebrow">TODAY'S MISSION</div>
+                <h2 class="mission-title" id="missionTitle">Cook dinner at home</h2>
+                <p class="mission-desc" id="missionDesc">Put ₹250 towards Goa.</p>
+                <button type="button" class="btn-primary btn-mission" id="takeChallengeBtn">Take the challenge</button>
+                <button type="button" class="reroll-link" id="rerollMissionBtn">Give me another</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pending Saving Commitments (₹0 credited until confirmed) -->
+          <div class="pending-commit-section hidden" id="pendingCommitmentsWrap">
+            <div class="section-head">
+              <h3>Pending Commitments</h3>
+              <span class="section-note">₹0 credited yet</span>
+            </div>
+            <div id="pendingCommitmentsList" class="pending-commit-list"></div>
+          </div>
+
+          <!-- Quick Impulse Swear Jar -->
+          <div class="section-block">
+            <div class="section-head">
+              <h3>Quick Swear Jar Wins</h3>
+              <span class="section-note">Tap to bank</span>
+            </div>
+            <div class="swear-grid">
+              <button type="button" class="swear-chip" data-amount="200" data-source="Skipped ₹250 café coffee">
+                <span class="swear-ico">☕</span>
+                <span class="swear-label">Skip café</span>
+                <span class="swear-amt">+₹200</span>
+              </button>
+              <button type="button" class="swear-chip" data-amount="180" data-source="Took metro instead of cab">
+                <span class="swear-ico">🚇</span>
+                <span class="swear-label">Metro win</span>
+                <span class="swear-amt">+₹180</span>
+              </button>
+              <button type="button" class="swear-chip" data-amount="299" data-source="Cancelled unused OTT sub">
+                <span class="swear-ico">📺</span>
+                <span class="swear-label">Kill OTT sub</span>
+                <span class="swear-amt">+₹299</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Statement Scanner Banner -->
+          <button type="button" class="scanner-banner" id="homeJumpScannerBtn">
+            <div class="scanner-banner-left">
+              <span class="scanner-badge">Sarvam Document AI</span>
+              <strong>Scan a bill or UPI statement</strong>
+              <span>Find hidden service-charge leaks &amp; build custom missions</span>
+            </div>
+            <span class="scanner-arrow" aria-hidden="true">→</span>
+          </button>
+        </div>
+      </section>
+
+      <!-- SCREEN 2: ASK BUDDY -->
+      <section class="screen" id="screen-ask" aria-label="Ask Buddy">
+        <header class="ask-header">
+          <button type="button" class="back-btn" id="askBackBtn" aria-label="Back to Home">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <h1 class="ask-title">Ask Buddy</h1>
+          <select class="lang-select" id="askLangSelect" aria-label="Choose Indian language">
+            <option value="hi-IN" selected>हिंदी</option>
+            <option value="mr-IN">मराठी</option>
+            <option value="en-IN">English</option>
+            <option value="ta-IN">தமிழ்</option>
+            <option value="te-IN">తెలుగు</option>
+            <option value="kn-IN">ಕನ್ನಡ</option>
+            <option value="bn-IN">বাংলা</option>
+            <option value="gu-IN">ગુજરાતી</option>
+            <option value="ml-IN">മലയാളം</option>
+            <option value="pa-IN">ਪੰਜਾਬੀ</option>
+            <option value="od-IN">ଓଡ଼ିଆ</option>
+          </select>
+        </header>
+
+        <div class="screen-scroll ask-scroll">
+          <!-- Personality Mode Chips -->
+          <div class="persona-row" role="tablist" aria-label="Buddy personality mode">
+            <button type="button" class="persona-chip active" data-persona="hype">Hype Buddy 🎉</button>
+            <button type="button" class="persona-chip" data-persona="roast">Roast Mode 🔥</button>
+            <button type="button" class="persona-chip" data-persona="aai">Strict Aai</button>
+            <button type="button" class="persona-chip" data-persona="calm">Calm Coach</button>
+          </div>
+
+          <!-- Squirrel Headphones Centerpiece -->
+          <div class="buddy-avatar-stage">
+            <img src="/assets/buddy/buddy-headphones.jpg" alt="Buddy wearing teal headphones with a sun emblem" class="buddy-headphones-img" id="buddyHeadphonesImg" />
+            <div class="soundwave" id="soundwave" aria-hidden="true">
+              <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+            </div>
+          </div>
+
+          <!-- Quoted User Utterance -->
+          <div class="utterance-quote" id="askUtteranceText">“₹500 ka order karun?”</div>
+
+          <!-- Quick Demo Impulse Prompts -->
+          <div class="quick-prompts">
+            <button type="button" class="prompt-pill active" data-prompt="₹500 ka order karun?">₹500 ka order karun?</button>
+            <button type="button" class="prompt-pill" data-prompt="₹4,999 ke headphones lu?">₹4,999 headphones?</button>
+            <button type="button" class="prompt-pill" data-prompt="₹850 Swiggy midnight craving">₹850 midnight Swiggy</button>
+          </div>
+
+          <!-- Mint Speech Bubble -->
+          <div class="speech-bubble" id="buddySpeechBubble">
+            <p id="buddyReplyText">घर पर खाना बनाने में ₹250 लगेंगे। बाकी ₹250 बचाकर गोवा के आधे रास्ते पहुँच जाइए!</p>
+            <div class="bubble-meta-row">
+              <span class="impact-pill" id="buddyImpactPill">Unlocks Beach Hut (50%)</span><span class="live-model-pill hidden" id="buddyLiveBadge"></span>
+              <button type="button" class="replay-voice-btn" id="replayVoiceBtn" aria-label="Replay Buddy voice">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                <span>Listen</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Primary & Secondary Actions -->
+          <div class="ask-cta-stack">
+            <button type="button" class="btn-primary btn-full" id="askPrimaryCta">आज घर पर खाना बनाऊँगा</button>
+            <div class="ask-secondary-row">
+              <button type="button" class="subtle-link" id="askLockWishlistBtn">Lock in 48h Wishlist</button>
+              <span class="dot-sep">·</span>
+              <button type="button" class="subtle-link" id="askDecideLaterBtn">Decide later</button>
+            </div>
+          </div>
+
+          <!-- Expandable Keyboard Input -->
+          <form class="ask-text-form hidden" id="askTextForm">
+            <input type="text" id="askTextInput" placeholder="Ask in Hindi, Marathi, English… e.g. ₹600 pizza order karun?" autocomplete="off" />
+            <button type="submit" class="btn-primary btn-send">Ask</button>
+          </form>
+
+          <!-- Bottom Voice + Keyboard Dock (matches Screen 2) -->
+          <div class="ask-dock">
+            <button type="button" class="dock-btn dock-mic" id="askMicBtn" aria-label="Hold or tap to speak to Buddy">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              <span id="askMicLabel">Tap to speak</span>
+            </button>
+            <button type="button" class="dock-btn dock-kbd" id="askKbdBtn" aria-label="Type your question">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6" y2="9"/><line x1="10" y1="9" x2="10" y2="9"/><line x1="14" y1="9" x2="14" y2="9"/><line x1="18" y1="9" x2="18" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>
+              <span>Type</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 3: MY ISLAND -->
+      <section class="screen" id="screen-island" aria-label="My Island">
+        <header class="app-header">
+          <div class="brand-lockup">
+            <span class="brand-title">My Island</span>
+            <span class="brand-sub" id="islandSubhead">Goa Cove · Stage 1</span>
+          </div>
+          <div class="header-actions">
+            <span class="xp-pill" id="islandXpPill">450 XP</span>
+          </div>
+        </header>
+
+        <div class="screen-scroll">
+          <!-- Interactive Evolving Island Showcase -->
+          <div class="island-showcase-card">
+            <div class="island-img-wrap">
+              <img id="islandPreviewImg" src="/assets/buddy/hero-goa.jpg" alt="Evolving Goa island" class="island-preview-img" />
+              <div class="island-floating-badge" id="islandPreviewBadge">Suitcase packed</div>
+            </div>
+            <div class="island-caption-row">
+              <div>
+                <h2 id="islandPreviewTitle">Sandy Shore</h2>
+                <p id="islandPreviewDesc">Buddy arrived on the sunny Goa shore with a dream and a teal satchel.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- 5-Stage Evolution Track -->
+          <div class="section-block">
+            <div class="section-head">
+              <h3>Island Evolution</h3>
+              <span class="section-note" id="islandPctLabel">47.5% funded</span>
+            </div>
+            <div class="milestone-track" id="milestoneTrack"></div>
+          </div>
+
+          <!-- KakaoBank-style Stamp Passport -->
+          <div class="section-block">
+            <div class="section-head">
+              <h3>Buddy Stamp Passport</h3>
+              <span class="section-note" id="stampCountLabel">2 / 8 collected</span>
+            </div>
+            <div class="stamp-grid" id="stampGrid"></div>
+          </div>
+
+          <!-- 48-Hour Impulse Wishlist Vault -->
+          <div class="section-block">
+            <div class="section-head">
+              <h3>48-Hour Wishlist Vault</h3>
+              <button type="button" class="mini-pill-btn" id="openWishlistModalBtn">+ Park Impulse</button>
+            </div>
+            <div class="wishlist-list" id="wishlistList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: PLAY & HUB -->
+      <section class="screen" id="screen-play" aria-label="Play and Hub">
+        <header class="app-header">
+          <div class="brand-lockup">
+            <span class="brand-title">Play &amp; Hub</span>
+            <span class="brand-sub">Quizzes, Scanner &amp; Crew</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="mini-pill-btn" id="playResetDemoBtn">Reset Demo</button>
+          </div>
+        </header>
+
+        <div class="screen-scroll">
+          <!-- Weekly Money IQ Quiz Card -->
+          <div class="hub-card peach-tint" id="moneyIqCard">
+            <div class="hub-card-head">
+              <div>
+                <span class="hub-eyebrow">WEEKLY MONEY IQ GAME</span>
+                <h2>🧠 Money IQ Quiz</h2>
+              </div>
+              <span class="score-badge" id="quizBestBadge">Best: —</span>
+            </div>
+            <p class="hub-desc">5 crisp Indian personal-finance &amp; spending questions. Score 4/5+ to unlock the <strong>Money IQ Whiz</strong> squirrel stamp!</p>
+            <div id="quizBody">
+              <button type="button" class="btn-primary btn-full" id="startQuizBtn">Start 5-Question Quiz</button>
+            </div>
+          </div>
+
+          <!-- Bill & Statement Leak Scanner -->
+          <div class="hub-card">
+            <div class="hub-card-head">
+              <div>
+                <span class="hub-eyebrow">SARVAM DOCUMENT AI + 105B</span>
+                <h2>🧾 Statement Mission Generator</h2>
+              </div>
+            </div>
+            <p class="hub-desc">Paste a restaurant bill or UPI statement lines to catch illegal service charges &amp; auto-generate 3 personal savings missions.</p>
+            <textarea id="statementInput" rows="3" class="warm-textarea" placeholder="Paste lines e.g.&#10;Swiggy Biryani ₹540&#10;Service Charge 10% ₹250&#10;OTT Bundle UPI Autopay ₹699"></textarea>
+            <div class="scanner-btn-row">
+              <button type="button" class="btn-primary" id="runScannerBtn">Scan &amp; Create Missions</button>
+              <button type="button" class="btn-ghost" id="fillSampleBillBtn">Load Sample Bill</button>
+            </div>
+            <div id="scannerResult" class="scanner-result hidden"></div>
+          </div>
+
+          <!-- Friends & Family Shared Savings Garden -->
+          <div class="hub-card mint-tint">
+            <div class="hub-card-head">
+              <div>
+                <span class="hub-eyebrow">SOCIAL ACCOUNTABILITY</span>
+                <h2>🌳 Shared Savings Garden</h2>
+              </div>
+              <span class="score-badge" id="gardenTotalBadge">₹8,800</span>
+            </div>
+            <div id="gardenList" class="garden-list"></div>
+            <form class="garden-form" id="gardenForm">
+              <input type="text" id="gardenNameInput" placeholder="Crew name (e.g. Kabir)" required />
+              <input type="number" id="gardenAmtInput" placeholder="₹500" min="50" max="500000" value="500" required />
+              <button type="submit" class="btn-primary btn-sm">Plant 🌱</button>
+            </form>
+          </div>
+
+          <!-- Live Sarvam API Proof & Telemetry -->
+          <div class="hub-card" id="sarvamProofCard">
+            <div class="hub-card-head">
+              <div>
+                <span class="hub-eyebrow">LIVE VERIFIED TELEMETRY</span>
+                <h2>🔬 Live Sarvam API Proof</h2>
+              </div>
+              <span class="score-badge" id="proofStatusBadge">Ready</span>
+            </div>
+            <p class="hub-desc">Real timestamped Sarvam API calls made during this session — zero mocked badges.</p>
+            <div class="sarvam-proof-grid" id="sarvamProofList">
+              <div class="proof-row"><span>Sarvam 105B Chat</span><strong id="proofChatVal">Ask Buddy to verify</strong></div>
+              <div class="proof-row"><span>Bulbul v3 TTS Audio</span><strong id="proofTtsVal">Waiting for reply</strong></div>
+              <div class="proof-row"><span>Saaras v3 Voice STT</span><strong id="proofSttVal">Tap mic in Ask Buddy</strong></div>
+              <div class="proof-row"><span>Document AI Scanner</span><strong id="proofDocVal">Run scanner above</strong></div>
+              <div class="proof-row"><span>Sarvam Cowork MCP</span><strong id="proofMcpVal">Tap button to ping</strong></div>
+            </div>
+            <div class="scanner-btn-row" style="margin-top:10px">
+              <button type="button" class="btn-primary" id="pingMcpBtn">Ping Live Cowork MCP</button>
+            </div>
+            <pre id="mcpPingOutput" class="mcp-ping-pre hidden"></pre>
+          </div>
+
+          <!-- Account, CSV Export & Sarvam Cowork MCP -->
+          <div class="hub-card">
+            <div class="hub-card-head">
+              <div>
+                <span class="hub-eyebrow">ACCOUNT &amp; SARVAM COWORK</span>
+                <h2>⚙️ Sync, Export &amp; MCP</h2>
+              </div>
+            </div>
+            <p class="hub-desc" id="accountStatusLine">Playing in instant cloud-synced guest mode (persisted in Cloudflare D1).</p>
+            <div class="hub-action-grid">
+              <button type="button" class="btn-ghost" id="hubAccountBtn">Sign In / Sign Up</button>
+              <a href="/api/buddy/export.csv" class="btn-ghost" download>Export CSV</a>
+              <a href="/mcp" target="_blank" rel="noopener" class="btn-ghost">Cowork MCP ↗</a>
+              <a href="/classic" class="btn-ghost">Classic Auditor</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- BOTTOM NAVIGATION BAR (4 tabs) -->
+      <nav class="bottom-nav" aria-label="Primary navigation">
+        <button type="button" class="nav-item active" data-tab="home">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="ask">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <span>Ask Buddy</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="island">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35z"/><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/></svg>
+          <span>My Island</span>
+        </button>
+        <button type="button" class="nav-item" data-tab="play">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <span>Play</span>
+        </button>
+      </nav>
+
+      <!-- FULL-SCREEN CELEBRATION & ISLAND UNLOCK MODAL (matches Screen 3!) -->
+      <div class="celebration-modal hidden" id="celebrationModal" role="dialog" aria-modal="true" aria-labelledby="celebHeadline">
+        <canvas id="confettiCanvas" class="confetti-canvas"></canvas>
+        <button type="button" class="celeb-close" id="celebCloseBtn" aria-label="Close celebration">✕</button>
+        <div class="celeb-inner">
+          <div class="celeb-sparkles" aria-hidden="true">✦ ✧ ✦</div>
+          <h1 class="celeb-headline" id="celebHeadline">Halfway to Goa!</h1>
+          <div class="celeb-subhead" id="celebSubhead">₹250 set aside</div>
+
+          <div class="celeb-art-wrap">
+            <img id="celebIslandImg" src="/assets/buddy/island-hut.jpg" alt="Buddy dancing in front of unlocked Goa beach hut" class="celeb-art" />
+            <div class="celeb-badge" id="celebBadge">Beach hut unlocked</div>
+          </div>
+
+          <div class="celeb-stamp-toast hidden" id="celebStampToast"></div>
+            <div class="celeb-next-note" id="celebNextMilestoneNote"></div>
+
+          <div class="celeb-progress-block">
+            <div class="celeb-numbers">
+              <span class="celeb-saved" id="celebSavedAmt">₹5,000</span>
+              <span class="celeb-target" id="celebTargetAmt">of ₹10,000</span>
+            </div>
+            <div class="celeb-bar-row">
+              <div class="progress-track">
+                <div class="progress-fill" id="celebProgressFill" style="width: 50%"></div>
+              </div>
+              <span class="celeb-pct" id="celebPctLabel">50%</span>
+            </div>
+          </div>
+
+          <div class="celeb-actions">
+            <button type="button" class="btn-primary btn-full" id="celebVisitIslandBtn">Visit my island</button>
+            <button type="button" class="subtle-link" id="celebBackHomeBtn">Back home</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- MODAL: EDIT GOAL -->
+      <div class="sheet-backdrop hidden" id="goalModal" role="dialog" aria-modal="true">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>Customize Your Goal</h3>
+            <button type="button" class="sheet-close" data-close-modal="goalModal">✕</button>
+          </div>
+          <form id="goalForm" class="sheet-form">
+            <label>Goal name
+              <input type="text" id="goalNameInput" value="Goa trip" maxlength="50" required />
+            </label>
+            <label>Target amount (₹)
+              <input type="number" id="goalTargetInput" value="10000" min="500" max="10000000" step="500" required />
+            </label>
+            <div class="preset-goal-row">
+              <button type="button" class="preset-chip" data-gname="Goa trip" data-gtarget="10000">🏝️ Goa ₹10k</button>
+              <button type="button" class="preset-chip" data-gname="MacBook Air" data-gtarget="90000">💻 MacBook ₹90k</button>
+              <button type="button" class="preset-chip" data-gname="Emergency Fund" data-gtarget="50000">🛡️ Safety ₹50k</button>
+            </div>
+            <button type="submit" class="btn-primary btn-full">Save Goal</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: PARK IMPULSE IN 48H WISHLIST -->
+      <div class="sheet-backdrop hidden" id="wishlistModal" role="dialog" aria-modal="true">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>Park in 48h Wishlist Vault</h3>
+            <button type="button" class="sheet-close" data-close-modal="wishlistModal">✕</button>
+          </div>
+          <form id="wishlistForm" class="sheet-form">
+            <label>What are you tempted to buy?
+              <input type="text" id="wishItemInput" placeholder="e.g. Noise-cancelling headphones" required />
+            </label>
+            <label>Price (₹)
+              <input type="number" id="wishAmtInput" placeholder="4999" min="50" max="500000" required />
+            </label>
+            <button type="submit" class="btn-primary btn-full">Lock for 48 Hours ⏳</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: ACCOUNT SIGN IN / SIGN UP -->
+      <div class="sheet-backdrop hidden" id="accountModal" role="dialog" aria-modal="true">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>Lekha Account</h3>
+            <button type="button" class="sheet-close" data-close-modal="accountModal">✕</button>
+          </div>
+          <div id="accountSignedInBox" class="hidden">
+            <p class="hub-desc" id="accountSignedInText"></p>
+            <button type="button" class="btn-ghost btn-full" id="logoutBtn">Sign Out</button>
+          </div>
+          <form id="authForm" class="sheet-form">
+            <div class="auth-mode-tabs">
+              <button type="button" class="auth-tab active" data-authmode="login">Sign In</button>
+              <button type="button" class="auth-tab" data-authmode="signup">Create Account</button>
+            </div>
+            <label id="authNameWrap" class="hidden">Your Name
+              <input type="text" id="authNameInput" placeholder="Ranjeet Dhumal" />
+            </label>
+            <label>Email
+              <input type="email" id="authEmailInput" placeholder="you@example.com" required />
+            </label>
+            <label>Password
+              <input type="password" id="authPassInput" placeholder="6+ characters" minlength="6" required />
+            </label>
+            <div id="authErrorMsg" class="form-error hidden"></div>
+            <button type="submit" class="btn-primary btn-full" id="authSubmitBtn">Sign In</button>
+            <button type="button" class="btn-ghost btn-full" id="demoLoginBtn">1-Tap Demo Household Account</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- MODAL: 2-STEP SAVINGS CONFIRMATION -->
+      <div class="sheet-backdrop hidden" id="confirmSaveModal" role="dialog" aria-modal="true" aria-labelledby="confirmSaveTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="confirmSaveTitle">Confirm your saving</h3>
+            <button type="button" class="sheet-close" data-close-modal="confirmSaveModal">✕</button>
+          </div>
+          <p class="hub-desc" id="confirmSavePrompt">Have you actually set aside <strong>₹250</strong> towards your Goa trip?</p>
+          <div class="confirm-source-pill" id="confirmSaveSource"></div>
+          <label class="confirm-check-row" for="confirmSaveCheckbox">
+            <input type="checkbox" id="confirmSaveCheckbox" />
+            <span id="confirmSaveCheckLabel">Yes, I skipped the expense and actually set aside ₹250</span>
+          </label>
+          <div class="confirm-btn-stack">
+            <button type="button" class="btn-primary btn-full" id="confirmSaveSubmitBtn" disabled>Confirm ₹250 saved ✓</button>
+            <button type="button" class="btn-ghost btn-full" id="savePendingCommitmentBtn">Save as pending reminder (₹0 credited)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TOAST -->
+      <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="/app.js?v=5.0" defer></script>
+</body>
+</html>
