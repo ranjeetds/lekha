@@ -710,7 +710,7 @@ export default {
           if (!audio || typeof audio !== "object" || audio.size === 0) {
             return json({ ok: false, error: "No audio received", transcript: "" }, 400);
           }
-          const transcript = await transcribeSaaras(audio, apiKey);
+          const transcript = await transcribeSaaras(audio, env.SARVAM_API_KEY);
           return json({ ok: true, transcript: String(transcript || "").trim() });
         } catch (err) {
           return json({ ok: false, error: err?.message || "Speech transcription failed", transcript: "" }, 502);
