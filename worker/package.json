@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Lekha — Indian household bill-leak auditor & refund advocate powered by all 11 Sarvam AI products on Cloudflare Workers + D1",
   "scripts": {
-    "check": "node --check src/index.js && node --check src/sarvam.js && node --check src/sarvam-studio.js && node --check src/v3-recovery.js && node --check src/auth.js && node --check src/landing.js && node --check src/ui.js",
+    "check": "node --check src/index.js && node --check src/sarvam.js && node --check src/sarvam-studio.js && node --check src/v3-recovery.js && node --check src/auth.js && node --check src/landing.js && node --check src/ui.js && node --check src/buddy.js",
     "test": "node --test tests/lekha.test.mjs",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy"

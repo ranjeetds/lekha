@@ -615,3 +615,249 @@ test("Authenticated cooloff_vault seeding, parking (POST /api/vault), and resolu
   assert.equal(patchData.summary.banked_inr, 680 + 2999);
   assert.ok(patchData.summary.sip_projected_inr > 6000);
 });
+
+
+function createBuddyMockDb() {
+  const states = new Map();
+  const missions = [];
+  const wishlists = [];
+  const gardens = [];
+  const quizzes = [];
+
+  return {
+    prepare(sql) {
+      let args = [];
+      const handlers = {
+        async first() {
+          if (sql.includes("SELECT * FROM buddy_state WHERE user_key = ?")) {
+            return states.get(args[0]) || null;
+          }
+          if (sql.includes("SELECT COUNT(*) as c FROM buddy_missions")) {
+            return { c: missions.filter((m) => m.user_key === args[0]).length };
+          }
+          if (sql.includes("SELECT COUNT(*) as c FROM buddy_wishlist")) {
+            return { c: wishlists.filter((w) => w.user_key === args[0]).length };
+          }
+          if (sql.includes("SELECT COUNT(*) as c FROM shared_garden")) {
+            return { c: gardens.filter((g) => g.user_key === args[0]).length };
+          }
+          if (sql.includes("FROM buddy_quiz_scores")) {
+            const mine = quizzes.filter((q) => q.user_key === args[0]);
+            const best = mine.reduce((a, q) => Math.max(a, q.score), 0);
+            return { best_score: best, attempts: mine.length };
+          }
+          if (sql.includes("SELECT * FROM shared_garden WHERE user_key = ? AND lower(member_name)")) {
+            return gardens.find((g) => g.user_key === args[0] && g.member_name.toLowerCase() === String(args[1]).toLowerCase()) || null;
+          }
+          if (sql.includes("SELECT id FROM buddy_missions WHERE user_key = ? AND status = 'queued'")) {
+            return missions.find((m) => m.user_key === args[0] && m.status === "queued") || null;
+          }
+          return null;
+        },
+        async all() {
+          if (sql.includes("FROM buddy_missions WHERE user_key = ?")) {
+            return { results: missions.filter((m) => m.user_key === args[0]) };
+          }
+          if (sql.includes("FROM buddy_wishlist WHERE user_key = ?")) {
+            return { results: wishlists.filter((w) => w.user_key === args[0]) };
+          }
+          if (sql.includes("FROM shared_garden WHERE user_key = ?")) {
+            return { results: gardens.filter((g) => g.user_key === args[0]) };
+          }
+          return { results: [] };
+        },
+        async run() {
+          if (sql.includes("INSERT INTO buddy_state")) {
+            states.set(args[0], {
+              user_key: args[0],
+              goal_name: "Goa trip",
+              goal_target: 10000,
+              saved_amount: 4750,
+              streak_days: 4,
+              island_stage: 1,
+              xp: 450,
+              persona: "hype",
+              language: "hi-IN",
+              stamps_json: '["first_acorn","streak_4"]',
+              unlocked_milestones_json: '["sandy_shore"]',
+            });
+          } else if (sql.includes("UPDATE buddy_state") && sql.includes("saved_amount = ?")) {
+            const st = states.get(args[6]);
+            if (st) {
+              st.saved_amount = args[0];
+              st.island_stage = args[1];
+              st.xp = args[2];
+              st.streak_days = args[3];
+              st.stamps_json = args[4];
+              st.unlocked_milestones_json = args[5];
+            }
+          } else if (sql.includes("UPDATE buddy_state SET xp = xp + ?")) {
+            const st = states.get(args[2]);
+            if (st) {
+              st.xp += args[0];
+              st.stamps_json = args[1];
+            }
+          } else if (sql.includes("UPDATE buddy_state SET persona = ?")) {
+            const st = states.get(args[2]);
+            if (st) {
+              st.persona = args[0];
+              st.language = args[1];
+            }
+          } else if (sql.includes("INSERT INTO buddy_missions")) {
+            missions.push({
+              id: args[0],
+              user_key: args[1],
+              title: args[2],
+              description: args[3],
+              save_amount: args[4],
+              category: args[5],
+              status: args[6] || "active",
+            });
+          } else if (sql.includes("UPDATE buddy_missions SET status = 'skipped'")) {
+            missions.forEach((m) => {
+              if (m.user_key === args[0] && m.status === "active") m.status = "skipped";
+            });
+          } else if (sql.includes("INSERT INTO buddy_wishlist")) {
+            wishlists.push({
+              id: args[0],
+              user_key: args[1],
+              item: args[2],
+              amount_inr: args[3],
+              persona: "hype",
+              status: "cooling",
+              expires_at: args[4],
+            });
+          } else if (sql.includes("INSERT INTO shared_garden")) {
+            if (args.length === 4) {
+              gardens.push({
+                id: args[0],
+                user_key: args[1],
+                member_name: args[2],
+                goal_name: "Goa trip",
+                contributed_amount: args[3],
+                emoji_plant: "🌴",
+              });
+            } else {
+              gardens.push({
+                id: args[0],
+                user_key: args[1],
+                member_name: args[2],
+                goal_name: args[3],
+                contributed_amount: args[4],
+                emoji_plant: args[5] || "🌱",
+              });
+            }
+          } else if (sql.includes("INSERT INTO buddy_quiz_scores")) {
+            quizzes.push({ id: args[0], user_key: args[1], score: args[2], total: args[3], xp_earned: args[4] });
+          }
+          return { success: true };
+        },
+      };
+      return {
+        ...handlers,
+        bind(...b) {
+          args = b;
+          return handlers;
+        },
+      };
+    },
+  };
+}
+
+test("Bachat Buddy GET /api/buddy/state and POST /api/buddy/save unlock Beach Hut at ₹5,000", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+  const hdrs = { "x-buddy-key": "test_goa_1" };
+
+  const stResp = await worker.fetch(new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/state", { headers: hdrs }), env);
+  assert.equal(stResp.status, 200);
+  const st = await stResp.json();
+  assert.equal(st.goal_name, "Goa trip");
+  assert.equal(st.saved_amount, 4750);
+  assert.equal(st.goal_target, 10000);
+  assert.equal(st.streak_days, 4);
+  assert.equal(st.active_mission.title, "Cook dinner at home");
+
+  const saveResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/save", {
+      method: "POST",
+      headers: { ...hdrs, "content-type": "application/json" },
+      body: JSON.stringify({ amount: 250, source: "Cook dinner at home" }),
+    }),
+    env,
+  );
+  assert.equal(saveResp.status, 200);
+  const saved = await saveResp.json();
+  assert.equal(saved.ok, true);
+  assert.equal(saved.state.saved_amount, 5000);
+  assert.equal(saved.state.progress_pct, 50);
+  assert.equal(saved.unlocked_milestone.id, "beach_hut");
+  assert.equal(saved.badge_text, "Beach hut unlocked");
+  assert.ok(saved.celebration_headline.includes("Halfway"));
+});
+
+test("Bachat Buddy POST /api/buddy/ask responds to ₹500 ka order karun with ₹250 save CTA", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+  const resp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/ask", {
+      method: "POST",
+      headers: { "x-buddy-key": "test_ask_1", "content-type": "application/json" },
+      body: JSON.stringify({ text: "₹500 ka order karun?", persona: "hype", language: "hi-IN" }),
+    }),
+    env,
+  );
+  assert.equal(resp.status, 200);
+  const body = await resp.json();
+  assert.equal(body.ok, true);
+  assert.equal(body.save_amount, 250);
+  assert.equal(body.primary_cta_label, "I'll cook tonight");
+  assert.ok(body.reply_text.includes("250"));
+  assert.ok(body.sarvam_models_used.includes("sarvam-105b"));
+});
+
+test("Bachat Buddy mission reroll, Money IQ quiz, and Shared Garden work end-to-end", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+  const hdrs = { "x-buddy-key": "test_hub_1", "content-type": "application/json" };
+
+  const rerollResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/mission/reroll", { method: "POST", headers: hdrs }),
+    env,
+  );
+  assert.equal(rerollResp.status, 200);
+  const reroll = await rerollResp.json();
+  assert.equal(reroll.ok, true);
+  assert.ok(reroll.mission.title.length > 3);
+
+  const qGenResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/quiz/generate", { method: "POST", headers: hdrs }),
+    env,
+  );
+  const qGen = await qGenResp.json();
+  assert.equal(qGen.questions.length, 5);
+
+  const qSubResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/quiz/submit", {
+      method: "POST",
+      headers: hdrs,
+      body: JSON.stringify({ answers: [1, 2, 2, 1, 1] }),
+    }),
+    env,
+  );
+  const qSub = await qSubResp.json();
+  assert.equal(qSub.score, 5);
+  assert.equal(qSub.stamp_earned.id, "money_iq_whiz");
+
+  const gResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/garden/contribute", {
+      method: "POST",
+      headers: hdrs,
+      body: JSON.stringify({ member_name: "Kabir", amount: 750, emoji_plant: "🌻" }),
+    }),
+    env,
+  );
+  const gBody = await gResp.json();
+  assert.equal(gBody.ok, true);
+  assert.ok(gBody.state.garden.some((g) => g.member_name === "Kabir" && g.contributed_amount === 750));
+});

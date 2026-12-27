@@ -1,5 +1,24 @@
 # Lekha — The 3-Second Voice Pause Button Between Your Impulse & Your UPI PIN
 
+## 🐿️ New: Lekha · Bachat Buddy (Storybook Consumer Savings Game)
+
+**Live App:** [https://lekha.ranjeetrdhumal.workers.dev](https://lekha.ranjeetrdhumal.workers.dev)
+
+Lekha has been revamped into **Lekha · Bachat Buddy** — an emotionally engaging, storybook-illustrated, voice-first savings companion inspired by Cleo, KakaoBank, Finch, and Fortune City, powered by **all 11 Sarvam AI products** and persisted on **Cloudflare Workers + D1**:
+
+- **60-Second Hero Loop:** Start at **₹4,750 of ₹10,000** towards your **Goa trip** → tap **Ask Buddy** and ask *"₹500 ka order karun?"* in any of **11 Indian languages** (Hype Buddy, Roast Mode, Strict Aai, Calm Coach) → tap **I'll cook tonight** to bank **₹250** → cross **50% (₹5,000)** and trigger the confetti celebration unlocking Buddy's **Beach Hut** + **Hut Builder** stamp!
+- **Evolving Goa Island & Stamp Passport:** 5 visual island stages (*Sandy Shore → Beach Hut 50% → Sunset Hammock 70% → Coconut Café 85% → Goa Sailboat 100%*), 8 collectible squirrel stamps, and a live **48-Hour Impulse Wishlist Vault**.
+- **Play & Hub:** Weekly **Money IQ Quiz** (5 Indian finance questions), **Sarvam Document AI Statement Mission Generator**, **Friends & Family Shared Savings Garden**, D1-backed accounts, CSV export, and live **Sarvam Cowork MCP** (`/mcp`).
+
+<p align="center">
+  <img src="docs/screenshots/buddy-live-home.png" width="24%" alt="Bachat Buddy Home" />
+  <img src="docs/screenshots/buddy-live-ask.png" width="24%" alt="Ask Buddy Voice Companion" />
+  <img src="docs/screenshots/buddy-live-celebration.png" width="24%" alt="Halfway to Goa Beach Hut Unlock" />
+  <img src="docs/screenshots/buddy-live-island.png" width="24%" alt="My Island & Stamp Passport" />
+</p>
+
+---
+
 > **Sarvam Year-End Hackathon 2026 · Track: Save More Money (Resolution 03)**
 >
 > **Every finance app is an autopsy** — it shames you on Day 30 after the money is gone. **Lekha** intervenes *before* you type your UPI PIN: speak what you're about to buy in **11 Indian languages**, hear its real cost in hours of your life and 5-year SIP compounding in your mother's voice (or a blunt friend's or calm coach's), lock cravings into a **24-Hour Cool-Off Vault**, and track your **Zero-Form Daily Runway** by voice.

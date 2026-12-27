@@ -54,6 +54,17 @@ import {
 } from "./v3-recovery.js";
 import { LANDING_HTML, authPageHtml } from "./landing.js";
 import { SAAS_HTML } from "./ui.js";
+import {
+  ensureBuddyTables,
+  getBuddyUserKey,
+  getBuddyStatePayload,
+  recordBuddySave,
+  rerollBuddyMission,
+  runAskBuddy,
+  generateStatementMissions,
+  MONEY_IQ_QUESTIONS,
+  STAMP_CATALOG,
+} from "./buddy.js";
 
 const WEBHOOK_ORIGIN = "https://lekha.ranjeetrdhumal.workers.dev";
 let extraTablesReady = false;
@@ -796,9 +807,229 @@ export default {
       });
     }
 
+    // Bachat Buddy Consumer Savings Game APIs (D1-backed for both signed-in users & guests via x-buddy-key)
+    if (request.method === "OPTIONS" && path.startsWith("/api/buddy/")) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization, x-buddy-key",
+        },
+      });
+    }
+
+    if (path.startsWith("/api/buddy/")) {
+      const corsHdr = { "access-control-allow-origin": "*", "cache-control": "no-store" };
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+      const userKey = getBuddyUserKey(request, maybeUser);
+
+      if (request.method === "GET" && path === "/api/buddy/state") {
+        const state = await getBuddyStatePayload(db, userKey);
+        return json({ ...state, authenticated_user: maybeUser ? { id: maybeUser.id, name: maybeUser.name, email: maybeUser.email } : null }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/goal") {
+        await ensureBuddyTables(db);
+        const body = await request.json().catch(() => ({}));
+        if (body.reset_demo) {
+          await db.prepare("DELETE FROM buddy_state WHERE user_key = ?").bind(userKey).run().catch(() => {});
+          await db.prepare("DELETE FROM buddy_missions WHERE user_key = ?").bind(userKey).run().catch(() => {});
+          await db.prepare("DELETE FROM buddy_wishlist WHERE user_key = ?").bind(userKey).run().catch(() => {});
+          await db.prepare("DELETE FROM shared_garden WHERE user_key = ?").bind(userKey).run().catch(() => {});
+          const fresh = await getBuddyStatePayload(db, userKey);
+          return json({ ok: true, reset: true, state: fresh }, 200, corsHdr);
+        }
+        await getBuddyStatePayload(db, userKey);
+        const goalName = String(body.goal_name || "Goa trip").trim().slice(0, 60) || "Goa trip";
+        const goalTarget = Math.max(500, Math.min(10000000, Math.round(Number(body.goal_target || 10000))));
+        const language = body.language ? String(body.language) : null;
+        const persona = body.persona ? String(body.persona) : null;
+        await db
+          .prepare(
+            `UPDATE buddy_state
+             SET goal_name = ?, goal_target = ?, language = COALESCE(?, language), persona = COALESCE(?, persona), updated_at = CURRENT_TIMESTAMP
+             WHERE user_key = ?`,
+          )
+          .bind(goalName, goalTarget, language, persona, userKey)
+          .run()
+          .catch(() => {});
+        const state = await getBuddyStatePayload(db, userKey);
+        return json({ ok: true, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/save") {
+        const body = await request.json().catch(() => ({}));
+        const res = await recordBuddySave(db, userKey, body);
+        return json(res, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/mission/reroll") {
+        const res = await rerollBuddyMission(db, userKey, env.SARVAM_API_KEY || "");
+        return json(res, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/ask") {
+        const body = await request.json().catch(() => ({}));
+        const res = await runAskBuddy(db, userKey, body, env.SARVAM_API_KEY || "");
+        return json(res, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/wishlist") {
+        await getBuddyStatePayload(db, userKey);
+        const body = await request.json().catch(() => ({}));
+        const item = String(body.item || "Impulse item").trim().slice(0, 120);
+        const amount = Math.max(50, Math.min(500000, Math.round(Number(body.amount_inr || body.amount || 500))));
+        const persona = String(body.persona || "hype").slice(0, 20);
+        const expiresAt = new Date(Date.now() + 48 * 3600 * 1000).toISOString();
+        const id = randomId("wsh");
+        await db
+          .prepare(
+            `INSERT INTO buddy_wishlist (id, user_key, item, amount_inr, persona, status, expires_at)
+             VALUES (?, ?, ?, ?, ?, 'cooling', ?)`,
+          )
+          .bind(id, userKey, item, amount, persona, expiresAt)
+          .run()
+          .catch(() => {});
+        const state = await getBuddyStatePayload(db, userKey);
+        return json({ ok: true, id, state }, 200, corsHdr);
+      }
+
+      if (request.method === "PATCH" && path.startsWith("/api/buddy/wishlist/")) {
+        await ensureBuddyTables(db);
+        const wishId = decodeURIComponent(path.slice("/api/buddy/wishlist/".length)).trim();
+        const body = await request.json().catch(() => ({}));
+        const status = ["banked", "bought", "cooling"].includes(String(body.status || "").toLowerCase())
+          ? String(body.status).toLowerCase()
+          : "banked";
+        const existing = await db
+          .prepare("SELECT * FROM buddy_wishlist WHERE id = ? AND user_key = ?")
+          .bind(wishId, userKey)
+          .first()
+          .catch(() => null);
+        if (status === "banked" && existing && existing.status !== "banked") {
+          const saveRes = await recordBuddySave(db, userKey, {
+            amount: Number(existing.amount_inr || 500),
+            source: `48h Wishlist win: ${existing.item}`,
+            wishlist_id: wishId,
+          });
+          return json(saveRes, 200, corsHdr);
+        }
+        await db
+          .prepare("UPDATE buddy_wishlist SET status = ? WHERE id = ? AND user_key = ?")
+          .bind(status, wishId, userKey)
+          .run()
+          .catch(() => {});
+        const state = await getBuddyStatePayload(db, userKey);
+        return json({ ok: true, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/quiz/generate") {
+        await getBuddyStatePayload(db, userKey);
+        return json(
+          {
+            ok: true,
+            title: "Weekly Money IQ Quiz",
+            questions: MONEY_IQ_QUESTIONS.map(({ id, question, options }) => ({ id, question, options })),
+          },
+          200,
+          corsHdr,
+        );
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/quiz/submit") {
+        const before = await getBuddyStatePayload(db, userKey);
+        const body = await request.json().catch(() => ({}));
+        const answers = Array.isArray(body.answers) ? body.answers : [];
+        let score = 0;
+        const review = MONEY_IQ_QUESTIONS.map((q, idx) => {
+          const chosen = Number(answers[idx]);
+          const correct = chosen === q.correct_index;
+          if (correct) score++;
+          return { id: q.id, correct, chosen, correct_index: q.correct_index, explanation: q.explanation };
+        });
+        const xpEarned = score * 30 + (score >= 4 ? 100 : 0);
+        await db
+          .prepare("INSERT INTO buddy_quiz_scores (id, user_key, score, total, xp_earned) VALUES (?, ?, ?, ?, ?)")
+          .bind(randomId("qz"), userKey, score, MONEY_IQ_QUESTIONS.length, xpEarned)
+          .run()
+          .catch(() => {});
+        const stamps = new Set(before.stamps.filter((s) => s.unlocked).map((s) => s.id));
+        let stampEarned = null;
+        if (score >= 4 && !stamps.has("money_iq_whiz")) {
+          stamps.add("money_iq_whiz");
+          stampEarned = STAMP_CATALOG.find((s) => s.id === "money_iq_whiz") || null;
+        }
+        await db
+          .prepare("UPDATE buddy_state SET xp = xp + ?, stamps_json = ?, updated_at = CURRENT_TIMESTAMP WHERE user_key = ?")
+          .bind(xpEarned, JSON.stringify(Array.from(stamps)), userKey)
+          .run()
+          .catch(() => {});
+        const state = await getBuddyStatePayload(db, userKey);
+        return json({ ok: true, score, total: MONEY_IQ_QUESTIONS.length, xp_earned: xpEarned, stamp_earned: stampEarned, review, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/statement-missions") {
+        const body = await request.json().catch(() => ({}));
+        const res = await generateStatementMissions(db, userKey, body.text || "", env.SARVAM_API_KEY || "");
+        return json(res, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/garden/contribute") {
+        const before = await getBuddyStatePayload(db, userKey);
+        const body = await request.json().catch(() => ({}));
+        const memberName = String(body.member_name || "Friend").trim().slice(0, 60) || "Friend";
+        const amount = Math.max(50, Math.min(500000, Math.round(Number(body.amount || 500))));
+        const emoji = String(body.emoji_plant || "🌱").slice(0, 8);
+        const existing = await db
+          .prepare("SELECT * FROM shared_garden WHERE user_key = ? AND lower(member_name) = lower(?)")
+          .bind(userKey, memberName)
+          .first()
+          .catch(() => null);
+        if (existing) {
+          await db
+            .prepare("UPDATE shared_garden SET contributed_amount = contributed_amount + ?, emoji_plant = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?")
+            .bind(amount, emoji, existing.id)
+            .run()
+            .catch(() => {});
+        } else {
+          await db
+            .prepare("INSERT INTO shared_garden (id, user_key, member_name, goal_name, contributed_amount, emoji_plant) VALUES (?, ?, ?, ?, ?, ?)")
+            .bind(randomId("grd"), userKey, memberName, before.goal_name, amount, emoji)
+            .run()
+            .catch(() => {});
+        }
+        const state = await getBuddyStatePayload(db, userKey);
+        return json({ ok: true, state }, 200, corsHdr);
+      }
+
+      if (request.method === "GET" && path === "/api/buddy/export.csv") {
+        const state = await getBuddyStatePayload(db, userKey);
+        const rows = [
+          ["Type", "Title", "Amount_INR", "Status", "Notes"],
+          ["Goal", state.goal_name, state.saved_amount, `${state.progress_pct}%`, `Target ₹${state.goal_target}, Streak ${state.streak_days}d`],
+          ...state.missions.map((m) => ["Mission", m.title, m.save_amount, m.status, m.category]),
+          ...state.wishlist.map((w) => ["Wishlist48h", w.item, w.amount_inr, w.status, w.expires_at]),
+          ...state.garden.map((g) => ["SharedGarden", g.member_name, g.contributed_amount, "active", g.emoji_plant]),
+        ];
+        const csv = rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+        return new Response(csv, {
+          status: 200,
+          headers: {
+            "content-type": "text/csv; charset=utf-8",
+            "content-disposition": 'attachment; filename="lekha-bachat-buddy.csv"',
+            "access-control-allow-origin": "*",
+          },
+        });
+      }
+    }
+
     // Public pages
     if (request.method === "GET" && path === "/") {
       return new Response(LANDING_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
+    }
+    if (request.method === "GET" && path === "/favicon.ico") {
+      return new Response(null, { status: 204 });
     }
     if (request.method === "GET" && path === "/login") {
       return new Response(authPageHtml("login"), { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -807,8 +1038,9 @@ export default {
       return new Response(authPageHtml("signup"), { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (request.method === "GET" && path === "/app") {
-      const user = await getSessionUser(request, db);
-      if (!user) return Response.redirect(new URL("/login", url), 302);
+      return Response.redirect(new URL("/", url), 302);
+    }
+    if (request.method === "GET" && path === "/classic") {
       return new Response(SAAS_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
     }
 
