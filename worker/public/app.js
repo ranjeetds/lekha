@@ -165,6 +165,9 @@
     if (tab === "ask" && !currentAsk.has_live_response) {
       syncAskDefaultsForLanguage($("askLangSelect").value || "hi-IN");
     }
+    if (tab === "island" && typeof window.lekhaRefreshGame === "function") {
+      window.lekhaRefreshGame();
+    }
   }
 
   function formatCountdown(iso) {
@@ -942,6 +945,7 @@
         }),
       });
       showCelebration(res);
+      if (typeof window.lekhaOnConfirmedSave === "function") window.lekhaOnConfirmedSave(action, res);
     } catch (e) {
       showToast("Could not confirm save: " + e.message);
     }
@@ -1648,6 +1652,9 @@
       showToast("Offline mode — retry shortly");
     }
   }
+
+  window.lekhaBuddyApi = api;
+  window.lekhaOpenConfirmSave = openConfirmSaveModal;
 
   bindEvents();
   loadInitial();

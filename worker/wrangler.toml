@@ -11,3 +11,7 @@ database_id = "9b15d90a-edbc-463f-8389-1c10088bc711"
 [assets]
 directory = "./public"
 binding = "ASSETS"
+
+[vars]
+FEATURE_VOICE_ENTRIES = "true"
+FEATURE_LOAN_SCENARIOS = "true"

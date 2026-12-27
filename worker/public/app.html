@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=7.0" />
+  <link rel="stylesheet" href="/styles.css?v=7.4" />
 </head>
 <body data-lekha-mode="app">
   <div class="desktop-stage">
@@ -91,6 +91,43 @@
             <div class="goal-hint-row">
               <span id="homeNextUnlockHint">₹250 more to unlock <strong>Beach Hut</strong> 🏝️</span>
               <span class="xp-tag" id="homeXpTag">450 XP</span>
+            </div>
+          </div>
+
+          <div class="voice-entry-card hidden" data-voice-feature>
+            <div class="voice-entry-head">
+              <strong>Speak once, review once</strong>
+              <span>Log spends in Marathi, Hindi, English, or mixed speech</span>
+            </div>
+            <div class="voice-lang-row">
+              <label for="voiceLangSelectHome">Spoken language</label>
+              <select id="voiceLangSelect" aria-label="Spoken language">
+                <option value="unknown" selected>Automatic detection</option>
+                <option value="mr-IN">Marathi</option>
+                <option value="hi-IN">Hindi</option>
+                <option value="en-IN">English</option>
+                <option value="mixed">Mixed speech</option>
+              </select>
+            </div>
+            <div class="voice-mic-row">
+              <button type="button" class="voice-mic-btn" data-voice-mic aria-label="Tap to start voice entry">
+                <span class="voice-mic-ico" aria-hidden="true">🎙️</span>
+                <span>Tap to speak</span>
+              </button>
+              <button type="button" class="btn-ghost" id="voiceCancelRecordBtn">Cancel</button>
+            </div>
+            <div class="voice-indicator hidden" data-voice-indicator>Recording…</div>
+            <p class="voice-status" id="voiceStatusLine">Sarvam processes speech only after you continue. Do not dictate PINs, OTPs, or login details.</p>
+            <div class="voice-typed hidden" id="voiceTypedFallback">
+              <form id="voiceTypedForm">
+                <input type="text" id="voiceTypedInput" placeholder="Type a spend, refund, or transfer…" />
+                <button type="submit" class="btn-primary">Review typed entry</button>
+              </form>
+            </div>
+            <button type="button" class="subtle-link" id="voiceDemoPresetBtn">Use labelled Marathi demo preset</button>
+            <div class="voice-set-aside hidden" id="voiceSetAsideOffer">
+              <p>Entries confirmed. Amount moved is still ₹0 until you set money aside.</p>
+              <button type="button" class="btn-primary btn-full" id="voiceSetAsideBtn">Set aside up to ₹280</button>
             </div>
           </div>
 
@@ -244,6 +281,13 @@
             <button type="submit" class="btn-primary btn-send">Ask</button>
           </form>
 
+          <div class="voice-entry-card compact hidden" data-voice-feature>
+            <strong>Log spends by voice</strong>
+            <p>Same review sheet as Home. Hypothetical fares stay off the expense list.</p>
+            <button type="button" class="voice-mic-btn" data-voice-mic aria-label="Tap to log spends by voice">🎙️ Tap to log spends</button>
+            <div class="voice-indicator hidden" data-voice-indicator>Recording…</div>
+          </div>
+
           <!-- Bottom Voice + Keyboard Dock (matches Screen 2) -->
           <div class="ask-dock">
             <button type="button" class="dock-btn dock-mic" id="askMicBtn" aria-label="Hold or tap to speak to Buddy">
@@ -271,6 +315,57 @@
         </header>
 
         <div class="screen-scroll">
+          <div class="section-block hidden" data-loan-feature>
+            <div class="section-head">
+              <h3>Goals</h3>
+              <span class="section-note">Estimates only</span>
+            </div>
+            <div class="sapling-card" id="saplingCard">
+              <strong>Bus-stop sapling</strong>
+              <p id="saplingStatus">No sapling yet. Confirm a lower-cost choice to plant one.</p>
+              <button type="button" class="btn-ghost" id="saplingWaterBtn">Record reported contribution</button>
+              <label>Day-seven amount still held (₹) <input type="number" id="saplingRetainAmt" min="0" step="1" /></label>
+              <button type="button" class="btn-ghost" id="saplingRetainBtn">Run day-seven retention check</button>
+            </div>
+            <div class="sunrise-card">
+              <strong>Debt-free sunrise</strong>
+              <p id="sunrisePreview">Preview a payoff date after you run a loan scenario.</p>
+              <p id="sunrisePermanent">Permanent scene reflects actual recorded principal progress only.</p>
+            </div>
+            <button type="button" class="loan-collapse-btn" id="loanToggleBtn">Loan payoff ▾</button>
+            <div class="loan-body hidden" id="loanPayoffBody">
+              <p>Never initiates repayment. Plain monthly reducing-balance term loans first.</p>
+              <label>Outstanding principal (₹)<input type="number" id="loanPrincipal" value="3000000" /></label>
+              <label>Annual rate (%)<input type="number" id="loanRate" value="8.5" step="0.01" /></label>
+              <label>Current EMI (₹)<input type="number" id="loanEmi" value="30000" /></label>
+              <label>Next payment date<input type="date" id="loanNextDate" value="2026-01-31" /></label>
+              <label>Rate type
+                <select id="loanRateType"><option value="fixed">Fixed</option><option value="floating">Floating</option></select>
+              </label>
+              <label>Current fees (₹, blank if unknown)<input type="number" id="loanFees" /></label>
+              <label>Lender minimum prepay (₹)<input type="number" id="loanMinPrepay" /></label>
+              <label>Structure
+                <select id="loanStructure">
+                  <option value="reducing_balance_term">Monthly reducing-balance term loan</option>
+                  <option value="revolving_credit">Revolving credit (unsupported)</option>
+                  <option value="moratorium">Moratorium (unsupported)</option>
+                </select>
+              </label>
+              <label>One-off extra (₹)<input type="number" id="loanOneOff" value="280" /></label>
+              <label>Monthly extra if switched (₹)<input type="number" id="loanMonthlyExtra" value="3000" /></label>
+              <label><input type="checkbox" id="loanFromSpend" checked /> Arrived from a spending decision (one-off default)</label>
+              <label><input type="checkbox" id="loanRepeatMonthly" /> Repeat extra monthly</label>
+              <label>Revised EMI if rate rises (₹)<input type="number" id="loanRevisedEmi" /></label>
+              <button type="button" class="btn-primary btn-full" id="loanPreviewBtn">Compare payoff estimates</button>
+              <div id="loanPreviewResults"></div>
+              <h4>Prepay versus build savings</h4>
+              <label>Hypothetical after-tax, after-fee return (%)<input type="number" id="loanUserReturn" value="6" step="0.1" /></label>
+              <label>Emergency reserve to protect (₹)<input type="number" id="loanReserve" value="25000" /></label>
+              <button type="button" class="btn-ghost btn-full" id="loanCompareBtn">Compare at a common date</button>
+              <div id="loanCompareResults"></div>
+            </div>
+          </div>
+
           <!-- Interactive Evolving Island Showcase -->
           <div class="island-showcase-card">
             <div class="island-img-wrap">
@@ -672,9 +767,51 @@
               </div>
             </div>
           </div>
+          <div class="weekly-story hidden" data-loan-feature>
+            <h4>Weekly story</h4>
+            <label>Amount still reported held (₹, blank = unknown)<input type="number" id="weeklyHeldInput" /></label>
+            <button type="button" class="btn-ghost btn-full" id="weeklyReviewBtn">Save this week's review</button>
+            <div id="weeklyStoryBox"></div>
+          </div>
           <div class="confirm-btn-stack" style="margin-top:14px;">
             <button type="button" class="btn-primary btn-full" id="downloadWrappedBtn">Download Illustrated Postcard PNG ↓</button>
           </div>
+        </div>
+      </div>
+
+      <div class="sheet-backdrop hidden" id="voicePermissionModal" role="dialog" aria-modal="true">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3>Before the microphone</h3>
+            <button type="button" class="sheet-close" id="voicePermissionCancel">✕</button>
+          </div>
+          <p>Sarvam processes this short clip for speech-to-text. Audio is discarded after processing. Do not dictate PINs, OTPs, login credentials, or personal identifiers.</p>
+          <button type="button" class="btn-primary btn-full" id="voicePermissionContinue">Continue and allow microphone</button>
+        </div>
+      </div>
+
+      <div class="sheet-backdrop hidden" id="voiceReviewModal" role="dialog" aria-modal="true">
+        <div class="sheet-card voice-review-sheet">
+          <div class="sheet-head">
+            <h3>Review voice entries</h3>
+            <button type="button" class="sheet-close" id="voiceReviewClose">✕</button>
+          </div>
+          <p class="voice-demo-label" id="voiceReviewDemoLabel"></p>
+          <p id="voiceReviewDate"></p>
+          <p class="voice-follow-up hidden" id="voiceReviewFollowUp"></p>
+          <div class="voice-totals">
+            <div><span>Total spent</span><strong id="voiceTotalSpent">₹0</strong></div>
+            <div><span>Amount moved</span><strong id="voiceAmountMoved">₹0</strong></div>
+          </div>
+          <div class="voice-alt-box hidden" id="voiceAlternativeBox">
+            <span>Alternative cab fare (not an expense)</span>
+            <strong id="voiceAltFare">₹320</strong>
+            <span>Reported transport difference</span>
+            <strong id="voiceAltDiff">₹280</strong>
+          </div>
+          <p class="voice-dup hidden" id="voiceDupWarn"></p>
+          <div id="voiceReviewList" class="voice-review-list"></div>
+          <button type="button" class="btn-primary btn-full" id="voiceConfirmBtn">Confirm reviewed entries</button>
         </div>
       </div>
 
@@ -683,7 +820,9 @@
     </div>
   </div>
 
-  <script src="/app.js?v=7.0" defer></script>
+  <script src="/app.js?v=7.3" defer></script>
+  <script src="/voice-ui.js?v=7.3" defer></script>
+  <script src="/loan-ui.js?v=7.4" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>
