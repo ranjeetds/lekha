@@ -193,7 +193,7 @@ export function previewLoanScenarios(body = {}) {
     next_payment_date: body.next_payment_date,
   });
 
-  const selectedMode = repeatMonthly ? "recurring_extra" : fromSpend || body.mode !== "existing_emi" ? "one_off" : "existing_emi";
+  const selectedMode = repeatMonthly ? "recurring_extra" : body.mode === "existing_emi" && !fromSpend ? "existing_emi" : "one_off";
 
   const scenarios = {
     existing_emi: packScenario("existing_emi", base, base, feePaise, 0),

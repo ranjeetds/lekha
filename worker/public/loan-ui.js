@@ -43,30 +43,32 @@
       box.innerHTML = `<p>${data.message}</p>`;
       return;
     }
-    const rows = ["existing_emi", "one_off", "recurring_extra"].map((k) => data.scenarios[k]);
+    const selected = data.selected_mode || data.default_mode || "one_off";
+    const visibleKeys = selected === "recurring_extra"
+      ? ["existing_emi", "one_off", "recurring_extra"]
+      : ["existing_emi", "one_off"];
+    const rows = visibleKeys.map((k) => data.scenarios[k]);
     box.innerHTML = `
       <p class="loan-estimate-note">Estimates only. ${data.refresh_with_lender_statement}</p>
       <p>${data.fee_prompt || ""}</p>
       <p>RBI: ${data.rbi.title}, issued ${data.rbi.issued}. Applies to loans sanctioned or renewed on or after ${data.rbi.applies_to_loans_sanctioned_or_renewed_on_or_after}.</p>
-      <table class="loan-table">
-        <thead><tr><th>Scenario</th><th>Payoff month</th><th>Months saved</th><th>Total interest</th><th>Interest avoided</th></tr></thead>
-        <tbody>
-          ${rows.map((r) => `<tr>
-            <td>${r.id.replaceAll("_", " ")}${r.infeasible ? " · infeasible" : ""}</td>
-            <td>${r.payoff_month}</td>
-            <td>${r.months_saved}</td>
-            <td>${r.total_interest_label}</td>
-            <td>${r.interest_avoided_label}</td>
-          </tr>`).join("")}
-        </tbody>
-      </table>
+      <p>Selected path: <strong>${selected.replaceAll("_", " ")}</strong>. ${selected === "recurring_extra" ? "Monthly extra is included because you switched to repeat monthly." : "Recurring extra stays hidden until you switch to repeat monthly."}</p>
+      <div class="loan-scenario-list">
+          ${rows.map((r) => `<div class="loan-scenario-card ${r.id === selected ? "selected-scenario" : ""}">
+            <strong>${r.id.replaceAll("_", " ")}${r.infeasible ? " · infeasible" : ""}</strong>
+            <span>Payoff month ${r.payoff_month} · ${r.months_saved} months saved</span>
+            <span>Total interest ${r.total_interest_label}</span>
+            <span>Interest avoided ${r.interest_avoided_label}</span>
+          </div>`).join("")}
+      </div>
       ${rows.filter((r) => r.infeasible).map((r) => `<p>${r.infeasible_reason}</p>`).join("")}
       <p>Default keeps EMI unchanged and shortens tenure. Recurring extra needs the monthly switch.</p>
       <ul>${(data.assumptions || []).map((a) => `<li>${a}</li>`).join("")}</ul>
       ${data.rate_rise ? `<p>${data.rate_rise.assumption_label} ${data.rate_rise.message || ""}</p>` : ""}
     `;
     if ($("sunrisePreview")) {
-      $("sunrisePreview").textContent = `Preview only: one-off path payoff month ${data.scenarios.one_off.payoff_month}. Permanent scene uses recorded principal progress only.`;
+      const previewMonth = data.scenarios[selected]?.payoff_month || data.scenarios.one_off.payoff_month;
+      $("sunrisePreview").textContent = `Preview only: selected path payoff month ${previewMonth}. Permanent scene uses recorded principal progress only.`;
     }
   }
 
@@ -77,6 +79,17 @@
       document.querySelectorAll("[data-loan-feature]").forEach((el) => el.classList.toggle("hidden", !on));
     } catch {
       document.querySelectorAll("[data-loan-feature]").forEach((el) => el.classList.remove("hidden"));
+    }
+  }
+
+  function defaultNextPaymentDate() {
+    const now = new Date();
+    const y = now.getUTCFullYear();
+    const m = now.getUTCMonth();
+    const last = new Date(Date.UTC(y, m + 1, 0));
+    const iso = last.toISOString().slice(0, 10);
+    if ($("loanNextDate") && (!$("loanNextDate").value || $("loanNextDate").value < now.toISOString().slice(0, 10))) {
+      $("loanNextDate").value = iso;
     }
   }
 
@@ -143,9 +156,11 @@
     if (booted) return;
     booted = true;
     bind();
+    defaultNextPaymentDate();
     await loadFlags();
     await refreshGame();
   }
+  window.lekhaRefreshGame = refreshGame;
   document.addEventListener("DOMContentLoaded", boot);
   if (document.readyState !== "loading") boot();
 })();

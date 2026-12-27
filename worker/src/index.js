@@ -879,7 +879,7 @@ export default {
           await ensureGameTables(db);
           const game = await getGameState(db, userKey);
           const source = String(body.source || "");
-          if (!game.sapling_planted && /bus|lower|instead|bachat|set aside/i.test(source)) {
+          if (!game.sapling_planted && /bus|lower|instead|bachat|set aside|voice review/i.test(source)) {
             await updateGameState(db, userKey, {
               sapling_planted: 1,
               planted_source: "First confirmed lower-cost choice: " + source.slice(0, 80),

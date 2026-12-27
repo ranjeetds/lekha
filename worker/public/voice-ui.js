@@ -297,6 +297,13 @@
       state.draft.events.splice(idx, 1);
       renderReview(state.draft);
     });
+    window.lekhaOnConfirmedSave = (action) => {
+      if ($("voiceSetAsideOffer")) $("voiceSetAsideOffer").classList.add("hidden");
+      if ($("voiceStatusLine")) {
+        $("voiceStatusLine").textContent = "Partial or full set-aside confirmed. Review the savings ledger for the credited amount.";
+      }
+      if (typeof window.lekhaRefreshGame === "function") window.lekhaRefreshGame();
+    };
     $("voiceSetAsideBtn")?.addEventListener("click", () => {
       const amt = Number($("voiceSetAsideBtn").dataset.amount || 0);
       if (typeof window.lekhaOpenConfirmSave === "function") {

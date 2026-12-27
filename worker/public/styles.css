@@ -2374,6 +2374,11 @@ button, input, select, textarea {
   font-weight: 700;
   font-size: 13px;
 }
+.voice-review-sheet {
+  max-height: min(88vh, 740px);
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+}
 .voice-review-list { display: flex; flex-direction: column; gap: 8px; margin: 10px 0; }
 .voice-review-row {
   display: grid;
@@ -2432,6 +2437,16 @@ button, input, select, textarea {
   padding: 8px 10px;
   font-weight: 500;
 }
-.loan-table { width: 100%; border-collapse: collapse; font-size: 12px; }
-.loan-table th, .loan-table td { border-bottom: 1px solid var(--border); padding: 6px 4px; text-align: left; }
+.loan-scenario-list { display: flex; flex-direction: column; gap: 8px; }
+.loan-scenario-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: #fff;
+  font-size: 13px;
+}
+.loan-scenario-card.selected-scenario { background: var(--mint-soft); border-color: var(--teal-track); }
 .loan-estimate-note { font-size: 12.5px; color: var(--muted); }
