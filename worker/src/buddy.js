@@ -6,6 +6,12 @@ import {
 } from "./sarvam.js";
 import { annotateReceiptLines } from "./v3-recovery.js";
 import { randomId } from "./auth.js";
+import {
+  deriveGoalId,
+  getSetAsideSummary,
+  handleDecisionChangedInSetAside,
+  recordPilotFirstDecision,
+} from "./setAside.js";
 
 export const SARVAM_CHAT_MODEL = "sarvam-105b-conversations";
 
@@ -1094,7 +1100,7 @@ export async function seedBuddyForUser(db, userKey) {
   }
 }
 
-export async function updateBuddyGoal(db, userKey, body = {}) {
+export async function updateBuddyGoal(db, userKey, body = {}, options = {}) {
   await ensureBuddyTables(db);
   if (body.reset_demo) {
     await db.prepare("DELETE FROM buddy_state WHERE user_key = ?").bind(userKey).run().catch(() => {});
@@ -1107,7 +1113,7 @@ export async function updateBuddyGoal(db, userKey, body = {}) {
     return { ok: true, reset: true, state: fresh };
   }
 
-  const before = await getBuddyStatePayload(db, userKey);
+  const before = await getBuddyStatePayload(db, userKey, options);
   const goalName = String(body.goal_name || before.goal_name || "My Savings Goal").trim().slice(0, 60) || "My Savings Goal";
   const goalTarget = Math.max(500, Math.min(10000000, Math.round(Number(body.goal_target || before.goal_target || 10000))));
   const worldTheme = detectWorldTheme(goalName, body.world_theme);
@@ -1149,11 +1155,11 @@ export async function updateBuddyGoal(db, userKey, body = {}) {
     }
   }
 
-  const state = await getBuddyStatePayload(db, userKey);
+  const state = await getBuddyStatePayload(db, userKey, options);
   return { ok: true, state };
 }
 
-export async function getBuddyStatePayload(db, userKey) {
+export async function getBuddyStatePayload(db, userKey, options = {}) {
   await seedBuddyForUser(db, userKey);
 
   const [stateRow, missionsRes, wishlistRes, gardenRes, quizRes, commitmentsRes, savesRes, allActiveSavesRes] = await Promise.all([
@@ -1218,7 +1224,9 @@ export async function getBuddyStatePayload(db, userKey) {
     unlocked: stampIds.includes(s.id),
   }));
 
-  const nextMilestone = computeNextMilestone(savedAmount, goalTarget, worldTheme);
+  const goalId = deriveGoalId(worldTheme);
+  const setAsideEnabled = Boolean(options?.setAsideEnabled);
+  const nowMs = options?.nowMs ?? Date.now();
   const garden = gardenRes?.results || [];
   const gardenTotal = garden.reduce((acc, g) => acc + Number(g.contributed_amount || 0), 0);
   const savesHistory = (savesRes?.results || []).map((r) => ({
@@ -1231,12 +1239,75 @@ export async function getBuddyStatePayload(db, userKey) {
     created_at: r.created_at,
   }));
   const allActiveSaves = allActiveSavesRes?.results || savesHistory.filter((r) => !r.undone);
-  const weeklyWrapped = computeWeeklyWrapped(allActiveSaves, savedAmount, goalTarget);
+
+  let effectiveSaved = savedAmount;
+  let effectivePct = pct;
+  let effectiveStage = stage;
+  let effectiveMilestones = milestones;
+  let effectiveNextMilestone = computeNextMilestone(savedAmount, goalTarget, worldTheme);
+  let effectiveXp = xp;
+  let weeklyWrapped = computeWeeklyWrapped(allActiveSaves, savedAmount, goalTarget, nowMs);
+  let setAsidePayload = null;
+
+  if (setAsideEnabled) {
+    setAsidePayload = await getSetAsideSummary(db, userKey, goalId, allActiveSaves, nowMs);
+    effectiveSaved = setAsidePayload.net_set_aside_inr;
+    const netStageInfo = computeIslandStage(effectiveSaved, goalTarget, worldTheme);
+    effectivePct = netStageInfo.pct;
+    effectiveStage = netStageInfo.stage;
+    effectiveMilestones = worldMilestones.map((m) => {
+      const thresholdInr = Math.round((goalTarget * m.pct) / 100);
+      const unlocked = m.pct === 0 ? true : effectiveSaved >= thresholdInr;
+      return {
+        ...m,
+        threshold_inr: thresholdInr,
+        remaining_inr: Math.max(0, thresholdInr - effectiveSaved),
+        unlocked,
+      };
+    });
+    effectiveNextMilestone = computeNextMilestone(effectiveSaved, goalTarget, worldTheme);
+
+    const previewInr = setAsidePayload.preview_total_inr;
+    const previewStageInfo = computeIslandStage(previewInr, goalTarget, worldTheme);
+    setAsidePayload.preview_progress_pct = previewStageInfo.pct;
+    setAsidePayload.preview_next_milestone = computeNextMilestone(previewInr, goalTarget, worldTheme);
+    setAsidePayload.preview_unlocked_ids = worldMilestones
+      .filter((m) => m.pct === 0 || previewInr >= Math.round((goalTarget * m.pct) / 100))
+      .map((m) => m.id);
+
+    // Habit XP from decisions (awarded once per decision) + monetary milestone XP strictly from net set-aside funds
+    const seedRows = allActiveSaves.filter((r) => isDemoSeedRow(isDemo, r));
+    const userRows = allActiveSaves.filter((r) => !isDemoSeedRow(isDemo, r));
+    const seedXp = isDemo && seedRows.length > 0 ? Math.round((seedRows.length / 3) * 450) : 0;
+    const habitXp = userRows.length * 50;
+    const netMilestoneXp = effectiveMilestones.filter((m) => m.pct > 0 && m.unlocked).length * 120;
+    effectiveXp = allActiveSaves.length === 0 && effectiveSaved === 0 ? 0 : seedXp + habitXp + netMilestoneXp;
+
+    // Enrich weeklyWrapped with independent IST weekly event buckets
+    const w = setAsidePayload.weekly;
+    weeklyWrapped = {
+      ...weeklyWrapped,
+      week_start_date: w.week_start_date,
+      week_end_date: w.week_end_date,
+      week_range_label: w.week_range_label,
+      weekly_spent_less_inr: w.spent_less_inr,
+      weekly_moved_inr: w.moved_inr,
+      weekly_taken_back_inr: w.taken_back_inr,
+      weekly_net_change_inr: w.net_change_inr,
+      all_time_set_aside_inr: w.all_time_set_aside_inr,
+      weekly_saved_inr: w.moved_inr,
+      all_time_saved_inr: w.all_time_set_aside_inr,
+      all_time_progress_pct: effectivePct,
+      weekly_decisions_count: w.decisions_this_week,
+    };
+  }
 
   return {
     ok: true,
     user_key: userKey,
+    goal_id: goalId,
     is_demo: isDemo,
+    set_aside_enabled: setAsideEnabled,
     goal_name: goalName,
     goal_target: goalTarget,
     world_theme: worldTheme,
@@ -1244,15 +1315,16 @@ export async function getBuddyStatePayload(db, userKey) {
     world_nav_label: worldMeta.nav_label || "My World",
     world_emoji: worldMeta.emoji,
     world_tagline: worldMeta.tagline,
-    saved_amount: savedAmount,
-    remaining_amount: Math.max(0, goalTarget - savedAmount),
-    progress_pct: pct,
+    saved_amount: effectiveSaved,
+    spent_less_amount: setAsideEnabled ? setAsidePayload.spent_less_inr : savedAmount,
+    remaining_amount: Math.max(0, goalTarget - effectiveSaved),
+    progress_pct: effectivePct,
     streak_days: streakDays,
     last_save_date: row.last_save_date || null,
-    island_stage: stage.stage,
-    current_island: stage,
-    next_milestone: nextMilestone,
-    xp,
+    island_stage: effectiveStage.stage,
+    current_island: effectiveStage,
+    next_milestone: effectiveNextMilestone,
+    xp: effectiveXp,
     persona: row.persona || "hype",
     language: row.language || (isDemo ? "hi-IN" : "en-IN"),
     active_mission: activeMission,
@@ -1261,7 +1333,8 @@ export async function getBuddyStatePayload(db, userKey) {
     pending_commitments: commitmentsRes?.results || [],
     saves_history: savesHistory,
     weekly_wrapped: weeklyWrapped,
-    milestones,
+    set_aside: setAsidePayload,
+    milestones: effectiveMilestones,
     stamps,
     wishlist: wishlistRes?.results || [],
     garden,
@@ -1293,7 +1366,7 @@ export async function createPendingCommitment(db, userKey, payload = {}) {
   return { ok: true, id, credited: 0, state };
 }
 
-export async function recordBuddySave(db, userKey, payload = {}) {
+export async function recordBuddySave(db, userKey, payload = {}, options = {}) {
   if (payload.confirmed !== true) {
     return {
       ok: false,
@@ -1368,8 +1441,11 @@ export async function recordBuddySave(db, userKey, payload = {}) {
       .catch(() => {});
   }
 
+  if (options?.setAsideEnabled) {
+    await recordPilotFirstDecision(db, userKey);
+  }
   await recomputeDerivedStateFromSaves(db, userKey);
-  const after = await getBuddyStatePayload(db, userKey);
+  const after = await getBuddyStatePayload(db, userKey, options);
   const newPct = after.progress_pct;
   const newlyUnlocked = after.milestones.find((m) => m.pct > 0 && m.unlocked && !prevUnlocked.has(m.id)) || null;
   const stampEarned = after.stamps.find((s) => s.unlocked && !prevStamps.has(s.id)) || null;
@@ -1525,7 +1601,7 @@ export async function recomputeDerivedStateFromSaves(db, userKey) {
   return { savedAmount, xp, streakDays, stage: stage.stage, unlockedIds };
 }
 
-export async function updateBuddySaveHistory(db, userKey, saveId, body = {}) {
+export async function updateBuddySaveHistory(db, userKey, saveId, body = {}, options = {}) {
   await ensureBuddyTables(db);
   const entry = await db
     .prepare("SELECT * FROM buddy_saves WHERE id = ? AND user_key = ? AND undone = 0")
@@ -1547,12 +1623,15 @@ export async function updateBuddySaveHistory(db, userKey, saveId, body = {}) {
     .run()
     .catch(() => {});
 
+  if (options?.setAsideEnabled) {
+    await handleDecisionChangedInSetAside(db, userKey, saveId, newAmount, false);
+  }
   await recomputeDerivedStateFromSaves(db, userKey);
-  const after = await getBuddyStatePayload(db, userKey);
+  const after = await getBuddyStatePayload(db, userKey, options);
   return { ok: true, id: saveId, previous_amount: oldAmount, amount_inr: newAmount, state: after };
 }
 
-export async function undoBuddySaveHistory(db, userKey, saveId) {
+export async function undoBuddySaveHistory(db, userKey, saveId, options = {}) {
   await ensureBuddyTables(db);
   const entry = await db
     .prepare("SELECT * FROM buddy_saves WHERE id = ? AND user_key = ? AND undone = 0")
@@ -1570,8 +1649,11 @@ export async function undoBuddySaveHistory(db, userKey, saveId) {
     .run()
     .catch(() => {});
 
+  if (options?.setAsideEnabled) {
+    await handleDecisionChangedInSetAside(db, userKey, saveId, 0, true);
+  }
   await recomputeDerivedStateFromSaves(db, userKey);
-  const after = await getBuddyStatePayload(db, userKey);
+  const after = await getBuddyStatePayload(db, userKey, options);
   return { ok: true, id: saveId, undone_amount: amt, state: after };
 }
 
@@ -1896,7 +1978,7 @@ function buildContextualFallback({ normalizedUtterance, comparison, isExtraCost,
   };
 }
 
-export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
+export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options = {}) {
   const t0 = Date.now();
   const state = await getBuddyStatePayload(db, userKey);
   const rawUtterance = String(body.text || body.utterance || "₹500 ka order karun?").trim().slice(0, 320);

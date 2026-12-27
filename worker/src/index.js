@@ -70,6 +70,18 @@ import {
   MONEY_IQ_QUESTIONS,
   STAMP_CATALOG,
 } from "./buddy.js";
+import {
+  isSetAsideV2Enabled,
+  createSetAsideIntent,
+  updateSetAsideIntent,
+  recordSetAsideContribution,
+  linkExistingContributionToDecisions,
+  recordSetAsideWithdrawal,
+  recordSetAsideCorrection,
+  recordRetentionCheckin,
+  updatePilotCohort,
+  computePilotOutcomeMetrics,
+} from "./setAside.js";
 
 const WEBHOOK_ORIGIN = "https://lekha.ranjeetrdhumal.workers.dev";
 let extraTablesReady = false;
@@ -812,6 +824,103 @@ export default {
       });
     }
 
+
+    // Independent Set Aside v2 Ledger & Retention APIs (feature-flagged via SET_ASIDE_V2)
+    if (request.method === "OPTIONS" && path.startsWith("/api/set-aside/")) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization, x-buddy-key",
+        },
+      });
+    }
+
+    if (path.startsWith("/api/set-aside/")) {
+      const corsHdr = { "access-control-allow-origin": "*", "cache-control": "no-store" };
+      const setAsideEnabled = isSetAsideV2Enabled(env, request);
+      if (!setAsideEnabled) {
+        return json({ ok: false, error: "Set Aside v2 preview feature flag is disabled." }, 404, corsHdr);
+      }
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+      const userKey = getBuddyUserKey(request, maybeUser);
+      const buddyOpts = { setAsideEnabled: true };
+
+      if (request.method === "GET" && path === "/api/set-aside/metrics") {
+        const res = await computePilotOutcomeMetrics(db);
+        return json(res, 200, corsHdr);
+      }
+
+      const currentState = await getBuddyStatePayload(db, userKey, buddyOpts);
+      const goalId = currentState.goal_id;
+
+      if (request.method === "POST" && path === "/api/set-aside/intents") {
+        const body = await request.json().catch(() => ({}));
+        const res = await createSetAsideIntent(db, userKey, goalId, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "PATCH" && path.startsWith("/api/set-aside/intents/")) {
+        const intentId = decodeURIComponent(path.slice("/api/set-aside/intents/".length)).trim();
+        const body = await request.json().catch(() => ({}));
+        const res = await updateSetAsideIntent(db, userKey, goalId, intentId, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/set-aside/contributions") {
+        const body = await request.json().catch(() => ({}));
+        const res = await recordSetAsideContribution(db, userKey, goalId, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/set-aside/link") {
+        const body = await request.json().catch(() => ({}));
+        const res = await linkExistingContributionToDecisions(db, userKey, goalId, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/set-aside/withdrawals") {
+        const body = await request.json().catch(() => ({}));
+        const res = await recordSetAsideWithdrawal(db, userKey, goalId, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/set-aside/correct") {
+        const body = await request.json().catch(() => ({}));
+        const res = await recordSetAsideCorrection(db, userKey, goalId, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/set-aside/retention-checkin") {
+        const body = await request.json().catch(() => ({}));
+        const res = await recordRetentionCheckin(db, userKey, goalId, body);
+        if (!res.ok) return json(res, res.status || 400, corsHdr);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        return json({ ...res, state }, 200, corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/set-aside/cohort") {
+        const body = await request.json().catch(() => ({}));
+        const res = await updatePilotCohort(db, userKey, body);
+        return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
+      }
+
+      return json({ ok: false, error: "Unknown set-aside endpoint" }, 404, corsHdr);
+    }
+
     // Bachat Buddy Consumer Savings Game APIs (D1-backed for both signed-in users & guests via x-buddy-key)
     if (request.method === "OPTIONS" && path.startsWith("/api/buddy/")) {
       return new Response(null, {
@@ -828,34 +937,35 @@ export default {
       const corsHdr = { "access-control-allow-origin": "*", "cache-control": "no-store" };
       const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
       const userKey = getBuddyUserKey(request, maybeUser);
+      const buddyOpts = { setAsideEnabled: isSetAsideV2Enabled(env, request) };
 
       if (request.method === "GET" && path === "/api/buddy/state") {
-        const state = await getBuddyStatePayload(db, userKey);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         return json({ ...state, authenticated_user: maybeUser ? { id: maybeUser.id, name: maybeUser.name, email: maybeUser.email } : null }, 200, corsHdr);
       }
 
       if (request.method === "POST" && (path === "/api/buddy/goal" || path === "/api/buddy/state")) {
         const body = await request.json().catch(() => ({}));
-        const res = await updateBuddyGoal(db, userKey, body);
+        const res = await updateBuddyGoal(db, userKey, body, buddyOpts);
         return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
       }
 
       if (request.method === "PATCH" && path.startsWith("/api/buddy/history/")) {
         const saveId = decodeURIComponent(path.slice("/api/buddy/history/".length)).trim();
         const body = await request.json().catch(() => ({}));
-        const res = await updateBuddySaveHistory(db, userKey, saveId, body);
+        const res = await updateBuddySaveHistory(db, userKey, saveId, body, buddyOpts);
         return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
       }
 
       if (request.method === "POST" && path.startsWith("/api/buddy/history/") && path.endsWith("/undo")) {
         const saveId = decodeURIComponent(path.slice("/api/buddy/history/".length, -"/undo".length)).trim();
-        const res = await undoBuddySaveHistory(db, userKey, saveId);
+        const res = await undoBuddySaveHistory(db, userKey, saveId, buddyOpts);
         return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
       }
 
       if (request.method === "POST" && path === "/api/buddy/save") {
         const body = await request.json().catch(() => ({}));
-        const res = await recordBuddySave(db, userKey, body);
+        const res = await recordBuddySave(db, userKey, body, buddyOpts);
         return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
       }
 
@@ -884,7 +994,7 @@ export default {
 
       if (request.method === "POST" && path === "/api/buddy/ask") {
         const body = await request.json().catch(() => ({}));
-        const res = await runAskBuddy(db, userKey, body, env.SARVAM_API_KEY || "");
+        const res = await runAskBuddy(db, userKey, body, env.SARVAM_API_KEY || "", buddyOpts);
         return json(res, 200, corsHdr);
       }
 

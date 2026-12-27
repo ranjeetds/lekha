@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=7.0" />
+  <link rel="stylesheet" href="/styles.css?v=8.0" />
 </head>
 <body data-lekha-mode="demo">
   <div class="desktop-stage">
@@ -54,6 +54,7 @@
     <!-- Primary Consumer Mobile App Shell -->
     <div class="app-frame" id="appFrame">
       <!-- SCREEN 1: HOME -->
+      <div class="demo-sim-banner hidden" id="demoSimulatedBanner" role="status">Demo · simulated money — no real bank transfers</div>
       <section class="screen active" id="screen-home" aria-label="Home">
         <header class="app-header">
           <div class="brand-lockup"><a href="/" style="font-size:11px;font-weight:700;color:#0E6B5E;text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-bottom:1px;">← Lekha</a>
@@ -89,11 +90,49 @@
               <span class="goal-target" id="homeTargetAmt">of ₹10,000</span>
             </div>
             <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48">
+              <div class="progress-preview-fill hidden" id="homePreviewProgressFill" style="width: 0%"></div>
               <div class="progress-fill" id="homeProgressFill" style="width: 47.5%"></div>
             </div>
             <div class="goal-hint-row">
               <span id="homeNextUnlockHint">₹250 more to unlock <strong>Beach Hut</strong> 🏝️</span>
               <span class="xp-tag" id="homeXpTag">450 XP</span>
+            </div>
+          </div>
+
+
+          <!-- SET ASIDE V2: Separate Spent Less vs Set Aside · reported by you -->
+          <div class="sa-metrics-panel hidden" id="homeSetAsidePanel">
+            <div class="sa-confirm-banner hidden" id="saLastConfirmBanner" role="status"></div>
+            <div class="sa-status-banner hidden" id="pendingStatusBanner">
+              <span id="pendingStatusText">Transfer still pending</span>
+              <button type="button" class="sa-pill-btn" id="pendingCheckStatusBtn">Check status</button>
+            </div>
+            <div class="sa-status-banner hidden" id="retentionCheckinBanner">
+              <span id="retentionBannerText">Check-in: How much is still set aside?</span>
+              <button type="button" class="sa-pill-btn" id="openRetentionCheckinBtn">Check in</button>
+            </div>
+            <div class="sa-metrics-grid">
+              <div class="sa-metric-card">
+                <span class="sa-metric-kicker" id="homeSpentLessLabel">Spent less</span>
+                <strong class="sa-metric-val" id="homeSpentLessVal">₹0</strong>
+              </div>
+              <div class="sa-metric-card sa-metric-solid">
+                <span class="sa-metric-kicker" id="homeSetAsideLabel">Set aside · reported by you</span>
+                <strong class="sa-metric-val" id="homeSetAsideVal">₹0</strong>
+              </div>
+            </div>
+            <button type="button" class="sa-open-chip hidden" id="homeOpenSetAsideBtn">Still to set aside: ₹0 →</button>
+            <div class="sa-status-banner hidden" id="legacyMigrationBanner">
+              <div>
+                <strong>Earlier entries are kept as spending decisions.</strong>
+                <div style="margin-top:4px;display:flex;gap:6px;align-items:center;">
+                  <input type="number" id="legacySelfReportInput" min="1" max="1000000" placeholder="₹ actually set aside" style="width:130px;padding:5px 8px;border-radius:8px;border:1px solid #D6D1C6;" />
+                  <button type="button" class="sa-pill-btn" id="legacySelfReportBtn">Save amount</button>
+                </div>
+              </div>
+            </div>
+            <div class="sa-action-row">
+              <button type="button" class="sa-pill-btn" id="homeWeeklyReviewBtn">Weekly review</button>
             </div>
           </div>
 
@@ -285,6 +324,32 @@
                 <h2 id="islandPreviewTitle">Sandy Shore</h2>
                 <p id="islandPreviewDesc">Buddy arrived on the sunny Goa shore with a dream and a teal satchel.</p>
               </div>
+            </div>
+          </div>
+
+
+          <!-- SET ASIDE V2: Goal World Dual Progress & Honest Labels -->
+          <div class="sa-metrics-panel hidden" id="islandSetAsidePanel" style="margin:0 0 14px;">
+            <div class="progress-track" style="height:10px;">
+              <div class="progress-preview-fill hidden" id="islandPreviewProgressFill" style="width:0%"></div>
+              <div class="progress-fill" id="islandNetProgressFill" style="width:0%"></div>
+            </div>
+            <div class="sa-metrics-grid">
+              <div class="sa-metric-card">
+                <span class="sa-metric-kicker" id="islandSpentLessLabel">Spent less</span>
+                <strong class="sa-metric-val" id="islandSpentLessVal">₹0</strong>
+              </div>
+              <div class="sa-metric-card sa-metric-solid">
+                <span class="sa-metric-kicker" id="islandSetAsideLabel">Set aside · reported by you</span>
+                <strong class="sa-metric-val" id="islandSetAsideVal">₹0</strong>
+              </div>
+            </div>
+            <button type="button" class="sa-open-chip hidden" id="islandOpenSetAsideBtn">Still to set aside: ₹0 →</button>
+            <div class="sa-action-row">
+              <button type="button" class="sa-pill-btn" id="islandWeeklyReviewBtn">Weekly review</button>
+              <button type="button" class="sa-pill-btn" id="islandRetentionBtn">Check-in</button>
+              <button type="button" class="sa-pill-btn" id="islandCorrectRecordBtn">Correct record</button>
+              <span class="section-note hidden" id="islandLastCheckedLabel"></span>
             </div>
           </div>
 
@@ -663,6 +728,14 @@
                 </div>
               </div>
 
+
+              <span class="sa-demo-pill hidden" id="wrappedDemoPill">Demo · simulated money</span>
+              <div class="sa-wrapped-breakdown hidden" id="wrappedSaBreakdown">
+                <div><span>Spent less</span><strong id="wrappedSpentLessVal">Hidden</strong></div>
+                <div><span>Moved</span><strong id="wrappedMovedVal">Hidden</strong></div>
+                <div><span>Taken back</span><strong id="wrappedTakenBackVal">Hidden</strong></div>
+                <div><span>Net change</span><strong id="wrappedNetChangeVal">Hidden</strong></div>
+              </div>
               <div class="wrapped-highlight-band">
                 <div class="wrapped-highlight-row">
                   <span class="wrapped-hl-label">Top habit</span>
@@ -675,8 +748,190 @@
               </div>
             </div>
           </div>
+
+          <label class="sa-wrapped-privacy hidden" id="wrappedPrivacyToggleWrap" for="wrappedShowAmountsChk">
+            <input type="checkbox" id="wrappedShowAmountsChk" />
+            <span id="wrappedShowAmountsLabel">Show rupee amounts on share card</span>
+          </label>
           <div class="confirm-btn-stack" style="margin-top:14px;">
             <button type="button" class="btn-primary btn-full" id="downloadWrappedBtn">Download Illustrated Postcard PNG ↓</button>
+          </div>
+        </div>
+      </div>
+
+
+      <!-- SET ASIDE V2 STEP 2: CONFIRMATION SHEET -->
+      <div class="sheet-backdrop hidden" id="saConfirmModal" role="dialog" aria-modal="true" aria-labelledby="saConfirmTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="saConfirmTitle">₹280 spent less</h3>
+            <button type="button" class="sheet-close" data-close-modal="saConfirmModal" aria-label="Close">✕</button>
+          </div>
+          <span class="sa-demo-pill hidden">Demo · simulated money</span>
+          <p class="hub-desc" id="saConfirmQuestion">How much would you like to set aside for your Emergency Buffer?</p>
+          <div class="sa-choice-grid">
+            <button type="button" class="sa-choice-btn sa-choice-primary" id="saChoiceFullBtn" data-amount="280">₹280</button>
+            <button type="button" class="sa-choice-btn" id="saChoiceHalfBtn" data-amount="140">₹140</button>
+            <button type="button" class="sa-choice-btn" id="saChoiceOtherBtn">Other</button>
+            <button type="button" class="sa-choice-btn" id="saChoiceLaterBtn">Later</button>
+          </div>
+          <div class="hidden" id="saOtherWrap" style="display:flex;gap:8px;margin-bottom:10px;">
+            <input type="number" id="saOtherInput" min="1" max="1000000" step="1" value="280" style="flex:1;padding:10px;border-radius:12px;border:1px solid #D6D1C6;" />
+            <button type="button" class="btn-primary" id="saOtherContinueBtn">Continue</button>
+          </div>
+          <p class="sa-safety-note" id="saConfirmEssentials">Choose an amount that leaves enough for essentials.</p>
+          <div class="confirm-preview-box">
+            <div class="confirm-preview-top">
+              <span id="saConfirmPreviewLine">Preview: ₹0 → ₹280</span>
+            </div>
+            <div class="confirm-preview-track">
+              <div class="confirm-preview-fill" id="saConfirmPreviewBar" style="width: 10%"></div>
+            </div>
+            <small id="saConfirmPreviewNote" style="display:block;margin-top:6px;color:#5E6866;">Preview only — no automatic debit or transfer.</small>
+          </div>
+        </div>
+      </div>
+
+      <!-- SET ASIDE V2 STEP 3: MOVE IT YOURSELF HANDOFF SHEET -->
+      <div class="sheet-backdrop hidden" id="saHandoffModal" role="dialog" aria-modal="true" aria-labelledby="saHandoffTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="saHandoffTitle">Move ₹280 between your own accounts</h3>
+            <button type="button" class="sheet-close" data-close-modal="saHandoffModal" aria-label="Close">✕</button>
+          </div>
+          <span class="sa-demo-pill hidden">Demo · simulated money</span>
+          <div class="sa-handoff-amount" id="saHandoffAmountBig">₹280</div>
+          <button type="button" class="btn-primary btn-full" id="saCopyAmountBtn" data-digits="280">Copy amount</button>
+
+          <div class="sa-steps-box" id="saPersonalStepsBox">
+            <strong id="saGpayTitle">Google Pay India (Self Transfer)</strong>
+            <span id="saGpaySteps">Bank Transfer → Self Transfer → choose your two linked accounts → check the destination and amount → approve in Google Pay.</span>
+          </div>
+
+          <div class="sa-steps-box hidden" id="saDemoStepsBox">
+            <strong>Simulated demo step</strong>
+            <span>No real bank or Google Pay transfer is needed in demo mode. Tap below to simulate recording the move.</span>
+          </div>
+
+          <div class="sa-steps-box hidden" id="saBankPotGuide">
+            <strong>Use your bank's savings pot</strong>
+            <span>Open your own bank app, transfer between your linked accounts or savings pot, and come back here to record what you moved.</span>
+          </div>
+
+          <p class="sa-safety-note" id="saSafetyNote">Verify the destination account is yours and check transaction history if status is unclear. No separate account yet? Keep it as a plan.</p>
+
+          <div class="confirm-btn-stack">
+            <button type="button" class="btn-primary btn-full" id="saBackToReturnBtn">I'm back — record what I moved →</button>
+            <button type="button" class="btn-ghost btn-full" id="saBankPotBtn">Use my bank's savings pot</button>
+            <button type="button" class="btn-ghost btn-full" id="saRemindLaterBtn">Remind me later</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SET ASIDE V2 STEP 4: ON RETURN / PENDING SHEET -->
+      <div class="sheet-backdrop hidden" id="saReturnModal" role="dialog" aria-modal="true" aria-labelledby="saReturnTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="saReturnTitle">How much did you move?</h3>
+            <button type="button" class="sheet-close" data-close-modal="saReturnModal" aria-label="Close">✕</button>
+          </div>
+          <span class="sa-demo-pill hidden">Demo · simulated money</span>
+          <div class="confirm-amount-wrap">
+            <label for="saReturnAmountInput">Amount you moved (₹)</label>
+            <input type="number" id="saReturnAmountInput" min="1" max="1000000" step="1" value="280" style="width:100%;padding:12px;border-radius:12px;border:1.5px solid #D6D1C6;font-size:18px;font-weight:700;" />
+            <small>Returning or copying never completes a transfer automatically.</small>
+          </div>
+          <div class="confirm-btn-stack" style="margin-top:12px;">
+            <button type="button" class="btn-primary btn-full" id="saReturnMovedBtn">I moved it</button>
+            <button type="button" class="btn-ghost btn-full" id="saReturnPendingBtn">Still pending</button>
+            <button type="button" class="btn-ghost btn-full" id="saReturnNotMovedBtn">I didn't move it</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SET ASIDE V2 STEP 6: WEEKLY REVIEW SHEET -->
+      <div class="sheet-backdrop hidden" id="saWeeklyReviewModal" role="dialog" aria-modal="true" aria-labelledby="saWeeklyTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="saWeeklyTitle">Weekly review</h3>
+            <button type="button" class="sheet-close" data-close-modal="saWeeklyReviewModal" aria-label="Close">✕</button>
+          </div>
+          <span class="sa-demo-pill hidden">Demo · simulated money</span>
+          <p class="hub-desc" id="saWeeklySub">Group open amounts into one self-transfer.</p>
+
+          <div class="sa-bank-ask-box">
+            <strong id="saBankScheduleAskText">Did your bank schedule already run this week?</strong>
+            <div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="sa-pill-btn" id="saBankSchedYesBtn">Yes — mark covered</button>
+            </div>
+            <div class="hidden" id="saWeeklyLinkExistingWrap" style="margin-top:6px;">
+              <button type="button" class="sa-pill-btn" id="saWeeklyLinkBtn">Cover with existing move</button>
+            </div>
+          </div>
+
+          <div class="sa-weekly-list" id="saWeeklyDecisionsList"></div>
+
+          <div class="confirm-amount-wrap">
+            <label for="saWeeklyTotalInput">Combined amount to move (₹)</label>
+            <input type="number" id="saWeeklyTotalInput" min="0" max="1000000" step="1" value="0" style="width:100%;padding:10px;border-radius:12px;border:1px solid #D6D1C6;font-weight:700;" />
+          </div>
+
+          <div class="confirm-btn-stack" style="margin-top:10px;">
+            <button type="button" class="btn-primary btn-full" id="saWeeklyMoveTogetherBtn">Move together →</button>
+            <button type="button" class="btn-ghost btn-full" id="saDownloadIcsBtn">Add private weekly calendar reminder (.ics)</button>
+            <button type="button" class="btn-ghost btn-full" id="saWeeklySkipBtn">Skip for now</button>
+          </div>
+
+          <details class="sa-details-guide">
+            <summary>Prefer predictable saving? Schedule inside your bank app</summary>
+            <p style="margin:6px 0 0;">Set up a recurring self-transfer to your savings pot or second account inside your supported bank app. Scheduled amounts earn no progress in Lekha until you report them moved.</p>
+          </details>
+        </div>
+      </div>
+
+      <!-- SET ASIDE V2 STEP 7: RETENTION CHECK-IN SHEET -->
+      <div class="sheet-backdrop hidden" id="saRetentionModal" role="dialog" aria-modal="true" aria-labelledby="saRetentionTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="saRetentionTitle">Check-in: still set aside?</h3>
+            <button type="button" class="sheet-close" data-close-modal="saRetentionModal" aria-label="Close">✕</button>
+          </div>
+          <span class="sa-demo-pill hidden">Demo · simulated money</span>
+          <p class="hub-desc" id="saRetentionQuestion">How much of this is still set aside?</p>
+          <div class="sa-choice-grid">
+            <button type="button" class="sa-choice-btn sa-choice-primary" id="saRetAllBtn">All</button>
+            <button type="button" class="sa-choice-btn" id="saRetSomeBtn">Some</button>
+            <button type="button" class="sa-choice-btn" id="saRetNoneBtn">None</button>
+            <button type="button" class="sa-choice-btn" id="saRetSkipBtn">Skip</button>
+          </div>
+          <div class="hidden" id="saRetSomeWrap" style="margin-top:8px;">
+            <label for="saRetRemainingInput" style="font-size:12.5px;font-weight:700;">How much is still set aside? (₹)</label>
+            <div style="display:flex;gap:8px;margin-top:6px;">
+              <input type="number" id="saRetRemainingInput" min="0" max="1000000" step="1" value="200" style="flex:1;padding:10px;border-radius:12px;border:1px solid #D6D1C6;" />
+              <button type="button" class="btn-primary" id="saRetSomeSubmitBtn">Save</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SET ASIDE V2: SEPARATE CORRECT RECORD SHEET -->
+      <div class="sheet-backdrop hidden" id="saCorrectModal" role="dialog" aria-modal="true" aria-labelledby="saCorrectTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="saCorrectTitle">Correct record</h3>
+            <button type="button" class="sheet-close" data-close-modal="saCorrectModal" aria-label="Close">✕</button>
+          </div>
+          <p class="sa-safety-note" id="saCorrectNotice">Only updates Lekha's record — does not move money at your bank.</p>
+          <div class="confirm-amount-wrap">
+            <label for="saCorrectNetInput">Corrected net set-aside balance (₹)</label>
+            <input type="number" id="saCorrectNetInput" min="0" max="1000000" step="1" value="0" style="width:100%;padding:10px;border-radius:12px;border:1px solid #D6D1C6;font-weight:700;" />
+          </div>
+          <div class="confirm-amount-wrap" style="margin-top:8px;">
+            <label for="saCorrectReasonInput">Note (optional)</label>
+            <input type="text" id="saCorrectReasonInput" maxlength="140" placeholder="e.g. Typo in earlier entry" style="width:100%;padding:10px;border-radius:12px;border:1px solid #D6D1C6;" />
+          </div>
+          <div class="confirm-btn-stack" style="margin-top:12px;">
+            <button type="button" class="btn-primary btn-full" id="saCorrectSubmitBtn">Save correction</button>
           </div>
         </div>
       </div>
@@ -686,7 +941,8 @@
     </div>
   </div>
 
-  <script src="/app.js?v=7.0" defer></script>
+  <script src="/app.js?v=8.0" defer></script>
+  <script src="/set-aside.js?v=8.0" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>

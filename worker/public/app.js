@@ -455,6 +455,7 @@
       $("accountSignedInBox").classList.add("hidden");
       $("authForm").classList.remove("hidden");
     }
+    window.LekhaSetAside?.onStateRendered?.(s);
   }
 
   function renderSavingsHistory(s) {
@@ -591,6 +592,8 @@
     if (!s || !$("wrappedModal")) return;
     const stats = computeWrappedStats(s);
     const curStage = s.current_island || s.milestones?.[0];
+    const saOn = Boolean(s.set_aside_enabled && s.set_aside);
+    const showAmts = !saOn || Boolean(window.LekhaSetAside?.isWrappedAmountsVisible?.());
     if ($("wrappedHeroImg") && curStage?.image) {
       $("wrappedHeroImg").src = curStage.image;
       $("wrappedHeroImg").alt = (s.world_label || "Savings World") + " illustration";
@@ -612,6 +615,7 @@
     $("wrappedStreakVal").textContent = s.streak_days + (s.streak_days === 1 ? " day" : " days");
     $("wrappedTopHabit").textContent = stats.topHabit;
     $("wrappedProjectedDays").textContent = stats.projectedDays;
+    window.LekhaSetAside?.enhanceWrappedModal?.(s);
     $("wrappedModal").classList.remove("hidden");
   }
 
@@ -1047,6 +1051,7 @@
       $("buddyReplyText").textContent = res.reply_text;
       $("buddyImpactPill").textContent = res.goal_impact_text || "Save " + fmtInr(res.save_amount);
       $("askPrimaryCta").textContent = res.primary_cta_label || "Save " + fmtInr(res.save_amount);
+      window.LekhaSetAside?.onAskResult?.(res);
 
       const extraBadge = $("buddyExtraCostBadge");
       if (extraBadge) {
@@ -1369,6 +1374,10 @@
     });
 
     $("askPrimaryCta").addEventListener("click", () => {
+      if (appState?.set_aside_enabled && window.LekhaSetAside?.handleAskConfirmDecision) {
+        window.LekhaSetAside.handleAskConfirmDecision(currentAsk);
+        return;
+      }
       const amt = Math.round(Number(currentAsk.save_amount ?? 0));
       if (
         amt <= 0 ||
@@ -1649,6 +1658,16 @@
     }
   }
 
+  window.__lekhaBridge = {
+    getState: () => appState,
+    setState: (s) => { appState = s; renderState(s); },
+    api,
+    showToast,
+    switchTab,
+    fmtInr,
+    getCurrentAsk: () => currentAsk,
+    openLegacyConfirm: openConfirmSaveModal,
+  };
   bindEvents();
   loadInitial();
 })();
