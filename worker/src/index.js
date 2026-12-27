@@ -71,7 +71,14 @@ import {
   MONEY_IQ_QUESTIONS,
   STAMP_CATALOG,
 } from "./buddy.js";
-import { featureFlagPayload, isVoiceEntriesEnabled } from "./flags.js";
+import { featureFlagPayload, isVoiceEntriesEnabled, isLoanScenariosEnabled } from "./flags.js";
+import {
+  previewLoanScenarios,
+  comparePrepayVsSavings,
+  getGameState,
+  updateGameState,
+  ensureGameTables,
+} from "./loan-payoff.js";
 import {
   draftVoiceEntries,
   commitVoiceBatch,
@@ -868,6 +875,17 @@ export default {
       if (request.method === "POST" && path === "/api/buddy/save") {
         const body = await request.json().catch(() => ({}));
         const res = await recordBuddySave(db, userKey, body);
+        if (res.ok && isLoanScenariosEnabled(env)) {
+          await ensureGameTables(db);
+          const game = await getGameState(db, userKey);
+          const source = String(body.source || "");
+          if (!game.sapling_planted && /bus|lower|instead|bachat|set aside/i.test(source)) {
+            await updateGameState(db, userKey, {
+              sapling_planted: 1,
+              planted_source: "First confirmed lower-cost choice: " + source.slice(0, 80),
+            });
+          }
+        }
         return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
       }
 
@@ -996,6 +1014,90 @@ export default {
           const entryId = decodeURIComponent(path.slice("/api/buddy/voice/entries/".length, -"/remove".length)).trim();
           const res = await removeVoiceEntry(db, userKey, entryId);
           return json(res, 200, corsHdr);
+        }
+      }
+
+      if (path.startsWith("/api/buddy/loan") || path.startsWith("/api/buddy/game")) {
+        if (!isLoanScenariosEnabled(env)) {
+          return json({ ok: false, error: "Loan scenarios are disabled" }, 404, corsHdr);
+        }
+        await ensureGameTables(db);
+        const before = await getBuddyStatePayload(db, userKey);
+
+        if (request.method === "POST" && path === "/api/buddy/loan/preview") {
+          const body = await request.json().catch(() => ({}));
+          const preview = previewLoanScenarios(body);
+          if (preview.scenarios?.one_off?.payoff_month) {
+            await updateGameState(db, userKey, { sunrise_preview_month: preview.scenarios.one_off.payoff_month });
+          }
+          const after = await getBuddyStatePayload(db, userKey);
+          return json({
+            ...preview,
+            saved_amount_before: before.saved_amount,
+            saved_amount_after: after.saved_amount,
+            balance_changed: after.saved_amount !== before.saved_amount,
+          }, 200, corsHdr);
+        }
+
+        if (request.method === "POST" && path === "/api/buddy/loan/compare-savings") {
+          const body = await request.json().catch(() => ({}));
+          const cmp = comparePrepayVsSavings(body);
+          const after = await getBuddyStatePayload(db, userKey);
+          return json({
+            ...cmp,
+            saved_amount_before: before.saved_amount,
+            saved_amount_after: after.saved_amount,
+            balance_changed: after.saved_amount !== before.saved_amount,
+          }, 200, corsHdr);
+        }
+
+        if (request.method === "GET" && path === "/api/buddy/game/state") {
+          const game = await getGameState(db, userKey);
+          return json({ ok: true, game, saved_amount: before.saved_amount }, 200, corsHdr);
+        }
+
+        if (request.method === "POST" && path === "/api/buddy/game/water") {
+          const body = await request.json().catch(() => ({}));
+          const game = await updateGameState(db, userKey, {
+            sapling_watered: 1,
+            watered_source: String(body.source || "Reported goal contribution").slice(0, 120),
+          });
+          const after = await getBuddyStatePayload(db, userKey);
+          return json({ ok: true, game, balance_changed: after.saved_amount !== before.saved_amount }, 200, corsHdr);
+        }
+
+        if (request.method === "POST" && path === "/api/buddy/game/retain") {
+          const body = await request.json().catch(() => ({}));
+          const retained = Math.max(0, Math.round(Number(body.retained_paise || 0)));
+          const game = await updateGameState(db, userKey, {
+            sapling_leaf: retained > 0 ? 1 : 0,
+            retained_paise: retained,
+            leaf_source: retained > 0
+              ? `Day-seven retention check: leaf grown only for ${retained} paise reported retained`
+              : "Day-seven retention unreported — leaf not grown",
+          });
+          return json({ ok: true, game, saved_amount_unchanged: true }, 200, corsHdr);
+        }
+
+        if (request.method === "POST" && path === "/api/buddy/game/weekly-review") {
+          const body = await request.json().catch(() => ({}));
+          const week = String(body.week_start_date || before.weekly_wrapped?.week_start_date || "");
+          const game = await getGameState(db, userKey);
+          const already = game.weekly_review_week === week;
+          const next = already ? game : await updateGameState(db, userKey, { weekly_review_week: week });
+          return json({
+            ok: true,
+            rewarded: !already,
+            game: next,
+            story: {
+              decision: body.decision || before.weekly_wrapped?.weekly_top_habit || "No decision logged",
+              money_set_aside_inr: before.weekly_wrapped?.weekly_saved_inr ?? 0,
+              money_still_reported_held_inr: body.retained_inr ?? null,
+              retention_unknown: body.retained_inr == null,
+              next_voluntary_action: body.next_action || "Review one spending choice this week",
+            },
+            note: "Review habit is rewarded at most once each week, even if funds were needed back.",
+          }, 200, corsHdr);
         }
       }
 

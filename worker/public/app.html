@@ -315,6 +315,57 @@
         </header>
 
         <div class="screen-scroll">
+          <div class="section-block hidden" data-loan-feature>
+            <div class="section-head">
+              <h3>Goals</h3>
+              <span class="section-note">Estimates only</span>
+            </div>
+            <div class="sapling-card" id="saplingCard">
+              <strong>Bus-stop sapling</strong>
+              <p id="saplingStatus">No sapling yet. Confirm a lower-cost choice to plant one.</p>
+              <button type="button" class="btn-ghost" id="saplingWaterBtn">Record reported contribution</button>
+              <label>Day-seven amount still held (₹) <input type="number" id="saplingRetainAmt" min="0" step="1" /></label>
+              <button type="button" class="btn-ghost" id="saplingRetainBtn">Run day-seven retention check</button>
+            </div>
+            <div class="sunrise-card">
+              <strong>Debt-free sunrise</strong>
+              <p id="sunrisePreview">Preview a payoff date after you run a loan scenario.</p>
+              <p id="sunrisePermanent">Permanent scene reflects actual recorded principal progress only.</p>
+            </div>
+            <button type="button" class="loan-collapse-btn" id="loanToggleBtn">Loan payoff ▾</button>
+            <div class="loan-body hidden" id="loanPayoffBody">
+              <p>Never initiates repayment. Plain monthly reducing-balance term loans first.</p>
+              <label>Outstanding principal (₹)<input type="number" id="loanPrincipal" value="3000000" /></label>
+              <label>Annual rate (%)<input type="number" id="loanRate" value="8.5" step="0.01" /></label>
+              <label>Current EMI (₹)<input type="number" id="loanEmi" value="30000" /></label>
+              <label>Next payment date<input type="date" id="loanNextDate" value="2026-01-31" /></label>
+              <label>Rate type
+                <select id="loanRateType"><option value="fixed">Fixed</option><option value="floating">Floating</option></select>
+              </label>
+              <label>Current fees (₹, blank if unknown)<input type="number" id="loanFees" /></label>
+              <label>Lender minimum prepay (₹)<input type="number" id="loanMinPrepay" /></label>
+              <label>Structure
+                <select id="loanStructure">
+                  <option value="reducing_balance_term">Monthly reducing-balance term loan</option>
+                  <option value="revolving_credit">Revolving credit (unsupported)</option>
+                  <option value="moratorium">Moratorium (unsupported)</option>
+                </select>
+              </label>
+              <label>One-off extra (₹)<input type="number" id="loanOneOff" value="280" /></label>
+              <label>Monthly extra if switched (₹)<input type="number" id="loanMonthlyExtra" value="3000" /></label>
+              <label><input type="checkbox" id="loanFromSpend" checked /> Arrived from a spending decision (one-off default)</label>
+              <label><input type="checkbox" id="loanRepeatMonthly" /> Repeat extra monthly</label>
+              <label>Revised EMI if rate rises (₹)<input type="number" id="loanRevisedEmi" /></label>
+              <button type="button" class="btn-primary btn-full" id="loanPreviewBtn">Compare payoff estimates</button>
+              <div id="loanPreviewResults"></div>
+              <h4>Prepay versus build savings</h4>
+              <label>Hypothetical after-tax, after-fee return (%)<input type="number" id="loanUserReturn" value="6" step="0.1" /></label>
+              <label>Emergency reserve to protect (₹)<input type="number" id="loanReserve" value="25000" /></label>
+              <button type="button" class="btn-ghost btn-full" id="loanCompareBtn">Compare at a common date</button>
+              <div id="loanCompareResults"></div>
+            </div>
+          </div>
+
           <!-- Interactive Evolving Island Showcase -->
           <div class="island-showcase-card">
             <div class="island-img-wrap">
@@ -716,6 +767,12 @@
               </div>
             </div>
           </div>
+          <div class="weekly-story hidden" data-loan-feature>
+            <h4>Weekly story</h4>
+            <label>Amount still reported held (₹, blank = unknown)<input type="number" id="weeklyHeldInput" /></label>
+            <button type="button" class="btn-ghost btn-full" id="weeklyReviewBtn">Save this week's review</button>
+            <div id="weeklyStoryBox"></div>
+          </div>
           <div class="confirm-btn-stack" style="margin-top:14px;">
             <button type="button" class="btn-primary btn-full" id="downloadWrappedBtn">Download Illustrated Postcard PNG ↓</button>
           </div>
@@ -765,6 +822,7 @@
 
   <script src="/app.js?v=7.1" defer></script>
   <script src="/voice-ui.js?v=7.1" defer></script>
+  <script src="/loan-ui.js?v=7.2" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>

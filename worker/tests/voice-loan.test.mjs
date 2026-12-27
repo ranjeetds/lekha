@@ -11,6 +11,7 @@ import {
 } from "../src/voice-entries.js";
 import { extractComparisonNumbers } from "../src/buddy.js";
 import { isVoiceEntriesEnabled, isLoanScenariosEnabled } from "../src/flags.js";
+import { previewLoanScenarios, simulateSchedule, comparePrepayVsSavings } from "../src/loan-payoff.js";
 
 function createRealSqliteD1() {
   const sql = new DatabaseSync(":memory:");
@@ -47,7 +48,7 @@ async function req(db, user, path, method = "GET", body, envExtra = {}) {
       headers: { "x-buddy-key": user, "content-type": "application/json" },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     }),
-    { DB: db, SARVAM_API_KEY: "", FEATURE_VOICE_ENTRIES: "true", FEATURE_LOAN_SCENARIOS: "false", ...envExtra },
+    { DB: db, SARVAM_API_KEY: "", FEATURE_VOICE_ENTRIES: "true", FEATURE_LOAN_SCENARIOS: "true", ...envExtra },
   );
   const data = await res.json().catch(() => ({}));
   return { status: res.status, data };
@@ -194,4 +195,105 @@ test("PIN/OTP dictation is rejected and unsupported currency asks for INR", () =
   assert.equal(pin.needs_clarification, true);
   const usd = parseVoiceUtterance("spent 20 dollars on lunch");
   assert.match(usd.follow_up, /INR|rupees/i);
+});
+
+test("Loan numeric acceptance rows match exact paise", () => {
+  const base = {
+    principal_paise: 300000000,
+    emi_paise: 3000000,
+    annual_rate_bps: 850,
+    next_payment_date: "2026-01-31",
+  };
+  const none = simulateSchedule(base);
+  const once = simulateSchedule({ ...base, extra_once_paise: 28000 });
+  const m3 = simulateSchedule({ ...base, extra_monthly_paise: 300000 });
+  const m5 = simulateSchedule({ ...base, extra_monthly_paise: 500000 });
+
+  assert.equal(none.payoff_month, 175);
+  assert.equal(none.total_interest_paise, 223697726);
+  assert.equal(once.payoff_month, 175);
+  assert.equal(once.total_interest_paise, 223630111);
+  assert.equal(none.total_interest_paise - once.total_interest_paise, 67615);
+  assert.equal(m3.payoff_month, 147);
+  assert.equal(m3.total_interest_paise, 182799761);
+  assert.equal(none.total_interest_paise - m3.total_interest_paise, 40897965);
+  assert.equal(m5.payoff_month, 133);
+  assert.equal(m5.total_interest_paise, 163294680);
+  assert.equal(none.total_interest_paise - m5.total_interest_paise, 60403046);
+});
+
+test("Loan preview API cannot modify actual balances and flags unsupported structures", async () => {
+  const db = createRealSqliteD1();
+  const user = "user:loan_preview";
+  const before = await req(db, user, "/api/buddy/state");
+  const preview = await req(db, user, "/api/buddy/loan/preview", "POST", {
+    outstanding_principal_inr: 3000000,
+    annual_rate_pct: 8.5,
+    current_emi_inr: 30000,
+    one_off_inr: 280,
+    from_spending_decision: true,
+  });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.data.balance_changed, false);
+  assert.equal(preview.data.initiates_repayment, false);
+  assert.equal(preview.data.lender_accepted_prepayment, false);
+  assert.equal(preview.data.scenarios.none?.payoff_month ?? preview.data.scenarios.existing_emi.payoff_month, 175);
+  assert.equal(preview.data.scenarios.existing_emi.total_interest_paise, 223697726);
+  assert.equal(preview.data.default_mode, "one_off");
+  const after = await req(db, user, "/api/buddy/state");
+  assert.equal(after.data.saved_amount, before.data.saved_amount);
+
+  const revolving = previewLoanScenarios({ loan_structure: "revolving_credit" });
+  assert.equal(revolving.supported, false);
+
+  const cmp = await req(db, user, "/api/buddy/loan/compare-savings", "POST", {
+    outstanding_principal_inr: 3000000,
+    annual_rate_pct: 8.5,
+    current_emi_inr: 30000,
+    after_tax_after_fee_return_pct: 6,
+  });
+  assert.equal(cmp.data.balance_changed, false);
+  assert.equal(cmp.data.educational, true);
+  assert.ok(cmp.data.paths.some((p) => p.id === "save_adverse"));
+  assert.ok(cmp.data.paths.some((p) => p.id === "save_zero"));
+});
+
+test("Loan engine handles zero interest, zero balance, overpayment, and missing fees", () => {
+  const zeroBal = simulateSchedule({ principal_paise: 0, emi_paise: 100, annual_rate_bps: 850 });
+  assert.equal(zeroBal.payoff_month, 0);
+  const zeroInt = simulateSchedule({ principal_paise: 100000, emi_paise: 25000, annual_rate_bps: 0 });
+  assert.equal(zeroInt.total_interest_paise, 0);
+  assert.ok(zeroInt.payoff_month >= 4);
+  const over = simulateSchedule({ principal_paise: 10000, emi_paise: 50000, annual_rate_bps: 850 });
+  assert.equal(over.remaining_principal_paise, 0);
+  const unknownFees = previewLoanScenarios({ fees_known: false, outstanding_principal_inr: 3000000, current_emi_inr: 30000, annual_rate_pct: 8.5 });
+  assert.equal(unknownFees.interest_difference_before_fees, true);
+  assert.match(unknownFees.fee_prompt, /loan documents/i);
+});
+
+test("Loan flag off hides loan APIs independently of voice", async () => {
+  const db = createRealSqliteD1();
+  const blocked = await req(db, "user:loan_off", "/api/buddy/loan/preview", "POST", { outstanding_principal_inr: 1000 }, { FEATURE_LOAN_SCENARIOS: "false" });
+  assert.equal(blocked.status, 404);
+  const voiceStill = await req(db, "user:loan_off", "/api/buddy/voice/parse", "POST", { text: "₹250 refund" }, { FEATURE_LOAN_SCENARIOS: "false" });
+  assert.equal(voiceStill.status, 200);
+});
+
+test("Game sapling and weekly review never convert hypothetical interest into spendable money", async () => {
+  const db = createRealSqliteD1();
+  const user = "demo:game_1";
+  const before = await req(db, user, "/api/buddy/state");
+  await req(db, user, "/api/buddy/save", "POST", { confirmed: true, amount: 280, source: "Bus instead of cab" });
+  const game = await req(db, user, "/api/buddy/game/state");
+  assert.equal(game.data.game.sapling_planted, 1);
+  await req(db, user, "/api/buddy/game/water", "POST", { source: "Reported ₹280 to Goa" });
+  const retain = await req(db, user, "/api/buddy/game/retain", "POST", { retained_paise: 20000 });
+  assert.equal(retain.data.game.sapling_leaf, 1);
+  const week1 = await req(db, user, "/api/buddy/game/weekly-review", "POST", { decision: "Bus instead of cab" });
+  const week2 = await req(db, user, "/api/buddy/game/weekly-review", "POST", { decision: "Bus instead of cab", week_start_date: week1.data.game.weekly_review_week });
+  assert.equal(week1.data.rewarded, true);
+  const after = await req(db, user, "/api/buddy/state");
+  assert.equal(after.data.saved_amount, before.data.saved_amount + 280);
+  const cmp = comparePrepayVsSavings({ outstanding_principal_inr: 3000000, current_emi_inr: 30000, annual_rate_pct: 8.5 });
+  assert.equal(cmp.saved_amount_unchanged, true);
 });

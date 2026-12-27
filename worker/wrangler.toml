@@ -14,4 +14,4 @@ binding = "ASSETS"
 
 [vars]
 FEATURE_VOICE_ENTRIES = "true"
-FEATURE_LOAN_SCENARIOS = "false"
+FEATURE_LOAN_SCENARIOS = "true"
