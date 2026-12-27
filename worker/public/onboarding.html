@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Set My Goal — Lekha · Bachat Buddy</title>
   <meta name="description" content="Personalise your dream goal, preferred Indian language, and Bachat Buddy personality in 30 seconds." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0E6B5E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -223,24 +226,36 @@
       $("toStep3").addEventListener("click", () => showStep(3));
       $("backToStep2").addEventListener("click", () => showStep(2));
 
+      function detectTheme(goalName) {
+        const g = String(goalName || "").toLowerCase();
+        if (/phone|iphone|pixel|samsung|laptop|tech|gadget/.test(g)) return "phone";
+        if (/home|house|flat|apartment|rent|decor/.test(g)) return "home";
+        if (/edu|course|college|degree|upskill|exam|study/.test(g)) return "education";
+        if (/emerg|shield|buffer|rainy|safety|fund/.test(g)) return "emergency";
+        return "goa";
+      }
+
       $("finishOnbBtn").addEventListener("click", async () => {
         const btn = $("finishOnbBtn");
         btn.disabled = true;
-        $("onbStatus").textContent = "Saving your goal to Cloudflare D1…";
-        let key = localStorage.getItem("lekha_buddy_key");
-        if (!key) {
-          key = "bdy_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-          localStorage.setItem("lekha_buddy_key", key);
-        }
+        $("onbStatus").textContent = "Creating your personalised zero-start goal in Cloudflare D1…";
+        // Strictly isolated personal app key (never touches /demo!)
+        const rand = (crypto.randomUUID ? crypto.randomUUID().replace(/-/g, "").slice(0, 12) : Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4));
+        const key = "user:" + rand;
+        localStorage.setItem("lekha_app_key", key);
+        const goalName = goalInput.value.trim() || "Goa trip";
+        const worldTheme = detectTheme(goalName);
         try {
           const resp = await fetch("/api/buddy/state", {
             method: "POST",
             headers: { "content-type": "application/json", "x-buddy-key": key },
             body: JSON.stringify({
-              goal_name: goalInput.value.trim() || "Goa trip",
+              goal_name: goalName,
               goal_target: Math.max(500, Number(targetInput.value || 10000)),
+              world_theme: worldTheme,
               language: selectedLang,
               persona: selectedPersona,
+              reset_missions: true,
             }),
           });
           if (!resp.ok) throw new Error("Save failed");
@@ -250,6 +265,10 @@
           setTimeout(() => { location.href = "/app"; }, 500);
         }
       });
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
     })();
   </script>
 </body>

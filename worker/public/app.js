@@ -2,12 +2,20 @@
   const $ = (id) => document.getElementById(id);
   const fmtInr = (n) => "₹" + Math.round(Number(n || 0)).toLocaleString("en-IN");
 
-  // Persistent guest key per browser so every visitor gets an isolated D1 game state
+  const isDemoMode = document.body.dataset.lekhaMode === "demo";
+
+  // Strictly isolated storage keys: /demo uses demo:*, /app uses user:*
   function getGuestKey() {
-    let k = localStorage.getItem("lekha_buddy_key");
-    if (!k) {
-      k = "bdy_" + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
-      localStorage.setItem("lekha_buddy_key", k);
+    const storageKey = isDemoMode ? "lekha_demo_key" : "lekha_app_key";
+    const prefix = isDemoMode ? "demo:" : "user:";
+    let k = localStorage.getItem(storageKey);
+    if (!k || !k.startsWith(prefix)) {
+      const rand =
+        window.crypto && typeof window.crypto.randomUUID === "function"
+          ? window.crypto.randomUUID().replace(/-/g, "").slice(0, 12)
+          : Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      k = prefix + rand;
+      localStorage.setItem(storageKey, k);
     }
     return k;
   }
@@ -33,13 +41,13 @@
         { label: "₹4,999 हेडफ़ोन?", text: "₹4,999 के हेडफ़ोन लूँ?" },
       ],
       defaultReply: (s) => {
-        const nextTotal = (s?.saved_amount || 4750) + 250;
+        const nextTotal = (s?.saved_amount ?? 0) + 250;
         const ms = s?.next_milestone;
         const msText = ms && nextTotal >= ms.threshold_inr
           ? `और ${ms.title} अनलॉक हो जाएगा!`
           : ms
             ? `जिससे ${ms.title} के और करीब पहुँचेंगे!`
-            : "और गोवा का लक्ष्य पूरा हो गया!";
+            : "और " + (s?.goal_name || "आपका लक्ष्य") + " पूरा हो गया!";
         return `घर पर खाना बनाने से ₹250 बचेंगे। कुल बचत ${fmtInr(nextTotal)} हो जाएगी ${msText}`;
       },
     },
@@ -52,14 +60,14 @@
         { label: "₹४,९९९ हेडफोन्स घेऊ?", text: "₹४,९९९ चे हेडफोन्स घेऊ का?" },
       ],
       defaultReply: (s) => {
-        const nextTotal = (s?.saved_amount || 4750) + 280;
+        const nextTotal = (s?.saved_amount ?? 0) + 280;
         const ms = s?.next_milestone;
         const msText = ms && nextTotal >= ms.threshold_inr
           ? `आणि ${ms.title} अनलॉक होईल!`
           : ms
             ? `आणि ${ms.title} च्या जवळ पोहोचाल!`
             : "";
-        return `बसने गेलात तर ₹280 वाचतील. ते गोव्यासाठी बाजूला ठेवलेत तर तुमची एकूण बचत ${fmtInr(nextTotal)} होईल ${msText}`.trim();
+        return `बसने गेलात तर ₹280 वाचतील. ते ${s?.goal_name || 'तुमच्या ध्येया'}साठी बाजूला ठेवलेत तर तुमची एकूण बचत ${fmtInr(nextTotal)} होईल ${msText}`.trim();
       },
     },
     "en-IN": {
@@ -71,7 +79,7 @@
         { label: "₹4,999 headphones?", text: "Should I buy ₹4,999 headphones right now?" },
       ],
       defaultReply: (s) => {
-        const nextTotal = (s?.saved_amount || 4750) + 280;
+        const nextTotal = (s?.saved_amount ?? 0) + 280;
         const ms = s?.next_milestone;
         const msText = ms && nextTotal >= ms.threshold_inr
           ? `and unlocks ${ms.title}!`
@@ -344,6 +352,20 @@
       track.appendChild(btn);
     });
 
+    // Update personalised /app desktop sidebar when present
+    if ($("sidebarGoalName")) {
+      $("sidebarGoalName").textContent = s.goal_name;
+      $("sidebarWorldBadge").textContent = (s.world_emoji || "🌰") + " " + (s.world_label || "Savings World");
+      $("sidebarGoalSummary").textContent =
+        fmtInr(s.saved_amount) + " of " + fmtInr(s.goal_target) + " (" + s.progress_pct + "%) · " + s.xp + " XP · " + s.streak_days + "-day streak";
+    }
+    if ($("islandTrackHeading")) {
+      $("islandTrackHeading").textContent = (s.world_label || "Goal") + " Evolution";
+    }
+
+    // Searchable Savings History Ledger
+    renderSavingsHistory(s);
+
     // Stamp Passport
     const stamps = s.stamps || [];
     const unlockedCount = stamps.filter((st) => st.unlocked).length;
@@ -412,20 +434,208 @@
     }
   }
 
+  function renderSavingsHistory(s) {
+    const list = $("savingsHistoryList");
+    const cnt = $("historyCountLabel");
+    if (!list) return;
+    const all = (s?.saves_history || []).filter((r) => !r.undone);
+    const q = ($("historySearchInput")?.value || "").trim().toLowerCase();
+    const filtered = q
+      ? all.filter((r) => (r.source || "").toLowerCase().includes(q) || (r.goal_name || "").toLowerCase().includes(q))
+      : all;
+    if (cnt) cnt.textContent = filtered.length + (filtered.length === 1 ? " entry" : " entries");
+    list.innerHTML = "";
+    if (filtered.length === 0) {
+      list.innerHTML =
+        '<div class="empty-note">' +
+        (q ? "No matching savings entries." : "No confirmed savings yet — confirm a mission or Ask Buddy win to record your first entry.") +
+        "</div>";
+      return;
+    }
+    filtered.forEach((row) => {
+      const el = document.createElement("div");
+      el.className = "history-row";
+      const dateStr = row.created_at ? String(row.created_at).slice(0, 10) : "Today";
+      el.innerHTML =
+        '<div class="history-info">' +
+        '<div class="history-title">' + escapeHtml(row.source || "Confirmed saving") + "</div>" +
+        '<div class="history-meta">' + escapeHtml(dateStr) + " · " + escapeHtml(row.goal_name || s.goal_name) + "</div>" +
+        "</div>" +
+        '<div class="history-right">' +
+        '<span class="history-amt">+' + fmtInr(row.amount_inr) + "</span>" +
+        '<button type="button" class="history-act-btn edit-hist-btn" title="Edit amount">Edit</button>' +
+        '<button type="button" class="history-act-btn undo-btn undo-hist-btn" title="Undo saving">Undo</button>' +
+        "</div>";
+      el.querySelector(".edit-hist-btn").addEventListener("click", async () => {
+        const nextStr = window.prompt("Edit confirmed saving amount (₹):", String(row.amount_inr));
+        if (nextStr === null) return;
+        const nextAmt = Math.round(Number(nextStr));
+        if (!Number.isFinite(nextAmt) || nextAmt < 1) {
+          showToast("Please enter a valid rupee amount");
+          return;
+        }
+        try {
+          const res = await api("/api/buddy/history/" + encodeURIComponent(row.id), {
+            method: "PATCH",
+            body: JSON.stringify({ amount: nextAmt }),
+          });
+          if (res.state) renderState(res.state);
+          showToast("Updated entry to " + fmtInr(nextAmt));
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+      el.querySelector(".undo-hist-btn").addEventListener("click", async () => {
+        try {
+          const res = await api("/api/buddy/history/" + encodeURIComponent(row.id) + "/undo", {
+            method: "POST",
+          });
+          if (res.state) renderState(res.state);
+          showToast("Undid " + fmtInr(row.amount_inr) + " saving");
+        } catch (err) {
+          showToast(err.message);
+        }
+      });
+      list.appendChild(el);
+    });
+  }
+
+  function computeWrappedStats(s) {
+    const activeSaves = (s?.saves_history || []).filter((r) => !r.undone);
+    const decisions = activeSaves.length;
+    let topHabit = "Start your first win";
+    if (activeSaves.length > 0) {
+      const sorted = [...activeSaves].sort((a, b) => Number(b.amount_inr || 0) - Number(a.amount_inr || 0));
+      topHabit = String(sorted[0].source || "Smart swap").slice(0, 22);
+    }
+    const avgDaily = s?.saved_amount > 0 ? Math.max(150, Math.round(s.saved_amount / Math.max(1, s.streak_days || 7))) : 250;
+    const rem = Math.max(0, (s?.goal_target || 10000) - (s?.saved_amount || 0));
+    const projectedDays = rem === 0 ? "Goal funded!" : Math.max(1, Math.ceil(rem / avgDaily)) + " days";
+    return { decisions, topHabit, projectedDays };
+  }
+
+  function openWrappedModal() {
+    const s = appState;
+    if (!s || !$("wrappedModal")) return;
+    const stats = computeWrappedStats(s);
+    $("wrappedWorldPill").textContent = (s.world_emoji || "🏝️") + " " + (s.world_label || "Savings World");
+    $("wrappedTotalSaved").textContent = fmtInr(s.saved_amount);
+    $("wrappedGoalLine").textContent = s.progress_pct + "% of " + s.goal_name + " (" + fmtInr(s.goal_target) + ")";
+    $("wrappedDecisionsCount").textContent = String(stats.decisions);
+    $("wrappedStreakVal").textContent = s.streak_days + (s.streak_days === 1 ? " day" : " days");
+    $("wrappedTopHabit").textContent = stats.topHabit;
+    $("wrappedProjectedDays").textContent = stats.projectedDays;
+    $("wrappedModal").classList.remove("hidden");
+  }
+
+  function downloadWrappedPng() {
+    const s = appState;
+    if (!s) return;
+    const stats = computeWrappedStats(s);
+    const canvas = document.createElement("canvas");
+    canvas.width = 1080;
+    canvas.height = 1350;
+    const ctx = canvas.getContext("2d");
+
+    // Warm ivory background
+    ctx.fillStyle = "#FEF6EC";
+    ctx.fillRect(0, 0, 1080, 1350);
+
+    // Seafoam card frame
+    ctx.fillStyle = "#E7F6E8";
+    ctx.strokeStyle = "#0E6B5E";
+    ctx.lineWidth = 8;
+    ctx.beginPath();
+    ctx.roundRect(64, 64, 952, 1222, 48);
+    ctx.fill();
+    ctx.stroke();
+
+    // Header
+    ctx.fillStyle = "#0E6B5E";
+    ctx.font = "bold 40px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("lekha · bachat buddy", 120, 160);
+
+    ctx.fillStyle = "#EE7B24";
+    ctx.font = "bold 34px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("WEEKLY MONEY WRAPPED", 120, 226);
+
+    // Goal & Total
+    ctx.fillStyle = "#0E6B5E";
+    ctx.font = "bold 124px 'Fredoka', sans-serif";
+    ctx.fillText(fmtInr(s.saved_amount), 120, 400);
+
+    ctx.fillStyle = "#2E544D";
+    ctx.font = "bold 42px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(s.progress_pct + "% of " + s.goal_name + " (" + fmtInr(s.goal_target) + ")", 120, 476);
+
+    // Progress bar
+    ctx.fillStyle = "#D4E8D6";
+    ctx.beginPath();
+    ctx.roundRect(120, 520, 840, 36, 18);
+    ctx.fill();
+    ctx.fillStyle = "#0E6B5E";
+    ctx.beginPath();
+    ctx.roundRect(120, 520, Math.max(36, Math.round((840 * Math.min(100, s.progress_pct)) / 100)), 36, 18);
+    ctx.fill();
+
+    // 4 Stat boxes
+    const boxes = [
+      { label: "CONFIRMED DECISIONS", val: String(stats.decisions) },
+      { label: "CURRENT STREAK", val: s.streak_days + " days" },
+      { label: "TOP HABIT", val: stats.topHabit },
+      { label: "EST. TO GOAL", val: stats.projectedDays },
+    ];
+    boxes.forEach((b, i) => {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const bx = 120 + col * 435;
+      const by = 620 + row * 220;
+      ctx.fillStyle = "#FFFFFF";
+      ctx.beginPath();
+      ctx.roundRect(bx, by, 405, 185, 28);
+      ctx.fill();
+      ctx.fillStyle = "#5C7670";
+      ctx.font = "bold 24px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(b.label, bx + 28, by + 58);
+      ctx.fillStyle = "#0E6B5E";
+      ctx.font = "bold 44px 'Fredoka', sans-serif";
+      ctx.fillText(b.val.slice(0, 16), bx + 28, by + 132);
+    });
+
+    // Footer
+    ctx.fillStyle = "#0E6B5E";
+    ctx.font = "bold 30px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Little saves. Big dreams. · lekha.ranjeetrdhumal.workers.dev", 120, 1200);
+
+    const a = document.createElement("a");
+    a.href = canvas.toDataURL("image/png");
+    a.download = "lekha-money-wrapped.png";
+    a.click();
+    showToast("Downloaded Weekly Money Wrapped PNG!");
+  }
+
   // 2-Step Savings Confirmation Modal (Never credits without explicit confirmation!)
-  function openConfirmSaveModal({ amount, source, missionId = null, wishlistId = null, commitmentId = null }) {
-    const cleanAmt = Math.max(10, Math.round(Number(amount || 250)));
-    pendingConfirmAction = { amount: cleanAmt, source, missionId, wishlistId, commitmentId };
-    const goalName = appState?.goal_name || "Goa trip";
+  function syncConfirmModalAmount(rawAmt) {
+    const cleanAmt = Math.max(1, Math.min(1000000, Math.round(Number(rawAmt || 1))));
+    if (pendingConfirmAction) pendingConfirmAction.amount = cleanAmt;
+    const goalName = appState?.goal_name || "your savings goal";
     $("confirmSavePrompt").innerHTML =
-      "Have you actually set aside <strong>" + fmtInr(cleanAmt) + "</strong> towards your <strong>" + escapeHtml(goalName) + "</strong>?";
-    $("confirmSaveSource").textContent = source || "Confirmed saving";
+      "Have you actually set aside <strong>" + fmtInr(cleanAmt) + "</strong> towards <strong>" + escapeHtml(goalName) + "</strong>?";
     $("confirmSaveCheckLabel").textContent =
-      "Yes, I skipped the expense and actually set aside " + fmtInr(cleanAmt);
+      "Yes, I actually set aside " + fmtInr(cleanAmt);
+    $("confirmSaveSubmitBtn").textContent = "Confirm " + fmtInr(cleanAmt) + " saved ✓";
+  }
+
+  function openConfirmSaveModal({ amount, source, missionId = null, wishlistId = null, commitmentId = null }) {
+    const cleanAmt = Math.max(1, Math.round(Number(amount || 250)));
+    pendingConfirmAction = { amount: cleanAmt, source, missionId, wishlistId, commitmentId };
+    $("confirmSaveSource").textContent = source || "Confirmed saving";
+    if ($("confirmAmountInput")) {
+      $("confirmAmountInput").value = String(cleanAmt);
+    }
+    syncConfirmModalAmount(cleanAmt);
     $("confirmSaveCheckbox").checked = false;
     $("confirmSaveSubmitBtn").disabled = true;
-    $("confirmSaveSubmitBtn").textContent = "Confirm " + fmtInr(cleanAmt) + " saved ✓";
-    // Hide "Save as pending" if already confirming a pending commitment
     $("savePendingCommitmentBtn").classList.toggle("hidden", Boolean(commitmentId || wishlistId));
     $("confirmSaveModal").classList.remove("hidden");
   }
@@ -497,7 +707,7 @@
     if (nextEl) {
       nextEl.textContent = s.next_milestone
         ? "Next milestone: " + s.next_milestone.title + " at " + fmtInr(s.next_milestone.threshold_inr) + " (" + fmtInr(s.next_milestone.remaining_inr) + " to go)"
-        : "🎉 All Goa island milestones unlocked!";
+        : "🎉 All " + (s.goal_name || "goal") + " milestones unlocked!";
     }
 
     const bar = $("celebProgressFill");
@@ -592,6 +802,24 @@
     }
   }
 
+  function setAskLoading(loading) {
+    const cta = $("askPrimaryCta");
+    const park = $("askLockWishlistBtn");
+    const later = $("askDecideLaterBtn");
+    const langSel = $("askLangSelect");
+    const sendBtn = document.querySelector("#askTextForm .btn-send");
+    if (cta) cta.disabled = loading;
+    if (park) park.disabled = loading;
+    if (later) later.disabled = loading;
+    if (langSel) langSel.disabled = loading;
+    if (sendBtn) sendBtn.disabled = loading;
+    document.querySelectorAll(".persona-chip").forEach((b) => { b.disabled = loading; });
+    if (loading) {
+      if (cta) cta.textContent = "Buddy is calculating…";
+      if ($("buddyExtraCostBadge")) $("buddyExtraCostBadge").classList.add("hidden");
+    }
+  }
+
   async function askBuddy(utterance, autoSpeak = false) {
     const clean = String(utterance || currentAsk.utterance).trim();
     if (!clean) return;
@@ -600,6 +828,7 @@
     $("buddyReplyText").textContent = "Buddy is thinking with Sarvam AI…";
     $("buddyLiveBadge").classList.add("hidden");
     $("soundwave").classList.add("active");
+    setAskLoading(true);
 
     try {
       const res = await api("/api/buddy/ask", {
@@ -607,7 +836,7 @@
         body: JSON.stringify({
           text: clean,
           persona: currentAsk.persona,
-          language: $("askLangSelect").value || "hi-IN",
+          language: $("askLangSelect").value || "en-IN",
         }),
       });
       currentAsk = { ...currentAsk, ...res, has_live_response: true };
@@ -617,7 +846,16 @@
       $("buddyReplyText").textContent = res.reply_text;
       $("buddyImpactPill").textContent = res.goal_impact_text || "Save " + fmtInr(res.save_amount);
       $("askPrimaryCta").textContent = res.primary_cta_label || "Save " + fmtInr(res.save_amount);
-      $("soundwave").classList.remove("active");
+
+      const extraBadge = $("buddyExtraCostBadge");
+      if (extraBadge) {
+        if (res.decision_type === "extra_cost" && res.extra_cost_amount > 0) {
+          extraBadge.textContent = "⚠️ Extra spend: " + fmtInr(res.extra_cost_amount) + " (not a saving)";
+          extraBadge.classList.remove("hidden");
+        } else {
+          extraBadge.classList.add("hidden");
+        }
+      }
 
       const badge = $("buddyLiveBadge");
       if (res.sarvam_live) {
@@ -637,9 +875,12 @@
         playBuddyAudio(res.spoken_audio_base64, res.reply_text);
       }
     } catch (e) {
-      $("soundwave").classList.remove("active");
       $("buddyReplyText").textContent = "Couldn't reach Sarvam right now — please tap Ask again.";
+      $("askPrimaryCta").textContent = "Try asking Buddy again";
       showToast("Error: " + e.message);
+    } finally {
+      $("soundwave").classList.remove("active");
+      setAskLoading(false);
     }
   }
 
@@ -830,6 +1071,27 @@
     $("confirmSaveCheckbox").addEventListener("change", (e) => {
       $("confirmSaveSubmitBtn").disabled = !e.target.checked;
     });
+    if ($("confirmAmountInput")) {
+      $("confirmAmountInput").addEventListener("input", (e) => {
+        const val = Number(e.target.value);
+        if (Number.isFinite(val) && val >= 1) syncConfirmModalAmount(val);
+      });
+    }
+    if ($("historySearchInput")) {
+      $("historySearchInput").addEventListener("input", () => {
+        if (appState) renderSavingsHistory(appState);
+      });
+    }
+    if ($("homeOpenWrappedBtn")) $("homeOpenWrappedBtn").addEventListener("click", openWrappedModal);
+    if ($("playOpenWrappedBtn")) $("playOpenWrappedBtn").addEventListener("click", openWrappedModal);
+    if ($("sidebarWrappedBtn")) $("sidebarWrappedBtn").addEventListener("click", openWrappedModal);
+    if ($("downloadWrappedBtn")) $("downloadWrappedBtn").addEventListener("click", downloadWrappedPng);
+    if ($("sidebarHistoryBtn")) {
+      $("sidebarHistoryBtn").addEventListener("click", () => {
+        switchTab("island");
+        setTimeout(() => $("savingsHistoryCard")?.scrollIntoView({ behavior: "smooth" }), 120);
+      });
+    }
 
     $("confirmSaveSubmitBtn").addEventListener("click", async () => {
       if (!pendingConfirmAction || !$("confirmSaveCheckbox").checked) return;
@@ -885,9 +1147,13 @@
     });
 
     $("askPrimaryCta").addEventListener("click", () => {
+      const src =
+        currentAsk.decision_type === "extra_cost"
+          ? currentAsk.alternative_action || currentAsk.primary_cta_label || "Switched to cheaper alternative"
+          : "Ask Buddy: " + currentAsk.utterance;
       openConfirmSaveModal({
         amount: currentAsk.save_amount || 250,
-        source: "Ask Buddy: " + currentAsk.utterance,
+        source: src,
       });
     });
 
@@ -1078,7 +1344,7 @@
       }
     });
 
-    $("playResetDemoBtn").addEventListener("click", resetDemo);
+    if ($("playResetDemoBtn")) $("playResetDemoBtn").addEventListener("click", resetDemo);
     const deskReset = $("desktopResetBtn");
     if (deskReset) deskReset.addEventListener("click", resetDemo);
 

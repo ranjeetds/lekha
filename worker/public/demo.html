@@ -5,10 +5,13 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Lekha · Bachat Buddy — Voice-First Savings Game</title>
   <meta name="description" content="Lekha · Bachat Buddy: Turn everyday impulse pauses into a growing Goa island. Voice-first savings companion powered by all 11 Sarvam AI products." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0E6B5E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=5.0" />
+  <link rel="stylesheet" href="/styles.css?v=6.0" />
 </head>
 <body data-lekha-mode="demo">
   <div class="desktop-stage">
@@ -153,6 +156,16 @@
             </div>
             <span class="scanner-arrow" aria-hidden="true">→</span>
           </button>
+
+          <!-- Weekly Money Wrapped Banner -->
+          <button type="button" class="wrapped-banner" id="homeOpenWrappedBtn">
+            <div class="scanner-banner-left">
+              <span class="wrapped-badge">Weekly Money Wrapped</span>
+              <strong>View your shareable savings story</strong>
+              <span>Illustrated achievements &amp; 1-tap PNG card download</span>
+            </div>
+            <span class="scanner-arrow" aria-hidden="true">✨</span>
+          </button>
         </div>
       </section>
 
@@ -219,6 +232,7 @@
 
           <!-- Primary & Secondary Actions -->
           <div class="ask-cta-stack">
+            <div class="extra-cost-badge hidden" id="buddyExtraCostBadge" role="alert">⚠️ Extra spend (not a saving)</div>
             <button type="button" class="btn-primary btn-full" id="askPrimaryCta">आज घर पर खाना बनाऊँगा</button>
             <div class="ask-secondary-row">
               <button type="button" class="subtle-link" id="askLockWishlistBtn">Lock in 48h Wishlist</button>
@@ -277,10 +291,20 @@
           <!-- 5-Stage Evolution Track -->
           <div class="section-block">
             <div class="section-head">
-              <h3>Island Evolution</h3>
+              <h3 id="islandTrackHeading">Island Evolution</h3>
               <span class="section-note" id="islandPctLabel">47.5% funded</span>
             </div>
             <div class="milestone-track" id="milestoneTrack"></div>
+          </div>
+
+          <!-- Searchable Savings History Ledger (Edit & Undo) -->
+          <div class="section-block" id="savingsHistoryCard">
+            <div class="section-head">
+              <h3>Savings History</h3>
+              <span class="section-note" id="historyCountLabel">0 entries</span>
+            </div>
+            <input type="search" id="historySearchInput" class="history-search-input" placeholder="Filter by habit or note…" aria-label="Search savings history" />
+            <div class="history-list" id="savingsHistoryList"></div>
           </div>
 
           <!-- KakaoBank-style Stamp Passport -->
@@ -311,7 +335,7 @@
             <span class="brand-sub">Quizzes, Scanner &amp; Crew</span>
           </div>
           <div class="header-actions">
-            <button type="button" class="mini-pill-btn" id="playResetDemoBtn">Reset Demo</button>
+            <button type="button" class="mini-pill-btn" id="playOpenWrappedBtn" style="margin-right:6px;">✨ Wrapped</button><button type="button" class="mini-pill-btn" id="playResetDemoBtn">Reset Demo</button>
           </div>
         </header>
 
@@ -548,6 +572,11 @@
           </div>
           <p class="hub-desc" id="confirmSavePrompt">Have you actually set aside <strong>₹250</strong> towards your Goa trip?</p>
           <div class="confirm-source-pill" id="confirmSaveSource"></div>
+          <label class="confirm-amount-wrap" for="confirmAmountInput">
+            <span>Actual amount set aside (₹)</span>
+            <input type="number" id="confirmAmountInput" min="1" max="1000000" step="1" value="250" />
+            <small>Adjust to the exact amount you actually set aside</small>
+          </label>
           <label class="confirm-check-row" for="confirmSaveCheckbox">
             <input type="checkbox" id="confirmSaveCheckbox" />
             <span id="confirmSaveCheckLabel">Yes, I skipped the expense and actually set aside ₹250</span>
@@ -559,11 +588,39 @@
         </div>
       </div>
 
+      <!-- MODAL: WEEKLY MONEY WRAPPED -->
+      <div class="sheet-backdrop hidden" id="wrappedModal" role="dialog" aria-modal="true" aria-labelledby="wrappedTitle">
+        <div class="sheet-card wrapped-sheet-card">
+          <div class="sheet-head">
+            <h3 id="wrappedTitle">✨ Weekly Money Wrapped</h3>
+            <button type="button" class="sheet-close" data-close-modal="wrappedModal">✕</button>
+          </div>
+          <div class="wrapped-story-preview" id="wrappedStoryPreview">
+            <div class="wrapped-story-top">
+              <span class="wrapped-story-pill" id="wrappedWorldPill">🏝️ Savings World</span>
+              <span class="wrapped-story-brand">lekha · bachat buddy</span>
+            </div>
+            <h2 class="wrapped-story-amt" id="wrappedTotalSaved">₹0</h2>
+            <p class="wrapped-story-goal" id="wrappedGoalLine">0% of your goal reached</p>
+            <div class="wrapped-stats-grid">
+              <div class="wrapped-stat"><strong id="wrappedDecisionsCount">0</strong><span>Smart decisions</span></div>
+              <div class="wrapped-stat"><strong id="wrappedStreakVal">0 days</strong><span>Current streak</span></div>
+              <div class="wrapped-stat"><strong id="wrappedTopHabit">—</strong><span>Top habit</span></div>
+              <div class="wrapped-stat"><strong id="wrappedProjectedDays">—</strong><span>Est. to goal</span></div>
+            </div>
+          </div>
+          <div class="confirm-btn-stack" style="margin-top:14px;">
+            <button type="button" class="btn-primary btn-full" id="downloadWrappedBtn">Download Shareable Story PNG ↓</button>
+          </div>
+        </div>
+      </div>
+
       <!-- TOAST -->
       <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
     </div>
   </div>
 
-  <script src="/app.js?v=5.0" defer></script>
+  <script src="/app.js?v=6.0" defer></script>
+  <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>

@@ -625,6 +625,8 @@ function createBuddyMockDb() {
   const gardens = [];
   const quizzes = [];
   const commitments = [];
+  const saves = [];
+  const waitlist = [];
 
   return {
     prepare(sql) {
@@ -651,6 +653,15 @@ function createBuddyMockDb() {
           if (sql.includes("SELECT * FROM shared_garden WHERE user_key = ? AND lower(member_name)")) {
             return gardens.find((g) => g.user_key === args[0] && g.member_name.toLowerCase() === String(args[1]).toLowerCase()) || null;
           }
+          if (sql.includes("FROM buddy_saves WHERE id = ? AND user_key = ? AND undone = 0")) {
+            return saves.find((s) => s.id === args[0] && s.user_key === args[1] && s.undone === 0) || null;
+          }
+          if (sql.includes("COUNT(*) as c FROM buddy_saves")) {
+            return { c: saves.filter((s) => s.user_key === args[0]).length };
+          }
+          if (sql.includes("COUNT(*) as c FROM early_access_waitlist")) {
+            return { c: waitlist.length };
+          }
           if (sql.includes("SELECT id FROM buddy_missions WHERE user_key = ? AND status = 'queued'")) {
             return missions.find((m) => m.user_key === args[0] && m.status === "queued") || null;
           }
@@ -666,6 +677,9 @@ function createBuddyMockDb() {
           if (sql.includes("FROM shared_garden WHERE user_key = ?")) {
             return { results: gardens.filter((g) => g.user_key === args[0]) };
           }
+          if (sql.includes("FROM buddy_saves WHERE user_key = ?")) {
+            return { results: saves.filter((s) => s.user_key === args[0]).slice().reverse() };
+          }
           if (sql.includes("FROM buddy_commitments WHERE user_key = ?")) {
             return { results: commitments.filter((c) => c.user_key === args[0] && c.status === "pending") };
           }
@@ -673,29 +687,39 @@ function createBuddyMockDb() {
         },
         async run() {
           if (sql.includes("INSERT INTO buddy_state")) {
+            const isZero = sql.includes("'My Savings Goal'") || sql.includes(", 0, 0, 1, 0,");
             states.set(args[0], {
               user_key: args[0],
-              goal_name: "Goa trip",
+              goal_name: isZero ? "My Savings Goal" : "Goa trip",
               goal_target: 10000,
-              saved_amount: 4750,
-              streak_days: 4,
+              saved_amount: isZero ? 0 : 4750,
+              streak_days: isZero ? 0 : 4,
               island_stage: 1,
-              xp: 450,
+              xp: isZero ? 0 : 450,
               persona: "hype",
-              language: "hi-IN",
-              stamps_json: '["first_acorn","streak_4"]',
-              unlocked_milestones_json: '["sandy_shore"]',
+              language: isZero ? "en-IN" : "hi-IN",
+              world_theme: "goa",
+              stamps_json: isZero ? "[]" : '["first_acorn","streak_4"]',
+              unlocked_milestones_json: isZero ? "[]" : '["sandy_shore"]',
             });
           } else if (sql.includes("UPDATE buddy_state") && sql.includes("saved_amount = ?")) {
-            const st = states.get(args[7]);
-            if (st) {
-              st.saved_amount = args[0];
-              st.island_stage = args[1];
-              st.xp = args[2];
-              st.streak_days = args[3];
-              st.last_save_date = args[4];
-              st.stamps_json = args[5];
-              st.unlocked_milestones_json = args[6];
+            if (args.length === 8) {
+              const st = states.get(args[7]);
+              if (st) {
+                st.saved_amount = args[0];
+                st.island_stage = args[1];
+                st.xp = args[2];
+                st.streak_days = args[3];
+                st.last_save_date = args[4];
+                st.stamps_json = args[5];
+                st.unlocked_milestones_json = args[6];
+              }
+            } else if (args.length === 3) {
+              const st = states.get(args[2]);
+              if (st) {
+                st.saved_amount = args[0];
+                st.island_stage = args[1];
+              }
             }
           } else if (sql.includes("UPDATE buddy_missions SET status = 'completed'")) {
             missions.forEach((m) => {
@@ -719,13 +743,43 @@ function createBuddyMockDb() {
               st.stamps_json = args[1];
             }
           } else if (sql.includes("SET goal_name = ?, goal_target = ?")) {
-            const st = states.get(args[4]);
+            const st = states.get(args[5] ?? args[4]);
             if (st) {
               st.goal_name = args[0];
               st.goal_target = args[1];
-              if (args[2]) st.language = args[2];
-              if (args[3]) st.persona = args[3];
+              if (args.length >= 6) {
+                st.world_theme = args[2];
+                if (args[3]) st.language = args[3];
+                if (args[4]) st.persona = args[4];
+              } else {
+                if (args[2]) st.language = args[2];
+                if (args[3]) st.persona = args[3];
+              }
             }
+          } else if (sql.includes("DELETE FROM buddy_missions WHERE user_key = ?")) {
+            for (let i = missions.length - 1; i >= 0; i--) {
+              if (missions[i].user_key === args[0]) missions.splice(i, 1);
+            }
+          } else if (sql.includes("INSERT INTO buddy_saves")) {
+            saves.push({
+              id: args[0],
+              user_key: args[1],
+              amount_inr: args[2],
+              source: args[3],
+              goal_name: args[4] || "Goa trip",
+              undone: 0,
+              created_at: new Date().toISOString(),
+            });
+          } else if (sql.includes("UPDATE buddy_saves SET amount_inr = ?")) {
+            saves.forEach((s) => {
+              if (s.id === args[1] && s.user_key === args[2]) s.amount_inr = args[0];
+            });
+          } else if (sql.includes("UPDATE buddy_saves SET undone = 1")) {
+            saves.forEach((s) => {
+              if (s.id === args[0] && s.user_key === args[1]) s.undone = 1;
+            });
+          } else if (sql.includes("INSERT INTO early_access_waitlist")) {
+            waitlist.push({ id: args[0], email: args[1], plan: args[2], billing_cycle: args[3] });
           } else if (sql.includes("UPDATE buddy_state SET persona = ?")) {
             const st = states.get(args[2]);
             if (st) {
@@ -796,7 +850,7 @@ function createBuddyMockDb() {
 test("Bachat Buddy GET /api/buddy/state and POST /api/buddy/save unlock Beach Hut at ₹5,000", async () => {
   const db = createBuddyMockDb();
   const env = { DB: db, SARVAM_API_KEY: "" };
-  const hdrs = { "x-buddy-key": "test_goa_1" };
+  const hdrs = { "x-buddy-key": "demo:test_goa_1" };
 
   const stResp = await worker.fetch(new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/state", { headers: hdrs }), env);
   assert.equal(stResp.status, 200);
@@ -857,7 +911,7 @@ test("Bachat Buddy POST /api/buddy/ask responds to ₹500 ka order karun with �
   const resp = await worker.fetch(
     new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/ask", {
       method: "POST",
-      headers: { "x-buddy-key": "test_ask_1", "content-type": "application/json" },
+      headers: { "x-buddy-key": "demo:test_ask_1", "content-type": "application/json" },
       body: JSON.stringify({ text: "₹500 ka order karun?", persona: "hype", language: "hi-IN" }),
     }),
     env,
@@ -934,7 +988,7 @@ test("Bachat Buddy POST /api/buddy/ask accurately computes ₹320 cab vs ₹40 b
   const enResp = await worker.fetch(
     new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/ask", {
       method: "POST",
-      headers: { "x-buddy-key": "test_cab_en", "content-type": "application/json" },
+      headers: { "x-buddy-key": "demo:test_cab_en", "content-type": "application/json" },
       body: JSON.stringify({ text: "₹320 cab versus ₹40 bus", persona: "hype", language: "en-IN" }),
     }),
     env,
@@ -949,7 +1003,7 @@ test("Bachat Buddy POST /api/buddy/ask accurately computes ₹320 cab vs ₹40 b
   const mrResp = await worker.fetch(
     new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/ask", {
       method: "POST",
-      headers: { "x-buddy-key": "test_cab_mr", "content-type": "application/json" },
+      headers: { "x-buddy-key": "demo:test_cab_mr", "content-type": "application/json" },
       body: JSON.stringify({
         text: "कॅबने जायला ₹३२० लागतील, बसने ₹४०. बसने गेलो तर किती वाचतील?",
         persona: "hype",
@@ -970,7 +1024,7 @@ test("Bachat Buddy POST /api/buddy/ask accurately computes ₹320 cab vs ₹40 b
 test("Bachat Buddy pending commitment records ₹0 credited until explicitly confirmed", async () => {
   const db = createBuddyMockDb();
   const env = { DB: db, SARVAM_API_KEY: "" };
-  const hdrs = { "x-buddy-key": "test_cmt_1", "content-type": "application/json" };
+  const hdrs = { "x-buddy-key": "demo:test_cmt_1", "content-type": "application/json" };
 
   const cmtResp = await worker.fetch(
     new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/commitment", {
@@ -1020,4 +1074,153 @@ test("Onboarding POST /api/buddy/state persists custom goal, language, and perso
   assert.equal(body.state.goal_target, 55000);
   assert.equal(body.state.language, "mr-IN");
   assert.equal(body.state.persona, "aai");
+});
+
+
+test("P0 Isolation & Honest Zero-Start: demo:* starts at ₹4,750 Goa while user:* starts at ₹0, 0 XP, 0 streak and Phone goal has ZERO Goa references", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+
+  // 1. Personalised /onboarding -> /app user key
+  const userHdr = { "x-buddy-key": "user:phone_e2e_1", "content-type": "application/json" };
+  const onbResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/state", {
+      method: "POST",
+      headers: userHdr,
+      body: JSON.stringify({
+        goal_name: "New Phone",
+        goal_target: 25000,
+        world_theme: "phone",
+        language: "en-IN",
+        persona: "aai",
+        reset_missions: true,
+      }),
+    }),
+    env,
+  );
+  assert.equal(onbResp.status, 200);
+  const onb = await onbResp.json();
+  assert.equal(onb.state.saved_amount, 0);
+  assert.equal(onb.state.xp, 0);
+  assert.equal(onb.state.streak_days, 0);
+  assert.equal(onb.state.world_theme, "phone");
+  assert.equal(onb.state.goal_name, "New Phone");
+  assert.equal(onb.state.goal_target, 25000);
+
+  // Verify ZERO "Goa" references in milestones or missions
+  const blob = JSON.stringify({ milestones: onb.state.milestones, missions: onb.state.missions });
+  assert.ok(!/\bgoa\b|beach hut/i.test(blob), "Phone goal must have ZERO Goa/Beach Hut text: " + blob);
+
+  // 2. Demo key in same DB remains 100% isolated at ₹4,750 Goa trip
+  const demoResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/state", {
+      headers: { "x-buddy-key": "demo:judge_1" },
+    }),
+    env,
+  );
+  const demo = await demoResp.json();
+  assert.equal(demo.goal_name, "Goa trip");
+  assert.equal(demo.saved_amount, 4750);
+  assert.equal(demo.xp, 450);
+  assert.equal(demo.streak_days, 4);
+});
+
+test("P0 Directional Financial Reasoning: ₹320 cab vs ₹40 bus extra-cost question returns decision_type='extra_cost', is_saving=false, extra_cost_amount=280", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+
+  const resp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/ask", {
+      method: "POST",
+      headers: { "x-buddy-key": "demo:dir_1", "content-type": "application/json" },
+      body: JSON.stringify({
+        text: "How much extra will a ₹320 cab cost compared with a ₹40 bus?",
+        persona: "hype",
+        language: "en-IN",
+      }),
+    }),
+    env,
+  );
+  assert.equal(resp.status, 200);
+  const data = await resp.json();
+  assert.equal(data.decision_type, "extra_cost");
+  assert.equal(data.is_saving, false);
+  assert.equal(data.credit_allowed_for_asked_option, false);
+  assert.equal(data.extra_cost_amount, 280);
+  assert.equal(data.primary_action_type, "switch_to_cheaper");
+  assert.ok(/extra/i.test(data.reply_text), "Reply should state extra spend");
+  assert.ok(/switch|bus/i.test(data.primary_cta_label), "CTA should offer switching to cheaper option");
+});
+
+test("P1 Savings History Ledger: confirm save -> edit amount -> undo save updates saved_amount accurately", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+  const hdrs = { "x-buddy-key": "user:ledger_1", "content-type": "application/json" };
+
+  // Confirm a ₹280 save (from ₹0 -> ₹280)
+  const s1 = await (
+    await worker.fetch(
+      new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/save", {
+        method: "POST",
+        headers: hdrs,
+        body: JSON.stringify({ confirmed: true, amount: 280, source: "Took ₹40 bus instead of ₹320 cab" }),
+      }),
+      env,
+    )
+  ).json();
+  assert.equal(s1.ok, true);
+  assert.equal(s1.state.saved_amount, 280);
+  assert.ok(s1.save_id);
+
+  // Edit entry from ₹280 -> ₹250
+  const s2 = await (
+    await worker.fetch(
+      new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/history/" + s1.save_id, {
+        method: "PATCH",
+        headers: hdrs,
+        body: JSON.stringify({ amount: 250 }),
+      }),
+      env,
+    )
+  ).json();
+  assert.equal(s2.ok, true);
+  assert.equal(s2.state.saved_amount, 250);
+
+  // Undo entry -> returns to ₹0
+  const s3 = await (
+    await worker.fetch(
+      new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/history/" + s1.save_id + "/undo", {
+        method: "POST",
+        headers: hdrs,
+      }),
+      env,
+    )
+  ).json();
+  assert.equal(s3.ok, true);
+  assert.equal(s3.state.saved_amount, 0);
+  assert.equal(s3.state.saves_history.filter((r) => !r.undone).length, 0);
+});
+
+test("P1 /pricing route returns 200 HTML and POST /api/waitlist persists early-access interest in D1", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+
+  const pResp = await worker.fetch(new Request("https://lekha.ranjeetrdhumal.workers.dev/pricing"), env);
+  assert.equal(pResp.status, 200);
+  assert.ok((pResp.headers.get("content-type") || "").includes("text/html"));
+
+  const wResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/waitlist", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email: "judge@example.com", plan: "plus", billing_cycle: "annual" }),
+    }),
+    env,
+  );
+  assert.equal(wResp.status, 200);
+  const w = await wResp.json();
+  assert.equal(w.ok, true);
+  assert.equal(w.plan, "plus");
+  assert.equal(w.billing_cycle, "annual");
+  assert.equal(w.count, 1);
 });

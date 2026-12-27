@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Lekha — Little saves. Big Goa plans.</title>
   <meta name="description" content="Meet Bachat Buddy by Lekha, your multilingual AI savings companion powered by Sarvam AI. Make smarter everyday spending decisions and watch your Goa island grow." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0E6B5E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -27,6 +30,7 @@
         <a href="#how-it-works">How it works</a>
         <a href="#calculator">Calculator</a>
         <a href="/technology">Technology</a>
+        <a href="/pricing">Pricing</a>
       </nav>
       <a href="/demo" class="nav-demo-btn">Try live demo <span aria-hidden="true">↗</span></a>
       <button type="button" class="hamburger-btn" id="openDrawerBtn" aria-label="Open menu" aria-expanded="false">
@@ -448,6 +452,7 @@
           <a href="/demo">Live Demo</a>
           <a href="/onboarding">Set My Goal</a>
           <a href="/app">Companion App</a>
+          <a href="/pricing">Pricing</a>
           <a href="/technology">Technology</a>
           <a href="/about">About</a>
           <a href="/privacy">Privacy</a>
@@ -459,5 +464,6 @@
   </footer>
 
   <script src="/landing.js?v=1.0"></script>
+  <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>

@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Pricing — Lekha · Bachat Buddy</title>
+  <meta name="description" content="Simple, transparent plans for Lekha & Bachat Buddy. Free forever starter tier, Lekha Plus (₹99/mo), and Family (₹199/mo). Judge & beta access is 100% free." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <meta name="theme-color" content="#0E6B5E" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/landing.css?v=1.0" />
+  <style>
+    .beta-banner {
+      background: #E7F6E8;
+      border: 1.5px solid #B7E4BC;
+      color: #0E6B5E;
+      border-radius: 16px;
+      padding: 14px 20px;
+      font-size: 14.5px;
+      font-weight: 700;
+      text-align: center;
+      margin: 22px auto 0;
+      max-width: 820px;
+    }
+    .pricing-hero {
+      text-align: center;
+      padding: 40px 0 24px;
+    }
+    .pricing-hero h1 {
+      font-family: "Fredoka", sans-serif;
+      font-size: clamp(32px, 5vw, 52px);
+      color: #0E6B5E;
+      line-height: 1.08;
+      margin: 0 0 12px;
+    }
+    .pricing-hero p {
+      font-size: 17px;
+      color: #46605A;
+      max-width: 620px;
+      margin: 0 auto 24px;
+    }
+    .billing-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #FFFDF9;
+      border: 1.5px solid #E5D7C3;
+      border-radius: 999px;
+      padding: 5px;
+      box-shadow: 0 6px 18px rgba(14, 107, 94, 0.06);
+    }
+    .billing-btn {
+      border: none;
+      background: transparent;
+      color: #46605A;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 700;
+      padding: 10px 20px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+    .billing-btn.active {
+      background: #0E6B5E;
+      color: #FFFFFF;
+    }
+    .save-pill {
+      display: inline-block;
+      margin-left: 6px;
+      background: #FFF1E2;
+      color: #C95E18;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+    .pricing-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 22px;
+      margin: 34px 0 46px;
+    }
+    @media (max-width: 900px) {
+      .pricing-grid { grid-template-columns: 1fr; }
+    }
+    .plan-card {
+      background: #FFFDF9;
+      border: 1.5px solid #E9DCC9;
+      border-radius: 26px;
+      padding: 28px 24px;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      box-shadow: 0 12px 30px rgba(14, 107, 94, 0.05);
+    }
+    .plan-card.recommended {
+      background: linear-gradient(180deg, #F3FBF4 0%, #FFFDF9 52%);
+      border: 2.5px solid #0E6B5E;
+      box-shadow: 0 18px 42px rgba(14, 107, 94, 0.12);
+    }
+    .rec-badge {
+      position: absolute;
+      top: -13px;
+      right: 22px;
+      background: #EE7B24;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 800;
+      padding: 5px 14px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+    }
+    .plan-name {
+      font-family: "Fredoka", sans-serif;
+      font-size: 26px;
+      color: #0E6B5E;
+      margin: 0 0 6px;
+    }
+    .plan-sub {
+      font-size: 14px;
+      color: #546F69;
+      margin: 0 0 18px;
+      min-height: 40px;
+    }
+    .plan-price-row {
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      margin-bottom: 4px;
+    }
+    .plan-price {
+      font-family: "Fredoka", sans-serif;
+      font-size: 42px;
+      font-weight: 700;
+      color: #0E6B5E;
+      line-height: 1;
+    }
+    .plan-period {
+      font-size: 15px;
+      font-weight: 700;
+      color: #5C7670;
+    }
+    .plan-annual-note {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #C95E18;
+      min-height: 18px;
+      margin-bottom: 18px;
+    }
+    .plan-features {
+      list-style: none;
+      padding: 0;
+      margin: 0 0 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+    .plan-features li {
+      font-size: 14.5px;
+      color: #21403A;
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+    }
+    .plan-features .chk {
+      color: #0E6B5E;
+      font-weight: 800;
+      flex-shrink: 0;
+    }
+    .waitlist-box {
+      background: #E7F6E8;
+      border: 1.5px solid #BFE6C4;
+      border-radius: 28px;
+      padding: 34px 28px;
+      max-width: 740px;
+      margin: 0 auto 56px;
+      text-align: center;
+    }
+    .waitlist-box h2 {
+      font-family: "Fredoka", sans-serif;
+      font-size: 30px;
+      color: #0E6B5E;
+      margin: 0 0 8px;
+    }
+    .waitlist-box p {
+      font-size: 15px;
+      color: #365750;
+      margin: 0 0 22px;
+    }
+    .waitlist-form {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: center;
+      max-width: 600px;
+      margin: 0 auto;
+    }
+    .waitlist-form input,
+    .waitlist-form select {
+      padding: 13px 16px;
+      border-radius: 14px;
+      border: 1.5px solid #C8DEC9;
+      background: #FFFFFF;
+      font-family: inherit;
+      font-size: 15px;
+      color: #16332E;
+      min-width: 170px;
+    }
+    .waitlist-form input[type="email"] {
+      flex: 1;
+      min-width: 230px;
+    }
+    .waitlist-status {
+      margin-top: 14px;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: #0E6B5E;
+      min-height: 22px;
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav-inner">
+      <a href="/" class="brand-mark" aria-label="Lekha Home">
+        <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+          <path d="M18 5C18 3.2 19.6 2 21.4 2.4" stroke="#9A4916" stroke-width="2.6" stroke-linecap="round"/>
+          <path d="M7.5 15.2C7.5 10.6 12.2 7.5 18 7.5C23.8 7.5 28.5 10.6 28.5 15.2C28.5 16.6 27.4 17.6 26 17.6H10C8.6 17.6 7.5 16.6 7.5 15.2Z" fill="#C95E18"/>
+          <path d="M10.2 17.6H25.8V21.2C25.8 26.8 22.3 31.2 18 32.8C13.7 31.2 10.2 26.8 10.2 21.2V17.6Z" fill="#EE7B24"/>
+          <path d="M13.5 20.5C13.5 24.4 15.1 27.5 17.5 29.2" stroke="#F9A85B" stroke-width="2.1" stroke-linecap="round"/>
+        </svg>
+        <span>lekha</span>
+      </a>
+      <nav class="nav-links" aria-label="Primary navigation">
+        <a href="/#how-it-works">How it works</a>
+        <a href="/#calculator">Calculator</a>
+        <a href="/technology">Technology</a>
+        <a href="/pricing" style="color:#0E6B5E;font-weight:800;">Pricing</a>
+      </nav>
+      <a href="/demo" class="nav-demo-btn">Try live demo <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="beta-banner">
+      ✨ Live beta &amp; judge demo: every feature is 100% free and unrestricted. No real payments, card numbers, or bank credentials are collected.
+    </div>
+
+    <section class="pricing-hero">
+      <h1>Plans that pay for themselves in one skipped surge cab.</h1>
+      <p>Start free with Bachat Buddy today. Upgrade later for unlimited savings worlds, expanded Sarvam voice coaching, and shared family gardens.</p>
+
+      <div class="billing-toggle" role="group" aria-label="Billing period">
+        <button type="button" class="billing-btn active" id="monthlyBtn" data-cycle="monthly">Monthly</button>
+        <button type="button" class="billing-btn" id="annualBtn" data-cycle="annual">Annual <span class="save-pill">Save up to 37%</span></button>
+      </div>
+    </section>
+
+    <section class="pricing-grid" aria-label="Pricing plans">
+      <!-- FREE -->
+      <article class="plan-card">
+        <h2 class="plan-name">Free</h2>
+        <p class="plan-sub">Everything you need to build your first honest savings habit.</p>
+        <div class="plan-price-row">
+          <span class="plan-price" data-monthly="₹0" data-annual="₹0">₹0</span>
+          <span class="plan-period" data-monthly="/month" data-annual="/year">/month</span>
+        </div>
+        <div class="plan-annual-note" data-monthly="Free forever · no card needed" data-annual="Free forever · no card needed">Free forever · no card needed</div>
+        <ul class="plan-features">
+          <li><span class="chk">✓</span> 1 personalised savings goal</li>
+          <li><span class="chk">✓</span> 5 AI conversations / day (11 Indian languages)</li>
+          <li><span class="chk">✓</span> Limited Sarvam Bulbul v3 voice replies</li>
+          <li><span class="chk">✓</span> 1 bill / statement leak scan per month</li>
+          <li><span class="chk">✓</span> Basic Goa Island theme</li>
+          <li><span class="chk">✓</span> Basic shared savings challenges</li>
+        </ul>
+        <a href="/onboarding" class="btn-outline" style="text-align:center;">Start Free →</a>
+      </article>
+
+      <!-- LEKHA PLUS -->
+      <article class="plan-card recommended">
+        <span class="rec-badge">Most Popular</span>
+        <h2 class="plan-name">Lekha Plus</h2>
+        <p class="plan-sub">For everyday savers unlocking multiple goals and rich voice coaching.</p>
+        <div class="plan-price-row">
+          <span class="plan-price" id="plusPrice" data-monthly="₹99" data-annual="₹799">₹99</span>
+          <span class="plan-period" id="plusPeriod" data-monthly="/month" data-annual="/year">/month</span>
+        </div>
+        <div class="plan-annual-note" id="plusNote" data-monthly="Or ₹799/year (save 33%)" data-annual="Billed ₹799/year · Save 33% vs monthly">Or ₹799/year (save 33%)</div>
+        <ul class="plan-features">
+          <li><span class="chk">✓</span> <strong>Unlimited</strong> savings goals</li>
+          <li><span class="chk">✓</span> Generous AI conversation limits</li>
+          <li><span class="chk">✓</span> Expanded voice conversations (Saaras + Bulbul v3)</li>
+          <li><span class="chk">✓</span> 10 statement &amp; bill leak scans / month</li>
+          <li><span class="chk">✓</span> All 5 illustrated Goal Worlds (Goa, Phone, Home, Education, Emergency)</li>
+          <li><span class="chk">✓</span> Personalised Weekly Money Wrapped report</li>
+          <li><span class="chk">✓</span> Full shared challenges &amp; cosmetic referral rewards</li>
+        </ul>
+        <button type="button" class="btn-primary pick-plan-btn" data-plan="plus" style="width:100%;justify-content:center;">Join Plus Early Access</button>
+      </article>
+
+      <!-- FAMILY -->
+      <article class="plan-card">
+        <h2 class="plan-name">Family</h2>
+        <p class="plan-sub">Save together as a household with up to 5 members and shared gardens.</p>
+        <div class="plan-price-row">
+          <span class="plan-price" id="familyPrice" data-monthly="₹199" data-annual="₹1,499">₹199</span>
+          <span class="plan-period" id="familyPeriod" data-monthly="/month" data-annual="/year">/month</span>
+        </div>
+        <div class="plan-annual-note" id="familyNote" data-monthly="Or ₹1,499/year (save 37%)" data-annual="Billed ₹1,499/year · Save 37% vs monthly">Or ₹1,499/year (save 37%)</div>
+        <ul class="plan-features">
+          <li><span class="chk">✓</span> Up to <strong>5 family members</strong></li>
+          <li><span class="chk">✓</span> Unlimited household &amp; personal goals</li>
+          <li><span class="chk">✓</span> Shared AI &amp; expanded voice allowance</li>
+          <li><span class="chk">✓</span> 25 statement &amp; bill leak scans / month</li>
+          <li><span class="chk">✓</span> All 5 illustrated Goal Worlds + premium themes</li>
+          <li><span class="chk">✓</span> Personalised Weekly Money Wrapped for every member</li>
+          <li><span class="chk">✓</span> Shared Family Savings Garden &amp; milestone streaks</li>
+        </ul>
+        <button type="button" class="btn-outline pick-plan-btn" data-plan="family" style="width:100%;justify-content:center;">Join Family Early Access</button>
+      </article>
+    </section>
+
+    <section class="waitlist-box" id="waitlistSection">
+      <h2>Join the Lekha Early-Access List</h2>
+      <p>Paid subscriptions open after beta validation. Leave your email to lock in founding-member pricing — zero payment required today.</p>
+      <form class="waitlist-form" id="waitlistForm">
+        <input type="email" id="waitlistEmail" placeholder="you@example.com" required aria-label="Email address" />
+        <select id="waitlistPlan" aria-label="Selected plan">
+          <option value="plus">Lekha Plus</option>
+          <option value="family">Family Plan</option>
+          <option value="free">Free Updates</option>
+        </select>
+        <button type="submit" class="btn-primary" id="waitlistSubmitBtn">Reserve Early Access</button>
+      </form>
+      <div class="waitlist-status" id="waitlistStatus" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-inner">
+        <a href="/" class="brand-mark" style="font-size:24px;"><span>lekha</span></a>
+        <nav class="footer-links" aria-label="Footer navigation">
+          <a href="/demo">Live Demo</a>
+          <a href="/onboarding">Set My Goal</a>
+          <a href="/app">Companion App</a>
+          <a href="/pricing">Pricing</a>
+          <a href="/technology">Technology</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+        </nav>
+      </div>
+      <p class="footer-note">Lekha · Bachat Buddy — Zero bank logins, zero fund custody, 100% honest confirmed savings.</p>
+    </div>
+  </footer>
+
+  <script>
+    (() => {
+      let cycle = "monthly";
+      const monthlyBtn = document.getElementById("monthlyBtn");
+      const annualBtn = document.getElementById("annualBtn");
+      const planSelect = document.getElementById("waitlistPlan");
+
+      function setCycle(next) {
+        cycle = next;
+        monthlyBtn.classList.toggle("active", cycle === "monthly");
+        annualBtn.classList.toggle("active", cycle === "annual");
+        document.querySelectorAll("[data-monthly][data-annual]").forEach((el) => {
+          el.textContent = el.dataset[cycle];
+        });
+      }
+
+      monthlyBtn.addEventListener("click", () => setCycle("monthly"));
+      annualBtn.addEventListener("click", () => setCycle("annual"));
+
+      document.querySelectorAll(".pick-plan-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          planSelect.value = btn.dataset.plan || "plus";
+          document.getElementById("waitlistSection").scrollIntoView({ behavior: "smooth" });
+          document.getElementById("waitlistEmail").focus();
+        });
+      });
+
+      document.getElementById("waitlistForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("waitlistEmail").value.trim();
+        const plan = planSelect.value;
+        const status = document.getElementById("waitlistStatus");
+        const submitBtn = document.getElementById("waitlistSubmitBtn");
+        submitBtn.disabled = true;
+        status.textContent = "Saving your spot…";
+        try {
+          const resp = await fetch("/api/waitlist", {
+            method: "POST",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ email, plan, billing_cycle: cycle }),
+          });
+          const data = await resp.json().catch(() => ({}));
+          if (!resp.ok || !data.ok) throw new Error(data.error || "Could not save right now");
+          status.textContent = "🎉 You're on the list for " + plan.toUpperCase() + " (" + cycle + ")! Member #" + data.count + ".";
+          document.getElementById("waitlistEmail").value = "";
+        } catch (err) {
+          status.textContent = "⚠️ " + err.message;
+        } finally {
+          submitBtn.disabled = false;
+        }
+      });
+
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js").catch(() => {});
+      }
+    })();
+  </script>
+</body>
+</html>

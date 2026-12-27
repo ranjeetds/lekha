@@ -9,3 +9,5 @@ venv/
 
 recordings/
 demo-checkpoint2.mp4
+.wrangler/
+worker/.wrangler/

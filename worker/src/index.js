@@ -58,8 +58,12 @@ import {
   ensureBuddyTables,
   getBuddyUserKey,
   getBuddyStatePayload,
+  updateBuddyGoal,
   createPendingCommitment,
   recordBuddySave,
+  updateBuddySaveHistory,
+  undoBuddySaveHistory,
+  recordWaitlistSignup,
   rerollBuddyMission,
   runAskBuddy,
   generateStatementMissions,
@@ -709,7 +713,7 @@ export default {
         status: 204,
         headers: {
           "access-control-allow-origin": "*",
-          "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+          "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
           "access-control-allow-headers": "Content-Type, Authorization",
         },
       });
@@ -831,33 +835,22 @@ export default {
       }
 
       if (request.method === "POST" && (path === "/api/buddy/goal" || path === "/api/buddy/state")) {
-        await ensureBuddyTables(db);
         const body = await request.json().catch(() => ({}));
-        if (body.reset_demo) {
-          await db.prepare("DELETE FROM buddy_state WHERE user_key = ?").bind(userKey).run().catch(() => {});
-          await db.prepare("DELETE FROM buddy_missions WHERE user_key = ?").bind(userKey).run().catch(() => {});
-          await db.prepare("DELETE FROM buddy_wishlist WHERE user_key = ?").bind(userKey).run().catch(() => {});
-          await db.prepare("DELETE FROM shared_garden WHERE user_key = ?").bind(userKey).run().catch(() => {});
-          await db.prepare("DELETE FROM buddy_commitments WHERE user_key = ?").bind(userKey).run().catch(() => {});
-          const fresh = await getBuddyStatePayload(db, userKey);
-          return json({ ok: true, reset: true, state: fresh }, 200, corsHdr);
-        }
-        await getBuddyStatePayload(db, userKey);
-        const goalName = String(body.goal_name || "Goa trip").trim().slice(0, 60) || "Goa trip";
-        const goalTarget = Math.max(500, Math.min(10000000, Math.round(Number(body.goal_target || 10000))));
-        const language = body.language ? String(body.language) : null;
-        const persona = body.persona ? String(body.persona) : null;
-        await db
-          .prepare(
-            `UPDATE buddy_state
-             SET goal_name = ?, goal_target = ?, language = COALESCE(?, language), persona = COALESCE(?, persona), updated_at = CURRENT_TIMESTAMP
-             WHERE user_key = ?`,
-          )
-          .bind(goalName, goalTarget, language, persona, userKey)
-          .run()
-          .catch(() => {});
-        const state = await getBuddyStatePayload(db, userKey);
-        return json({ ok: true, state }, 200, corsHdr);
+        const res = await updateBuddyGoal(db, userKey, body);
+        return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
+      }
+
+      if (request.method === "PATCH" && path.startsWith("/api/buddy/history/")) {
+        const saveId = decodeURIComponent(path.slice("/api/buddy/history/".length)).trim();
+        const body = await request.json().catch(() => ({}));
+        const res = await updateBuddySaveHistory(db, userKey, saveId, body);
+        return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
+      }
+
+      if (request.method === "POST" && path.startsWith("/api/buddy/history/") && path.endsWith("/undo")) {
+        const saveId = decodeURIComponent(path.slice("/api/buddy/history/".length, -"/undo".length)).trim();
+        const res = await undoBuddySaveHistory(db, userKey, saveId);
+        return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
       }
 
       if (request.method === "POST" && path === "/api/buddy/save") {
@@ -1045,6 +1038,25 @@ export default {
       }
     }
 
+    if (request.method === "OPTIONS" && path === "/api/waitlist") {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "POST, OPTIONS",
+          "access-control-allow-headers": "Content-Type",
+        },
+      });
+    }
+    if (request.method === "POST" && path === "/api/waitlist") {
+      const body = await request.json().catch(() => ({}));
+      const res = await recordWaitlistSignup(db, body);
+      return json(res, res.ok ? 200 : (res.status || 400), {
+        "access-control-allow-origin": "*",
+        "cache-control": "no-store",
+      });
+    }
+
     // Public multi-page consumer routes
     const staticPageMap = {
       "/": { asset: "/index.html", title: "Lekha — Little saves. Big Goa plans." },
@@ -1055,6 +1067,7 @@ export default {
       "/privacy": { asset: "/privacy.html", title: "Privacy Policy — Lekha" },
       "/terms": { asset: "/terms.html", title: "Terms of Use — Lekha" },
       "/about": { asset: "/about.html", title: "About Lekha — Bachat Buddy" },
+      "/pricing": { asset: "/pricing.html", title: "Pricing — Lekha · Bachat Buddy" },
     };
     const normalizedPath = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;
     if (request.method === "GET" && staticPageMap[normalizedPath]) {
