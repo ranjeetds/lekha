@@ -423,3 +423,195 @@ test("Public POST /api/scam-shield detects UPI refund PIN scam and returns 1930 
   assert.ok(data.freeze_kit.steps.length >= 3);
   assert.ok(data.freeze_kit.prefilled_report.includes("14999"));
 });
+
+test("Public POST /api/intercept computes behavioral metrics and persona responses without auth", async () => {
+  const db = createMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "test-key" };
+
+  for (const persona of ["aai", "friend", "coach"]) {
+    const resp = await worker.fetch(
+      new Request("https://lekha.ranjeetrdhumal.workers.dev/api/intercept", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          item: "Nike Air Sneakers",
+          amount_inr: 4999,
+          persona,
+          language: "mr-IN",
+          hourly_wage_inr: 450,
+          goal_name: "Goa Emergency Fund",
+        }),
+      }),
+      env
+    );
+    assert.equal(resp.status, 200);
+    assert.equal(resp.headers.get("access-control-allow-origin"), "*");
+    const data = await resp.json();
+    assert.equal(data.ok, true);
+    assert.equal(data.item, "Nike Air Sneakers");
+    assert.equal(data.amount_inr, 4999);
+    assert.equal(data.persona, persona);
+    assert.equal(data.language, "mr-IN");
+    assert.equal(data.metrics.work_hours, +(4999 / 450).toFixed(1));
+    assert.equal(data.metrics.goal_delay_days, Math.round(4999 / 550));
+    assert.equal(data.metrics.sip_5yr_inr, Math.round(4999 * Math.pow(1.12, 5)));
+    assert.equal(data.metrics.sip_10yr_inr, Math.round(4999 * Math.pow(1.12, 10)));
+    assert.equal(data.metrics.verdict_level, "high");
+    assert.ok(data.reply_english.length > 20);
+    assert.ok(data.reply_local.length > 20);
+  }
+});
+
+test("Public POST /api/voice-log and GET /api/runway parse natural spend/save sentences and return runway stats", async () => {
+  const db = createMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "test-key" };
+
+  const resp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/voice-log", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        text: "₹380 Swiggy, ₹120 chai, skipped ₹500 shirt",
+        language: "hi-IN",
+      }),
+    }),
+    env
+  );
+  assert.equal(resp.status, 200);
+  assert.equal(resp.headers.get("access-control-allow-origin"), "*");
+  const data = await resp.json();
+  assert.equal(data.ok, true);
+  assert.equal(data.spent_items.length, 2);
+  assert.equal(data.saved_items.length, 1);
+  assert.equal(data.total_spent_inr, 500);
+  assert.equal(data.total_saved_inr, 500);
+  assert.ok(data.nudge_local.length > 10);
+  assert.equal(typeof data.daily_safe_inr, "number");
+  assert.equal(typeof data.month_budget_inr, "number");
+  assert.equal(typeof data.banked_total_inr, "number");
+
+  const runwayResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/runway"),
+    env
+  );
+  assert.equal(runwayResp.status, 200);
+  const runway = await runwayResp.json();
+  assert.equal(runway.ok, true);
+  assert.ok(Array.isArray(runway.daily_logs));
+  assert.ok(runway.daily_logs.length >= 2);
+  assert.ok(runway.streak_days >= 1);
+});
+
+test("Authenticated cooloff_vault seeding, parking (POST /api/vault), and resolution (PATCH /api/vault/:id)", async () => {
+  const vaultRows = [];
+  const logRows = [];
+  const demoUser = {
+    id: "usr_demo",
+    name: "Demo Household",
+    email: "demo@lekha.app",
+    preferred_lang: "hi-IN",
+    monthly_savings_goal: 15000,
+    plan: "free",
+  };
+
+  const statefulDb = {
+    prepare(sql) {
+      return {
+        bind(...args) {
+          return {
+            async first() {
+              if (sql.includes("FROM sessions")) return demoUser;
+              if (sql.includes("COUNT(*)") && sql.includes("FROM cooloff_vault")) {
+                return { c: vaultRows.length };
+              }
+              if (sql.includes("COUNT(*)") && sql.includes("FROM daily_logs")) {
+                return { c: logRows.length };
+              }
+              return null;
+            },
+            async all() {
+              if (sql.includes("FROM cooloff_vault")) return { results: [...vaultRows] };
+              if (sql.includes("FROM daily_logs")) return { results: [...logRows] };
+              return { results: [] };
+            },
+            async run() {
+              if (sql.includes("INSERT INTO cooloff_vault")) {
+                const status = sql.includes("'banked'") ? "banked" : "cooling";
+                vaultRows.unshift({
+                  id: args[0],
+                  user_id: args[1],
+                  item: args[2],
+                  amount_inr: args[3],
+                  sip_5yr_inr: args[4],
+                  persona: args[5],
+                  status,
+                  expires_at: args[6],
+                  created_at: args[7],
+                });
+              } else if (sql.includes("UPDATE cooloff_vault SET status")) {
+                const [nextStatus, id] = args;
+                const row = vaultRows.find((r) => r.id === id);
+                if (row) row.status = nextStatus;
+              } else if (sql.includes("INSERT INTO daily_logs")) {
+                logRows.unshift({ id: args[0], user_id: args[1] });
+              }
+              return { success: true };
+            },
+          };
+        },
+        async run() {
+          return { success: true };
+        },
+      };
+    },
+  };
+
+  const env = { DB: statefulDb, SARVAM_API_KEY: "test-key" };
+  const authHeaders = { cookie: "lekha_session=tok_demo", "content-type": "application/json" };
+
+  // 1. GET /api/vault seeds 2 starter items (1 cooling, 1 banked)
+  const getResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/vault", { headers: authHeaders }),
+    env
+  );
+  assert.equal(getResp.status, 200);
+  const getData = await getResp.json();
+  assert.equal(getData.ok, true);
+  assert.equal(getData.items.length, 2);
+  assert.equal(getData.summary.cooling_count, 1);
+  assert.equal(getData.summary.cooling_inr, 4999);
+  assert.equal(getData.summary.banked_count, 1);
+  assert.equal(getData.summary.banked_inr, 680);
+
+  // 2. POST /api/vault parks a new cooling impulse
+  const postResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/vault", {
+      method: "POST",
+      headers: authHeaders,
+      body: JSON.stringify({ item: "Noise Smartwatch", amount_inr: 2999, persona: "friend" }),
+    }),
+    env
+  );
+  assert.equal(postResp.status, 200);
+  const postData = await postResp.json();
+  assert.equal(postData.ok, true);
+  assert.equal(postData.item.status, "cooling");
+  assert.equal(postData.summary.cooling_count, 2);
+
+  // 3. PATCH /api/vault/:id resolves it to "banked"
+  const patchResp = await worker.fetch(
+    new Request(`https://lekha.ranjeetrdhumal.workers.dev/api/vault/${postData.item.id}`, {
+      method: "PATCH",
+      headers: authHeaders,
+      body: JSON.stringify({ status: "banked" }),
+    }),
+    env
+  );
+  assert.equal(patchResp.status, 200);
+  const patchData = await patchResp.json();
+  assert.equal(patchData.ok, true);
+  assert.equal(patchData.summary.cooling_count, 1);
+  assert.equal(patchData.summary.banked_count, 2);
+  assert.equal(patchData.summary.banked_inr, 680 + 2999);
+  assert.ok(patchData.summary.sip_projected_inr > 6000);
+});

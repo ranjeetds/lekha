@@ -890,3 +890,478 @@ export async function runElderScamShield({ text = "", language = "mr-IN", member
     },
   };
 }
+
+/* ========================================================================== */
+/* LEKHA VOICE-FIRST PRE-SPEND INTERCEPTOR, 24H COOL-OFF VAULT & DAILY RUNWAY */
+/* ========================================================================== */
+
+let vaultTablesReady = false;
+
+export async function ensureVaultAndRunwayTables(db) {
+  if (vaultTablesReady) return;
+  try {
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS cooloff_vault (
+           id TEXT PRIMARY KEY,
+           user_id TEXT,
+           item TEXT,
+           amount_inr REAL,
+           sip_5yr_inr REAL,
+           persona TEXT,
+           status TEXT,
+           expires_at TEXT,
+           created_at TEXT
+         )`
+      )
+      .run();
+    await db
+      .prepare(
+        `CREATE TABLE IF NOT EXISTS daily_logs (
+           id TEXT PRIMARY KEY,
+           user_id TEXT,
+           log_date TEXT,
+           kind TEXT,
+           label TEXT,
+           category TEXT,
+           amount_inr REAL,
+           raw_text TEXT,
+           created_at TEXT
+         )`
+      )
+      .run();
+    vaultTablesReady = true;
+  } catch (err) {
+    vaultTablesReady = false;
+    throw err;
+  }
+}
+
+export async function seedVaultAndRunwayData(db, userId) {
+  await ensureVaultAndRunwayTables(db);
+  const now = Date.now();
+  const in24h = new Date(now + 24 * 3600 * 1000).toISOString();
+  const yesterday = new Date(now - 24 * 3600 * 1000).toISOString();
+  const nowIso = new Date(now).toISOString();
+  const todayIst = new Date(now + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+  const existingVault = await db
+    .prepare("SELECT COUNT(*) as c FROM cooloff_vault WHERE user_id = ?")
+    .bind(userId)
+    .first()
+    .catch(() => ({ c: 0 }));
+
+  if (!existingVault || Number(existingVault.c || 0) === 0) {
+    await db
+      .prepare(
+        `INSERT INTO cooloff_vault (id, user_id, item, amount_inr, sip_5yr_inr, persona, status, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'cooling', ?, ?)`
+      )
+      .bind(
+        randomId("vlt"),
+        userId,
+        "Nike Air Sneakers",
+        4999,
+        Math.round(4999 * Math.pow(1.12, 5)),
+        "aai",
+        in24h,
+        nowIso
+      )
+      .run();
+
+    await db
+      .prepare(
+        `INSERT INTO cooloff_vault (id, user_id, item, amount_inr, sip_5yr_inr, persona, status, expires_at, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, 'banked', ?, ?)`
+      )
+      .bind(
+        randomId("vlt"),
+        userId,
+        "Late-night Swiggy Gourmet",
+        680,
+        Math.round(680 * Math.pow(1.12, 5)),
+        "friend",
+        yesterday,
+        yesterday
+      )
+      .run();
+  }
+
+  const existingLogs = await db
+    .prepare("SELECT COUNT(*) as c FROM daily_logs WHERE user_id = ?")
+    .bind(userId)
+    .first()
+    .catch(() => ({ c: 0 }));
+
+  if (!existingLogs || Number(existingLogs.c || 0) === 0) {
+    await db
+      .prepare(
+        `INSERT INTO daily_logs (id, user_id, log_date, kind, label, category, amount_inr, raw_text, created_at)
+         VALUES (?, ?, ?, 'spent', 'Lunch thali & filter coffee', 'Food & Dining', 240, '₹240 lunch thali & filter coffee', ?)`
+      )
+      .bind(randomId("log"), userId, todayIst, nowIso)
+      .run();
+    await db
+      .prepare(
+        `INSERT INTO daily_logs (id, user_id, log_date, kind, label, category, amount_inr, raw_text, created_at)
+         VALUES (?, ?, ?, 'saved', 'Skipped cab — took metro', 'Transport', 180, 'skipped ₹180 cab', ?)`
+      )
+      .bind(randomId("log"), userId, todayIst, nowIso)
+      .run();
+  }
+}
+
+export function computeVaultSummary(items = []) {
+  const list = Array.isArray(items) ? items : [];
+  let cooling_count = 0;
+  let cooling_inr = 0;
+  let banked_count = 0;
+  let banked_inr = 0;
+  let sip_projected_inr = 0;
+
+  for (const row of list) {
+    const amt = Number(row.amount_inr || 0);
+    const sip = Number(row.sip_5yr_inr || Math.round(amt * Math.pow(1.12, 5)));
+    if (row.status === "cooling") {
+      cooling_count++;
+      cooling_inr += amt;
+    } else if (row.status === "banked") {
+      banked_count++;
+      banked_inr += amt;
+      sip_projected_inr += sip;
+    }
+  }
+
+  return {
+    cooling_count,
+    cooling_inr: Math.round(cooling_inr),
+    banked_count,
+    banked_inr: Math.round(banked_inr),
+    sip_projected_inr: Math.round(sip_projected_inr),
+  };
+}
+
+export async function runImpulseInterceptor(
+  {
+    item = "Impulse Purchase",
+    amount_inr = 1500,
+    persona = "aai",
+    language = "hi-IN",
+    hourly_wage_inr = 450,
+    goal_name = "Emergency & SIP Goal",
+  } = {},
+  apiKey = ""
+) {
+  const cleanItem = String(item || "Impulse Purchase").trim().slice(0, 120) || "Impulse Purchase";
+  const amount = Math.max(1, Math.round(Number(amount_inr || 0)));
+  const wage = Math.max(50, Number(hourly_wage_inr || 450));
+  const chosenPersona = ["aai", "friend", "coach"].includes(String(persona || "").toLowerCase())
+    ? String(persona).toLowerCase()
+    : "aai";
+  const lang = String(language || "hi-IN").trim() || "hi-IN";
+  const goal = String(goal_name || "Emergency & SIP Goal").trim() || "Emergency & SIP Goal";
+
+  const work_hours = +(amount / wage).toFixed(1);
+  const goal_delay_days = Math.max(1, Math.round(amount / 550));
+  const sip_5yr_inr = Math.round(amount * Math.pow(1.12, 5));
+  const sip_10yr_inr = Math.round(amount * Math.pow(1.12, 10));
+  const verdict_level =
+    amount >= 3000 || work_hours >= 6 ? "high" : amount >= 800 || work_hours >= 2 ? "medium" : "low";
+
+  const fallbacks = {
+    aai: `Arre, ₹${amount.toLocaleString("en-IN")} for ${cleanItem}?! That is ${work_hours} hours of your hard work and ₹${sip_5yr_inr.toLocaleString("en-IN")} in a 5-year SIP! Lock it in the 24-hour Cool-Off Vault till tomorrow and sleep on it.`,
+    friend: `Bro, ₹${amount.toLocaleString("en-IN")} on ${cleanItem} right now? That's ${work_hours} hours at your desk and ₹${sip_5yr_inr.toLocaleString("en-IN")} in 5 years if invested — close the checkout tab and park it in the vault!`,
+    coach: `Pausing for 24 hours on ${cleanItem} (₹${amount.toLocaleString("en-IN")}) protects ${work_hours} work hours, avoids delaying your ${goal} by ${goal_delay_days} days, and can compound to ₹${sip_5yr_inr.toLocaleString("en-IN")} over 5 years at 12% CAGR.`,
+  };
+
+  const personaPrompts = {
+    aai: "You are a warm, loving, slightly dramatic Indian/Marathi Aai (mother) giving a 2-sentence spoken reality check against an impulse buy.",
+    friend: "You are a witty, blunt Puneri/Desi best friend playfully roasting an impulse purchase in 2 crisp spoken sentences.",
+    coach: "You are a calm, data-first Indian wealth coach giving a serene 2-sentence behavioral nudge.",
+  };
+
+  let reply_english = fallbacks[chosenPersona];
+  if (apiKey && apiKey !== "test-key") {
+    try {
+      const resp = await fetchWithTimeout(
+        `${SARVAM_BASE}/v1/chat/completions`,
+        {
+          method: "POST",
+          headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
+          body: JSON.stringify({
+            model: "sarvam-105b",
+            temperature: 0.35,
+            max_tokens: 180,
+            messages: [
+              {
+                role: "system",
+                content: `${personaPrompts[chosenPersona]} Plain spoken English under 45 words, no markdown or emojis. Always mention the exact rupee amount and suggest parking it in the 24-hour Cool-Off Vault.`,
+              },
+              {
+                role: "user",
+                content: `Item: ${cleanItem}. Amount: ₹${amount}. Work hours: ${work_hours} hrs. Delays "${goal}" by ${goal_delay_days} days. 5-year SIP value at 12%: ₹${sip_5yr_inr}.`,
+              },
+            ],
+          }),
+        },
+        6000
+      );
+      if (resp.ok) {
+        const data = await resp.json().catch(() => ({}));
+        const content = String(data?.choices?.[0]?.message?.content || "").trim();
+        if (content) reply_english = content.replace(/[*#`_]/g, "");
+      }
+    } catch {
+      // Instant persona fallback
+    }
+  }
+
+  let reply_local = reply_english;
+  if (apiKey && apiKey !== "test-key" && lang !== "en-IN") {
+    try {
+      reply_local = await translateMayura(reply_english, lang, apiKey);
+    } catch {
+      reply_local = reply_english;
+    }
+  }
+
+  let audio_base64 = "";
+  if (apiKey && apiKey !== "test-key") {
+    try {
+      audio_base64 = (await synthesizeBulbul(reply_local, lang, apiKey)) || "";
+    } catch {
+      audio_base64 = "";
+    }
+  }
+
+  return {
+    ok: true,
+    item: cleanItem,
+    amount_inr: amount,
+    persona: chosenPersona,
+    language: lang,
+    metrics: {
+      work_hours,
+      goal_delay_days,
+      sip_5yr_inr,
+      sip_10yr_inr,
+      verdict_level,
+    },
+    reply_english,
+    reply_local,
+    audio_base64,
+  };
+}
+
+function inferSpendCategory(label) {
+  const s = String(label || "").toLowerCase();
+  if (/swiggy|zomato|chai|coffee|lunch|dinner|breakfast|biryani|pizza|burger|cafe|food|thali|snack|restaurant/.test(s)) {
+    return "Food & Dining";
+  }
+  if (/uber|ola|rapido|auto|cab|metro|petrol|fuel|bus|train|flight/.test(s)) {
+    return "Transport";
+  }
+  if (/shirt|shoes|sneaker|jeans|myntra|ajio|amazon|flipkart|dress|watch|bag|shopping/.test(s)) {
+    return "Shopping";
+  }
+  if (/blinkit|zepto|instamart|dmart|grocery|milk|veggies|fruits|sabzi/.test(s)) {
+    return "Groceries";
+  }
+  if (/bill|electricity|wifi|broadband|recharge|rent|ott|netflix|gym/.test(s)) {
+    return "Bills & Utilities";
+  }
+  return "General";
+}
+
+export function parseVoiceLogText(rawText = "") {
+  const clauses = String(rawText || "")
+    .split(/\r?\n|;|,(?!\d{3}\b)|\b(?:and|aur|ani)\b/i)
+    .map((c) => c.trim())
+    .filter(Boolean);
+
+  const spent_items = [];
+  const saved_items = [];
+
+  for (const clause of clauses) {
+    const amount_inr = extractBestInrAmount(clause);
+    if (!amount_inr || amount_inr <= 0) continue;
+
+    const isSaved =
+      /\b(skip(?:ped)?|saved|avoided|resisted|cancelled|did\s*not\s*buy|didn'?t\s*buy|nahi\s*liya|bachaya|vachavle)\b/i.test(
+        clause
+      );
+
+    const cleanedLabel = clause
+      .replace(/(?:₹|rs\.?|inr)\s*[\d,]+(?:\.\d{1,2})?/gi, " ")
+      .replace(/\b\d[\d,]*(?:\.\d{1,2})?\b/g, " ")
+      .replace(
+        /\b(spent|paid|bought|for|on|skip(?:ped)?|saved|avoided|resisted|cancelled|did\s*not\s*buy|didn'?t\s*buy|rupees?|ka|ki|ke|pe)\b/gi,
+        " "
+      )
+      .replace(/\s+/g, " ")
+      .trim();
+
+    const label = cleanedLabel
+      ? cleanedLabel.charAt(0).toUpperCase() + cleanedLabel.slice(1)
+      : isSaved
+      ? "Skipped impulse"
+      : "Daily expense";
+
+    if (isSaved) {
+      saved_items.push({ label, amount_inr });
+    } else {
+      spent_items.push({ label, amount_inr, category: inferSpendCategory(label) });
+    }
+  }
+
+  const total_spent_inr = spent_items.reduce((s, i) => s + i.amount_inr, 0);
+  const total_saved_inr = saved_items.reduce((s, i) => s + i.amount_inr, 0);
+
+  return { spent_items, saved_items, total_spent_inr, total_saved_inr };
+}
+
+export async function computeRunwayStats(db, user = null, previewSpent = 0, previewSaved = 0) {
+  const now = new Date(Date.now() + 5.5 * 3600 * 1000);
+  const todayIst = now.toISOString().slice(0, 10);
+  const monthPrefix = todayIst.slice(0, 7);
+  const daysInMonth = new Date(now.getUTCFullYear(), now.getUTCMonth() + 1, 0).getUTCDate();
+  const daysRemaining = Math.max(1, daysInMonth - now.getUTCDate() + 1);
+
+  const month_savings_goal_inr = Math.max(1000, Math.round(Number(user?.monthly_savings_goal || 15000)));
+  const month_budget_inr = Math.max(10000, Math.round(month_savings_goal_inr * 2.2));
+
+  if (!user || !db) {
+    const today_spent_inr = Math.round(240 + previewSpent);
+    const month_spent_inr = Math.round(8450 + previewSpent);
+    const banked_total_inr = Math.round(680 + previewSaved);
+    const daily_safe_inr = Math.max(0, Math.round((month_budget_inr - month_spent_inr) / daysRemaining));
+    return {
+      daily_safe_inr,
+      today_spent_inr,
+      month_spent_inr,
+      month_budget_inr,
+      month_savings_goal_inr,
+      banked_total_inr,
+      streak_days: 5,
+    };
+  }
+
+  await seedVaultAndRunwayData(db, user.id);
+
+  const [todayRes, monthLogRes, billsRes, vaultRes, daysRes] = await Promise.all([
+    db
+      .prepare("SELECT COALESCE(SUM(amount_inr),0) as s FROM daily_logs WHERE user_id = ? AND kind = 'spent' AND log_date = ?")
+      .bind(user.id, todayIst)
+      .first()
+      .catch(() => ({ s: 0 })),
+    db
+      .prepare("SELECT COALESCE(SUM(amount_inr),0) as s FROM daily_logs WHERE user_id = ? AND kind = 'spent' AND log_date LIKE ?")
+      .bind(user.id, `${monthPrefix}%`)
+      .first()
+      .catch(() => ({ s: 0 })),
+    db
+      .prepare("SELECT COALESCE(SUM(total_inr),0) as s FROM bills WHERE user_id = ?")
+      .bind(user.id)
+      .first()
+      .catch(() => ({ s: 0 })),
+    db
+      .prepare("SELECT COALESCE(SUM(amount_inr),0) as s FROM cooloff_vault WHERE user_id = ? AND status = 'banked'")
+      .bind(user.id)
+      .first()
+      .catch(() => ({ s: 0 })),
+    db
+      .prepare("SELECT COUNT(DISTINCT log_date) as d FROM daily_logs WHERE user_id = ?")
+      .bind(user.id)
+      .first()
+      .catch(() => ({ d: 1 })),
+  ]);
+
+  const savedLogRes = await db
+    .prepare("SELECT COALESCE(SUM(amount_inr),0) as s FROM daily_logs WHERE user_id = ? AND kind = 'saved'")
+    .bind(user.id)
+    .first()
+    .catch(() => ({ s: 0 }));
+
+  const today_spent_inr = Math.round(Number(todayRes?.s || 0));
+  const month_spent_inr = Math.round(Number(monthLogRes?.s || 0) + Number(billsRes?.s || 0));
+  const banked_total_inr = Math.round(Number(vaultRes?.s || 0) + Number(savedLogRes?.s || 0));
+  const daily_safe_inr = Math.max(0, Math.round((month_budget_inr - month_spent_inr) / daysRemaining));
+  const streak_days = Math.max(1, Number(daysRes?.d || 1));
+
+  return {
+    daily_safe_inr,
+    today_spent_inr,
+    month_spent_inr,
+    month_budget_inr,
+    month_savings_goal_inr,
+    banked_total_inr,
+    streak_days,
+  };
+}
+
+export async function runVoiceLog({ text = "", language = "hi-IN" } = {}, db = null, user = null, apiKey = "") {
+  const parsed = parseVoiceLogText(text);
+  const lang = String(language || user?.preferred_lang || "hi-IN").trim() || "hi-IN";
+  const nowIso = new Date().toISOString();
+  const todayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+
+  if (user && db) {
+    await ensureVaultAndRunwayTables(db);
+    for (const s of parsed.spent_items) {
+      await db
+        .prepare(
+          `INSERT INTO daily_logs (id, user_id, log_date, kind, label, category, amount_inr, raw_text, created_at)
+           VALUES (?, ?, ?, 'spent', ?, ?, ?, ?, ?)`
+        )
+        .bind(randomId("log"), user.id, todayIst, s.label, s.category, s.amount_inr, String(text).slice(0, 240), nowIso)
+        .run();
+    }
+    for (const sv of parsed.saved_items) {
+      await db
+        .prepare(
+          `INSERT INTO daily_logs (id, user_id, log_date, kind, label, category, amount_inr, raw_text, created_at)
+           VALUES (?, ?, ?, 'saved', ?, 'Impulse Saved', ?, ?, ?)`
+        )
+        .bind(randomId("log"), user.id, todayIst, sv.label, sv.amount_inr, String(text).slice(0, 240), nowIso)
+        .run();
+    }
+  }
+
+  const runway = await computeRunwayStats(
+    db,
+    user,
+    user ? 0 : parsed.total_spent_inr,
+    user ? 0 : parsed.total_saved_inr
+  );
+
+  const nudgeEn =
+    parsed.total_saved_inr > 0
+      ? `Logged ₹${parsed.total_spent_inr} spent and ₹${parsed.total_saved_inr} saved! Your safe daily runway is ₹${runway.daily_safe_inr} per day.`
+      : `Logged ₹${parsed.total_spent_inr} spent. Your safe daily runway is ₹${runway.daily_safe_inr} per day — keep your streak alive!`;
+
+  let nudge_local = nudgeEn;
+  if (apiKey && apiKey !== "test-key" && lang !== "en-IN") {
+    try {
+      nudge_local = await translateMayura(nudgeEn, lang, apiKey);
+    } catch {
+      nudge_local = nudgeEn;
+    }
+  }
+
+  let audio_base64 = "";
+  if (apiKey && apiKey !== "test-key") {
+    try {
+      audio_base64 = (await synthesizeBulbul(nudge_local, lang, apiKey)) || "";
+    } catch {
+      audio_base64 = "";
+    }
+  }
+
+  return {
+    ok: true,
+    ...parsed,
+    nudge_local,
+    audio_base64,
+    ...runway,
+  };
+}

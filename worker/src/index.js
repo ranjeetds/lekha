@@ -45,6 +45,12 @@ import {
   runSmsBillXray,
   runVoiceNegotiator,
   runElderScamShield,
+  ensureVaultAndRunwayTables,
+  seedVaultAndRunwayData,
+  computeVaultSummary,
+  runImpulseInterceptor,
+  computeRunwayStats,
+  runVoiceLog,
 } from "./v3-recovery.js";
 import { LANDING_HTML, authPageHtml } from "./landing.js";
 import { SAAS_HTML } from "./ui.js";
@@ -676,6 +682,88 @@ export default {
         env.SARVAM_API_KEY || ""
       );
       return json(result, 200, { "access-control-allow-origin": "*" });
+    }
+
+    // Voice-First Pre-Spend Impulse Interceptor, Voice Log & Live Daily Runway (Public + Auth with CORS)
+    if (
+      request.method === "OPTIONS" &&
+      (path === "/api/intercept" ||
+        path === "/api/voice-log" ||
+        path === "/api/runway" ||
+        path === "/api/vault" ||
+        path.startsWith("/api/vault/"))
+    ) {
+      return new Response(null, {
+        status: 204,
+        headers: {
+          "access-control-allow-origin": "*",
+          "access-control-allow-methods": "GET, POST, PATCH, OPTIONS",
+          "access-control-allow-headers": "Content-Type, Authorization",
+        },
+      });
+    }
+
+    if (request.method === "POST" && path === "/api/intercept") {
+      const body = await request.json().catch(() => ({}));
+      const result = await runImpulseInterceptor(
+        {
+          item: body.item,
+          amount_inr: body.amount_inr,
+          persona: body.persona,
+          language: body.language,
+          hourly_wage_inr: body.hourly_wage_inr,
+          goal_name: body.goal_name,
+        },
+        env.SARVAM_API_KEY || ""
+      );
+      return json(result, 200, { "access-control-allow-origin": "*" });
+    }
+
+    if (request.method === "POST" && path === "/api/voice-log") {
+      const body = await request.json().catch(() => ({}));
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+      const result = await runVoiceLog(
+        { text: body.text || "", language: body.language },
+        db,
+        maybeUser,
+        env.SARVAM_API_KEY || ""
+      );
+      return json(result, 200, { "access-control-allow-origin": "*" });
+    }
+
+    if (request.method === "GET" && path === "/api/runway") {
+      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
+      const stats = await computeRunwayStats(db, maybeUser);
+      let daily_logs = [];
+      if (maybeUser) {
+        const res = await db
+          .prepare("SELECT * FROM daily_logs WHERE user_id = ? ORDER BY created_at DESC LIMIT 30")
+          .bind(maybeUser.id)
+          .all()
+          .catch(() => ({ results: [] }));
+        daily_logs = res.results || [];
+      } else {
+        const todayIst = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+        daily_logs = [
+          {
+            id: "preview_1",
+            log_date: todayIst,
+            kind: "spent",
+            label: "Lunch thali & filter coffee",
+            category: "Food & Dining",
+            amount_inr: 240,
+          },
+          {
+            id: "preview_2",
+            log_date: todayIst,
+            kind: "saved",
+            label: "Skipped cab — took metro",
+            category: "Transport",
+            amount_inr: 180,
+          },
+        ];
+      }
+      return json({ ok: true, ...stats, daily_logs }, 200, { "access-control-allow-origin": "*" });
     }
 
     // Public-capable Sarvam Voice Agents (Samvaad) spec (personalizes if signed in)
@@ -1427,6 +1515,89 @@ export default {
       }
 
       // --- Lekha v3: Recovery Autopilot Pipeline, NCH 1915 Packet, Family Guard & Cowork CFO Brief ---
+
+      // --- 24-Hour Cool-Off Vault (Auth-backed D1) ---
+      if (request.method === "GET" && path === "/api/vault") {
+        await seedVaultAndRunwayData(db, user.id);
+        const rows = await db
+          .prepare("SELECT * FROM cooloff_vault WHERE user_id = ? ORDER BY created_at DESC")
+          .bind(user.id)
+          .all();
+        const items = rows.results || [];
+        return json(
+          { ok: true, items, summary: computeVaultSummary(items) },
+          200,
+          { "access-control-allow-origin": "*" }
+        );
+      }
+
+      if (request.method === "POST" && path === "/api/vault") {
+        await ensureVaultAndRunwayTables(db);
+        const body = await request.json().catch(() => ({}));
+        const item = String(body.item || "Impulse Purchase").trim().slice(0, 120) || "Impulse Purchase";
+        const amountInr = Math.max(1, Math.round(Number(body.amount_inr || 0)));
+        const sip5Yr = Math.round(amountInr * Math.pow(1.12, 5));
+        const persona = ["aai", "friend", "coach"].includes(String(body.persona || "").toLowerCase())
+          ? String(body.persona).toLowerCase()
+          : "aai";
+        const now = Date.now();
+        const id = randomId("vlt");
+        const createdAt = new Date(now).toISOString();
+        const expiresAt = new Date(now + 24 * 3600 * 1000).toISOString();
+
+        await db
+          .prepare(
+            `INSERT INTO cooloff_vault (id, user_id, item, amount_inr, sip_5yr_inr, persona, status, expires_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, 'cooling', ?, ?)`
+          )
+          .bind(id, user.id, item, amountInr, sip5Yr, persona, expiresAt, createdAt)
+          .run();
+
+        const rows = await db
+          .prepare("SELECT * FROM cooloff_vault WHERE user_id = ? ORDER BY created_at DESC")
+          .bind(user.id)
+          .all();
+        const items = rows.results || [];
+        const saved = items.find((r) => r.id === id) || {
+          id,
+          user_id: user.id,
+          item,
+          amount_inr: amountInr,
+          sip_5yr_inr: sip5Yr,
+          persona,
+          status: "cooling",
+          expires_at: expiresAt,
+          created_at: createdAt,
+        };
+        return json(
+          { ok: true, item: saved, items, summary: computeVaultSummary(items) },
+          200,
+          { "access-control-allow-origin": "*" }
+        );
+      }
+
+      if (request.method === "PATCH" && path.startsWith("/api/vault/")) {
+        await ensureVaultAndRunwayTables(db);
+        const vaultId = decodeURIComponent(path.slice("/api/vault/".length)).trim();
+        const body = await request.json().catch(() => ({}));
+        const nextStatus = ["banked", "bought", "cooling"].includes(String(body.status || "").toLowerCase())
+          ? String(body.status).toLowerCase()
+          : "banked";
+        await db
+          .prepare("UPDATE cooloff_vault SET status = ? WHERE id = ? AND user_id = ?")
+          .bind(nextStatus, vaultId, user.id)
+          .run();
+        const rows = await db
+          .prepare("SELECT * FROM cooloff_vault WHERE user_id = ? ORDER BY created_at DESC")
+          .bind(user.id)
+          .all();
+        const items = rows.results || [];
+        return json(
+          { ok: true, items, summary: computeVaultSummary(items) },
+          200,
+          { "access-control-allow-origin": "*" }
+        );
+      }
 
       if (request.method === "GET" && path === "/api/disputes") {
         await seedV3StarterData(db, user.id);
