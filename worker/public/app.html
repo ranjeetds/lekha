@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=6.0" />
+  <link rel="stylesheet" href="/styles.css?v=7.0" />
 </head>
 <body data-lekha-mode="app">
   <div class="desktop-stage">
@@ -440,7 +440,7 @@
         </button>
         <button type="button" class="nav-item" data-tab="island">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35z"/><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/></svg>
-          <span>My Island</span>
+          <span id="islandTabLabel">My World</span>
         </button>
         <button type="button" class="nav-item" data-tab="play">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
@@ -500,9 +500,11 @@
               <input type="number" id="goalTargetInput" value="10000" min="500" max="10000000" step="500" required />
             </label>
             <div class="preset-goal-row">
-              <button type="button" class="preset-chip" data-gname="Goa trip" data-gtarget="10000">🏝️ Goa ₹10k</button>
-              <button type="button" class="preset-chip" data-gname="MacBook Air" data-gtarget="90000">💻 MacBook ₹90k</button>
-              <button type="button" class="preset-chip" data-gname="Emergency Fund" data-gtarget="50000">🛡️ Safety ₹50k</button>
+              <button type="button" class="preset-chip" data-gname="Goa trip" data-gtarget="10000">Goa ₹10k</button>
+              <button type="button" class="preset-chip" data-gname="Emergency Buffer" data-gtarget="25000">Emergency ₹25k</button>
+              <button type="button" class="preset-chip" data-gname="Dream Home" data-gtarget="200000">Dream Home ₹2L</button>
+              <button type="button" class="preset-chip" data-gname="Education Fund" data-gtarget="50000">Education ₹50k</button>
+              <button type="button" class="preset-chip" data-gname="New Phone" data-gtarget="35000">New Phone ₹35k</button>
             </div>
             <button type="submit" class="btn-primary btn-full">Save Goal</button>
           </form>
@@ -560,23 +562,56 @@
         </div>
       </div>
 
-      <!-- MODAL: 2-STEP SAVINGS CONFIRMATION -->
+      <!-- MODAL: 2-STEP SAVINGS CONFIRMATION (VISUAL COMPARISON + EDITABLE) -->
       <div class="sheet-backdrop hidden" id="confirmSaveModal" role="dialog" aria-modal="true" aria-labelledby="confirmSaveTitle">
-        <div class="sheet-card">
+        <div class="sheet-card confirm-sheet-card">
           <div class="sheet-head">
             <h3 id="confirmSaveTitle">Confirm your saving</h3>
-            <button type="button" class="sheet-close" data-close-modal="confirmSaveModal">✕</button>
+            <button type="button" class="sheet-close" data-close-modal="confirmSaveModal" aria-label="Close">✕</button>
           </div>
-          <p class="hub-desc" id="confirmSavePrompt">Have you actually set aside <strong>₹250</strong> towards your Goa trip?</p>
+          <p class="hub-desc" id="confirmSavePrompt">Have you actually set aside <strong>₹250</strong> towards your savings goal?</p>
+
+          <div class="confirm-compare-box" id="confirmCompareBox">
+            <div class="confirm-compare-side skipped">
+              <span class="compare-kicker" id="confirmCompareLeftKicker">Planned spend</span>
+              <strong id="confirmCompareLeftVal">₹500</strong>
+            </div>
+            <div class="confirm-compare-arrow" aria-hidden="true">→</div>
+            <div class="confirm-compare-side chosen">
+              <span class="compare-kicker" id="confirmCompareRightKicker">Smart choice</span>
+              <strong id="confirmCompareRightVal">₹250</strong>
+            </div>
+            <div class="confirm-compare-delta">
+              <span class="compare-kicker">Kept for goal</span>
+              <strong id="confirmCompareDeltaVal">+₹250</strong>
+            </div>
+          </div>
+
           <div class="confirm-source-pill" id="confirmSaveSource"></div>
-          <label class="confirm-amount-wrap" for="confirmAmountInput">
-            <span>Actual amount set aside (₹)</span>
-            <input type="number" id="confirmAmountInput" min="1" max="1000000" step="1" value="250" />
-            <small>Adjust to the exact amount you actually set aside</small>
-          </label>
+
+          <div class="confirm-amount-wrap">
+            <label for="confirmAmountInput">Actual amount set aside (₹)</label>
+            <div class="confirm-amount-row">
+              <button type="button" class="nudge-chip" id="confirmDec50">-₹50</button>
+              <input type="number" id="confirmAmountInput" min="1" max="1000000" step="1" value="250" />
+              <button type="button" class="nudge-chip" id="confirmInc50">+₹50</button>
+            </div>
+            <small>Edit to match the exact rupees you actually set aside</small>
+          </div>
+
+          <div class="confirm-preview-box" id="confirmPreviewBox">
+            <div class="confirm-preview-top">
+              <span id="confirmPreviewBalance">Balance: ₹0 → ₹250</span>
+              <strong id="confirmPreviewMilestone">Next milestone preview</strong>
+            </div>
+            <div class="confirm-preview-track">
+              <div class="confirm-preview-fill" id="confirmPreviewBarFill" style="width: 10%"></div>
+            </div>
+          </div>
+
           <label class="confirm-check-row" for="confirmSaveCheckbox">
             <input type="checkbox" id="confirmSaveCheckbox" />
-            <span id="confirmSaveCheckLabel">Yes, I skipped the expense and actually set aside ₹250</span>
+            <span id="confirmSaveCheckLabel">Yes, I actually set aside ₹250</span>
           </label>
           <div class="confirm-btn-stack">
             <button type="button" class="btn-primary btn-full" id="confirmSaveSubmitBtn" disabled>Confirm ₹250 saved ✓</button>
@@ -585,29 +620,60 @@
         </div>
       </div>
 
-      <!-- MODAL: WEEKLY MONEY WRAPPED -->
+      <!-- MODAL: WEEKLY MONEY WRAPPED (ILLUSTRATED ACHIEVEMENT POSTCARD) -->
       <div class="sheet-backdrop hidden" id="wrappedModal" role="dialog" aria-modal="true" aria-labelledby="wrappedTitle">
         <div class="sheet-card wrapped-sheet-card">
           <div class="sheet-head">
-            <h3 id="wrappedTitle">✨ Weekly Money Wrapped</h3>
-            <button type="button" class="sheet-close" data-close-modal="wrappedModal">✕</button>
+            <h3 id="wrappedTitle">Weekly Money Wrapped</h3>
+            <button type="button" class="sheet-close" data-close-modal="wrappedModal" aria-label="Close">✕</button>
           </div>
-          <div class="wrapped-story-preview" id="wrappedStoryPreview">
-            <div class="wrapped-story-top">
-              <span class="wrapped-story-pill" id="wrappedWorldPill">🏝️ Savings World</span>
-              <span class="wrapped-story-brand">lekha · bachat buddy</span>
+          <div class="wrapped-postcard" id="wrappedStoryPreview">
+            <div class="wrapped-hero-frame">
+              <img src="/assets/buddy/hero-goa.jpg" alt="Your savings world illustration" class="wrapped-hero-img" id="wrappedHeroImg" />
+              <div class="wrapped-hero-fade"></div>
+              <div class="wrapped-hero-badges">
+                <span class="wrapped-brand-pill">lekha · bachat buddy</span>
+                <span class="wrapped-world-tag" id="wrappedWorldPill">Savings World</span>
+              </div>
             </div>
-            <h2 class="wrapped-story-amt" id="wrappedTotalSaved">₹0</h2>
-            <p class="wrapped-story-goal" id="wrappedGoalLine">0% of your goal reached</p>
-            <div class="wrapped-stats-grid">
-              <div class="wrapped-stat"><strong id="wrappedDecisionsCount">0</strong><span>Smart decisions</span></div>
-              <div class="wrapped-stat"><strong id="wrappedStreakVal">0 days</strong><span>Current streak</span></div>
-              <div class="wrapped-stat"><strong id="wrappedTopHabit">—</strong><span>Top habit</span></div>
-              <div class="wrapped-stat"><strong id="wrappedProjectedDays">—</strong><span>Est. to goal</span></div>
+            <div class="wrapped-body">
+              <span class="wrapped-eyebrow">WEEKLY ACHIEVEMENT POSTCARD</span>
+              <h2 class="wrapped-headline" id="wrappedPostcardTitle">Your Savings Postcard</h2>
+              <p class="wrapped-subline" id="wrappedGoalLine">0% of your goal reached</p>
+
+              <div class="wrapped-metrics-grid">
+                <div class="wrapped-metric">
+                  <span class="wrapped-metric-label">Confirmed saved</span>
+                  <strong class="wrapped-metric-val" id="wrappedTotalSaved">₹0</strong>
+                </div>
+                <div class="wrapped-metric">
+                  <span class="wrapped-metric-label">Goal progress</span>
+                  <strong class="wrapped-metric-val" id="wrappedProgressPct">0%</strong>
+                </div>
+                <div class="wrapped-metric">
+                  <span class="wrapped-metric-label">Smart decisions</span>
+                  <strong class="wrapped-metric-val" id="wrappedDecisionsCount">0</strong>
+                </div>
+                <div class="wrapped-metric">
+                  <span class="wrapped-metric-label">Active streak</span>
+                  <strong class="wrapped-metric-val" id="wrappedStreakVal">0 days</strong>
+                </div>
+              </div>
+
+              <div class="wrapped-highlight-band">
+                <div class="wrapped-highlight-row">
+                  <span class="wrapped-hl-label">Top habit</span>
+                  <strong class="wrapped-hl-val" id="wrappedTopHabit">Start your first confirmed saving</strong>
+                </div>
+                <div class="wrapped-highlight-row">
+                  <span class="wrapped-hl-label">Pace forecast</span>
+                  <strong class="wrapped-hl-val" id="wrappedProjectedDays">Log your first confirmed saving to unlock your pace forecast</strong>
+                </div>
+              </div>
             </div>
           </div>
           <div class="confirm-btn-stack" style="margin-top:14px;">
-            <button type="button" class="btn-primary btn-full" id="downloadWrappedBtn">Download Shareable Story PNG ↓</button>
+            <button type="button" class="btn-primary btn-full" id="downloadWrappedBtn">Download Illustrated Postcard PNG ↓</button>
           </div>
         </div>
       </div>
@@ -617,7 +683,7 @@
     </div>
   </div>
 
-  <script src="/app.js?v=6.0" defer></script>
+  <script src="/app.js?v=7.0" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>

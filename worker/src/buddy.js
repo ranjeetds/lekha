@@ -14,6 +14,7 @@ export const GOAL_WORLDS = {
   goa: {
     id: "goa",
     label: "Goa Island",
+    nav_label: "My Island",
     emoji: "🏝️",
     tagline: "Watch your sunny Goa cove come to life with every rupee saved.",
     milestones: [
@@ -66,7 +67,8 @@ export const GOAL_WORLDS = {
   },
   phone: {
     id: "phone",
-    label: "New Phone Vault",
+    label: "Creative Studio",
+    nav_label: "My Studio",
     emoji: "📱",
     tagline: "Build your flagship upgrade fund debt-free — zero EMI traps.",
     milestones: [
@@ -74,10 +76,10 @@ export const GOAL_WORLDS = {
         stage: 1,
         id: "phone_wishlist",
         pct: 0,
-        title: "Upgrade Blueprint",
-        badge: "Goal started",
-        description: "You set a clear target for your next phone — no zero-cost EMI gimmicks.",
-        image: "/assets/buddy/buddy-headphones.jpg",
+        title: "Sketch Desk",
+        badge: "Studio started",
+        description: "A sunlit wooden desk and a clear target for your next upgrade — no EMI traps.",
+        image: "/assets/worlds/world-phone-1.jpg",
       },
       {
         stage: 2,
@@ -86,16 +88,16 @@ export const GOAL_WORLDS = {
         title: "Case & Charger",
         badge: "25% funded",
         description: "Quarter-way there! Accessories and protection are already covered.",
-        image: "/assets/buddy/tiffin-mission.png",
+        image: "/assets/worlds/world-phone-1.jpg",
       },
       {
         stage: 3,
         id: "trade_in_boost",
         pct: 50,
-        title: "Trade-In Boost",
+        title: "Studio Setup",
         badge: "Halfway funded",
-        description: "50% saved! Combine this with trade-in value and you're within reach.",
-        image: "/assets/buddy/island-hut.jpg",
+        description: "50% saved! Tripod, headphones, and trade-in value bring your upgrade in sight.",
+        image: "/assets/worlds/world-phone-2.jpg",
       },
       {
         stage: 4,
@@ -104,22 +106,23 @@ export const GOAL_WORLDS = {
         title: "Pre-Order Vault",
         badge: "75% funded",
         description: "Three-quarters ready — launch-day pre-order is right around the corner.",
-        image: "/assets/buddy/island-hammock.jpg",
+        image: "/assets/worlds/world-phone-2.jpg",
       },
       {
         stage: 5,
         id: "flagship_unlocked",
         pct: 100,
-        title: "Flagship Unlocked!",
+        title: "Flagship Studio!",
         badge: "100% funded",
-        description: "Paid in full with real confirmed savings — enjoy your new phone guilt-free!",
-        image: "/assets/buddy/island-sailboat.jpg",
+        description: "Paid in full with real confirmed savings — enjoy your new setup guilt-free!",
+        image: "/assets/worlds/world-phone-2.jpg",
       },
     ],
   },
   home: {
     id: "home",
     label: "Dream Home",
+    nav_label: "My Home",
     emoji: "🏡",
     tagline: "Brick by brick, turn everyday habits into keys in your hand.",
     milestones: [
@@ -127,10 +130,10 @@ export const GOAL_WORLDS = {
         stage: 1,
         id: "home_sketch",
         pct: 0,
-        title: "First Keychain",
+        title: "Hillside Plot",
         badge: "Home fund started",
-        description: "Every great home starts with the first disciplined rupee set aside.",
-        image: "/assets/buddy/hero-goa.jpg",
+        description: "A sunlit green hillside plot and a rolled blueprint — every rupee builds your home.",
+        image: "/assets/worlds/world-home-1.jpg",
       },
       {
         stage: 2,
@@ -139,7 +142,7 @@ export const GOAL_WORLDS = {
         title: "Blueprint Desk",
         badge: "25% funded",
         description: "Floor plans, sunlit windows, and a solid quarter of your target banked.",
-        image: "/assets/buddy/island-hut.jpg",
+        image: "/assets/worlds/world-home-1.jpg",
       },
       {
         stage: 3,
@@ -147,17 +150,17 @@ export const GOAL_WORLDS = {
         pct: 50,
         title: "Strong Foundation",
         badge: "Halfway funded",
-        description: "Halfway to your home goal — momentum is officially on your side.",
-        image: "/assets/buddy/island-hut.jpg",
+        description: "Halfway to your home goal — terracotta walls and momentum on your side.",
+        image: "/assets/worlds/world-home-2.jpg",
       },
       {
         stage: 4,
         id: "cozy_living_room",
         pct: 75,
-        title: "Cozy Living Room",
+        title: "Courtyard & Marigolds",
         badge: "75% funded",
-        description: "Warm lamps, bookshelves, and 75% of your target safely set aside.",
-        image: "/assets/buddy/island-hammock.jpg",
+        description: "Warm lamps, courtyard plants, and 75% of your target safely set aside.",
+        image: "/assets/worlds/world-home-2.jpg",
       },
       {
         stage: 5,
@@ -166,13 +169,14 @@ export const GOAL_WORLDS = {
         title: "Keys in Hand!",
         badge: "100% funded",
         description: "Your home fund is 100% ready — welcome home!",
-        image: "/assets/buddy/island-sailboat.jpg",
+        image: "/assets/worlds/world-home-2.jpg",
       },
     ],
   },
   education: {
     id: "education",
-    label: "Education & Upskill",
+    label: "Sunlit Library",
+    nav_label: "My Library",
     emoji: "🎓",
     tagline: "Fund courses, exams, and degrees with calm, steady daily wins.",
     milestones: [
@@ -180,10 +184,10 @@ export const GOAL_WORLDS = {
         stage: 1,
         id: "edu_notebook",
         pct: 0,
-        title: "Fresh Notebook",
+        title: "Reading Corner",
         badge: "Learning fund open",
-        description: "Investing in your skills is the highest-return saving you can make.",
-        image: "/assets/buddy/buddy-headphones.jpg",
+        description: "A cozy desk lamp, chai, and an open notebook — investing in your skills.",
+        image: "/assets/worlds/world-education-1.jpg",
       },
       {
         stage: 2,
@@ -192,16 +196,16 @@ export const GOAL_WORLDS = {
         title: "Study Desk",
         badge: "25% funded",
         description: "Books, notes, and a quarter of your learning fund locked in.",
-        image: "/assets/buddy/tiffin-mission.png",
+        image: "/assets/worlds/world-education-1.jpg",
       },
       {
         stage: 3,
         id: "course_tuition",
         pct: 50,
-        title: "Course Tuition",
+        title: "Sunlit Shelves",
         badge: "Halfway funded",
         description: "50% funded — your core curriculum is covered.",
-        image: "/assets/buddy/island-hut.jpg",
+        image: "/assets/worlds/world-education-2.jpg",
       },
       {
         stage: 4,
@@ -210,22 +214,23 @@ export const GOAL_WORLDS = {
         title: "Exam & Labs",
         badge: "75% funded",
         description: "Certification fees and project labs are within reach.",
-        image: "/assets/buddy/island-hammock.jpg",
+        image: "/assets/worlds/world-education-2.jpg",
       },
       {
         stage: 5,
         id: "graduation_cap",
         pct: 100,
-        title: "Graduation Cap!",
+        title: "Grand Library!",
         badge: "100% funded",
         description: "Education target 100% funded — time to level up!",
-        image: "/assets/buddy/island-sailboat.jpg",
+        image: "/assets/worlds/world-education-2.jpg",
       },
     ],
   },
   emergency: {
     id: "emergency",
-    label: "Emergency Shield",
+    label: "Monsoon Shelter",
+    nav_label: "My Shelter",
     emoji: "🛡️",
     tagline: "Build a rock-solid safety buffer for complete peace of mind.",
     milestones: [
@@ -233,10 +238,10 @@ export const GOAL_WORLDS = {
         stage: 1,
         id: "shield_start",
         pct: 0,
-        title: "First Acorn",
-        badge: "Shield started",
-        description: "You've opened your safety buffer — every rupee strengthens your calm.",
-        image: "/assets/buddy/hero-goa.jpg",
+        title: "Monsoon Umbrella",
+        badge: "Shelter started",
+        description: "Buddy shields your growing sapling through the rain — every rupee builds calm.",
+        image: "/assets/worlds/world-emergency-1.jpg",
       },
       {
         stage: 2,
@@ -245,16 +250,16 @@ export const GOAL_WORLDS = {
         title: "1-Week Buffer",
         badge: "25% funded",
         description: "Unexpected bills won't derail your week anymore.",
-        image: "/assets/buddy/island-hut.jpg",
+        image: "/assets/worlds/world-emergency-1.jpg",
       },
       {
         stage: 3,
         id: "one_month_shield",
         pct: 50,
-        title: "1-Month Shield",
+        title: "Cozy Monsoon Cottage",
         badge: "Halfway funded",
-        description: "Halfway to your target — a genuine financial cushion is taking shape.",
-        image: "/assets/buddy/island-hut.jpg",
+        description: "Halfway to your target — a sturdy terracotta shelter is taking shape.",
+        image: "/assets/worlds/world-emergency-2.jpg",
       },
       {
         stage: 4,
@@ -263,16 +268,16 @@ export const GOAL_WORLDS = {
         title: "3-Month Fortress",
         badge: "75% funded",
         description: "Three-quarters funded — strong resilience against life's surprises.",
-        image: "/assets/buddy/island-hammock.jpg",
+        image: "/assets/worlds/world-emergency-2.jpg",
       },
       {
         stage: 5,
         id: "peace_of_mind",
         pct: 100,
-        title: "6-Month Peace of Mind!",
+        title: "Sunlit Sanctuary!",
         badge: "100% funded",
-        description: "Your emergency shield is 100% funded — sleep easy!",
-        image: "/assets/buddy/island-sailboat.jpg",
+        description: "Your emergency shelter is 100% funded — complete peace of mind!",
+        image: "/assets/worlds/world-emergency-2.jpg",
       },
     ],
   },
@@ -481,10 +486,12 @@ export function detectExtraCostIntent(normalizedUtterance, comparison) {
   if (/how much (do|will|can|would) i save|किती\s*वाचतील|कितने\s*बचेंगे|बचत\s*होगी|वाचतील/i.test(s)) {
     return false;
   }
+  const firstIsExpensive = (comparison.amounts?.[0] || 0) > (comparison.amounts?.[1] || 0);
   const extraSpendCue =
-    /\b(how much extra|extra\b|cost extra|spend extra|pay extra|more expensive|cost more|spend more|pay more|additional cost|replaces?)\b/i.test(s) ||
+    /\b(how much extra|extra\b|cost extra|spend extra|pay extra|more expensive|cost more|spend more|pay more|additional cost|replaces?|spending increase)\b/i.test(s) ||
     /(किती\s*जास्त|जास्त\s*खर्च|जास्त\s*लागतील|अतिरिक्त|कितना\s*ज़्यादा|ज़्यादा\s*खर्च|ज्यादा\s*लगेंगे|ज्यादा\s*खर्च)/u.test(s) ||
-    /\b(cab|taxi|uber|ola|auto|flight|delivery|order)\b.{0,35}\b(instead of|over|replaces?|compared (with|to))\b.{0,35}\b(bus|metro|train|walk|home|cook|tiffin)\b/i.test(s);
+    /\b(cab|taxi|uber|ola|auto|flight|delivery|order)\b.{0,35}\b(instead of|over|replaces?|compared (with|to))\b.{0,35}\b(bus|metro|train|walk|home|cook|tiffin)\b/i.test(s) ||
+    (firstIsExpensive && /\b(spend|pay|take|book|order|buy|choose)\b.{0,35}\b(instead of|rather than|over)\b/i.test(s));
   return Boolean(extraSpendCue);
 }
 
@@ -611,6 +618,7 @@ export async function ensureBuddyTables(db) {
   }
   await db.prepare("ALTER TABLE buddy_state ADD COLUMN last_save_date TEXT").run().catch(() => {});
   await db.prepare("ALTER TABLE buddy_state ADD COLUMN world_theme TEXT DEFAULT 'goa'").run().catch(() => {});
+  await db.prepare("ALTER TABLE buddy_saves ADD COLUMN xp_earned INTEGER NOT NULL DEFAULT 0").run().catch(() => {});
 }
 
 function safeParseJson(raw, fallback) {
@@ -969,6 +977,7 @@ export async function getBuddyStatePayload(db, userKey) {
     goal_target: goalTarget,
     world_theme: worldTheme,
     world_label: worldMeta.label,
+    world_nav_label: worldMeta.nav_label || "My World",
     world_emoji: worldMeta.emoji,
     world_tagline: worldMeta.tagline,
     saved_amount: savedAmount,
@@ -1084,10 +1093,10 @@ export async function recordBuddySave(db, userKey, payload = {}) {
   const saveId = randomId("sav");
   await db
     .prepare(
-      `INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, undone)
-       VALUES (?, ?, ?, ?, ?, 0)`,
+      `INSERT INTO buddy_saves (id, user_key, amount_inr, source, goal_name, xp_earned, undone)
+       VALUES (?, ?, ?, ?, ?, ?, 0)`,
     )
-    .bind(saveId, userKey, amount, source, before.goal_name)
+    .bind(saveId, userKey, amount, source, before.goal_name, xpGain)
     .run()
     .catch(() => {});
 
@@ -1183,6 +1192,127 @@ export async function recordBuddySave(db, userKey, payload = {}) {
   };
 }
 
+export async function recomputeDerivedStateFromSaves(db, userKey) {
+  await ensureBuddyTables(db);
+  const [stateRow, activeSavesRes, quizRes, bankedWishRes] = await Promise.all([
+    db.prepare("SELECT * FROM buddy_state WHERE user_key = ?").bind(userKey).first().catch(() => null),
+    db
+      .prepare("SELECT * FROM buddy_saves WHERE user_key = ? AND undone = 0 ORDER BY created_at ASC")
+      .bind(userKey)
+      .all()
+      .catch(() => ({ results: [] })),
+    db
+      .prepare("SELECT MAX(score) as best_score FROM buddy_quiz_scores WHERE user_key = ?")
+      .bind(userKey)
+      .first()
+      .catch(() => null),
+    db
+      .prepare("SELECT COUNT(*) as c FROM buddy_wishlist WHERE user_key = ? AND status = 'banked'")
+      .bind(userKey)
+      .first()
+      .catch(() => null),
+  ]);
+
+  if (!stateRow) return null;
+
+  const isDemo = isDemoUserKey(userKey);
+  const goalName = stateRow.goal_name || (isDemo ? "Goa trip" : "My Savings Goal");
+  const goalTarget = Math.max(500, Math.round(Number(stateRow.goal_target ?? 10000)));
+  const worldTheme = detectWorldTheme(goalName, stateRow.world_theme);
+  const worldMilestones = getWorldMilestones(worldTheme);
+
+  const activeSaves = activeSavesRes?.results || [];
+  const activeSavedSum = activeSaves.reduce((acc, r) => acc + Math.max(0, Math.round(Number(r.amount_inr || 0))), 0);
+  const activeCount = activeSaves.length;
+
+  // Distinct IST calendar days with at least one active save
+  const distinctDays = new Set();
+  let latestSaveDate = null;
+  for (const r of activeSaves) {
+    const rawTs = r.created_at ? String(r.created_at) : "";
+    let dt = new Date(rawTs.includes("T") ? rawTs : rawTs.replace(" ", "T") + "Z");
+    if (Number.isNaN(dt.getTime())) dt = new Date();
+    const istDay = new Date(dt.getTime() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+    distinctDays.add(istDay);
+    if (!latestSaveDate || istDay > latestSaveDate) latestSaveDate = istDay;
+  }
+
+  const baseSaved = isDemo ? 4750 : 0;
+  const baseXp = isDemo ? 450 : 0;
+  const baseStreak = isDemo ? 4 : 0;
+
+  const savedAmount = Math.max(0, baseSaved + activeSavedSum);
+  const { pct, stage } = computeIslandStage(savedAmount, goalTarget, worldTheme);
+
+  // Recompute unlocked milestones strictly from recomputed savedAmount
+  const unlockedIds = [];
+  const unlockedNonZero = [];
+  for (const m of worldMilestones) {
+    const thresholdInr = Math.round((goalTarget * m.pct) / 100);
+    if (m.pct === 0) {
+      if (isDemo || activeCount > 0 || savedAmount > 0) unlockedIds.push(m.id);
+    } else if (savedAmount >= thresholdInr) {
+      unlockedIds.push(m.id);
+      unlockedNonZero.push(m.id);
+    }
+  }
+
+  const streakDays = isDemo
+    ? baseStreak + distinctDays.size
+    : activeCount === 0
+      ? 0
+      : distinctDays.size;
+
+  const lastSaveDate = activeCount === 0 ? null : latestSaveDate;
+
+  // Deterministic XP: base + 50 per active save + 120 per unlocked non-zero milestone
+  const xp = isDemo
+    ? baseXp + activeCount * 50 + unlockedNonZero.length * 120
+    : activeCount === 0
+      ? 0
+      : activeCount * 50 + unlockedNonZero.length * 120;
+
+  // Recompute stamps strictly from recomputed state
+  const stamps = new Set();
+  if (isDemo || activeCount > 0) stamps.add("first_acorn");
+  if (streakDays >= 4) stamps.add("streak_4");
+  if (pct >= 50) stamps.add("beach_hut_stamp");
+  if (pct >= 70) stamps.add("hammock_chill");
+  if (pct >= 100) stamps.add("goa_captain");
+  if (activeSaves.some((r) => /cook|dinner|tiffin|home/i.test(String(r.source || "")))) {
+    stamps.add("tiffin_hero");
+  }
+  if (Number(quizRes?.best_score || 0) >= 4) stamps.add("money_iq_whiz");
+  if (Number(bankedWishRes?.c || 0) > 0) stamps.add("impulse_slayer");
+
+  await db
+    .prepare(
+      `UPDATE buddy_state
+       SET saved_amount = ?, island_stage = ?, xp = ?, streak_days = ?, last_save_date = ?, stamps_json = ?, unlocked_milestones_json = ?, updated_at = CURRENT_TIMESTAMP
+       WHERE user_key = ?`,
+    )
+    .bind(
+      savedAmount,
+      stage.stage,
+      xp,
+      streakDays,
+      lastSaveDate,
+      JSON.stringify(Array.from(stamps)),
+      JSON.stringify(unlockedIds),
+      userKey,
+    )
+    .run()
+    .catch(() => {});
+
+  await db
+    .prepare("UPDATE shared_garden SET contributed_amount = ?, updated_at = CURRENT_TIMESTAMP WHERE user_key = ? AND member_name = 'You'")
+    .bind(savedAmount, userKey)
+    .run()
+    .catch(() => {});
+
+  return { savedAmount, xp, streakDays, stage: stage.stage, unlockedIds };
+}
+
 export async function updateBuddySaveHistory(db, userKey, saveId, body = {}) {
   await ensureBuddyTables(db);
   const entry = await db
@@ -1198,10 +1328,6 @@ export async function updateBuddySaveHistory(db, userKey, saveId, body = {}) {
     return { ok: false, status: 400, error: "Valid amount required" };
   }
   const oldAmount = Math.round(Number(entry.amount_inr || 0));
-  const delta = newAmount - oldAmount;
-  const before = await getBuddyStatePayload(db, userKey);
-  const nextSaved = Math.max(0, before.saved_amount + delta);
-  const { stage: nextStage } = computeIslandStage(nextSaved, before.goal_target, before.world_theme);
 
   await db
     .prepare("UPDATE buddy_saves SET amount_inr = ? WHERE id = ? AND user_key = ?")
@@ -1209,18 +1335,7 @@ export async function updateBuddySaveHistory(db, userKey, saveId, body = {}) {
     .run()
     .catch(() => {});
 
-  await db
-    .prepare("UPDATE buddy_state SET saved_amount = ?, island_stage = ?, updated_at = CURRENT_TIMESTAMP WHERE user_key = ?")
-    .bind(nextSaved, nextStage.stage, userKey)
-    .run()
-    .catch(() => {});
-
-  await db
-    .prepare("UPDATE shared_garden SET contributed_amount = ?, updated_at = CURRENT_TIMESTAMP WHERE user_key = ? AND member_name = 'You'")
-    .bind(nextSaved, userKey)
-    .run()
-    .catch(() => {});
-
+  await recomputeDerivedStateFromSaves(db, userKey);
   const after = await getBuddyStatePayload(db, userKey);
   return { ok: true, id: saveId, previous_amount: oldAmount, amount_inr: newAmount, state: after };
 }
@@ -1236,9 +1351,6 @@ export async function undoBuddySaveHistory(db, userKey, saveId) {
     return { ok: false, status: 404, error: "Active savings entry not found" };
   }
   const amt = Math.round(Number(entry.amount_inr || 0));
-  const before = await getBuddyStatePayload(db, userKey);
-  const nextSaved = Math.max(0, before.saved_amount - amt);
-  const { stage: nextStage } = computeIslandStage(nextSaved, before.goal_target, before.world_theme);
 
   await db
     .prepare("UPDATE buddy_saves SET undone = 1 WHERE id = ? AND user_key = ?")
@@ -1246,18 +1358,7 @@ export async function undoBuddySaveHistory(db, userKey, saveId) {
     .run()
     .catch(() => {});
 
-  await db
-    .prepare("UPDATE buddy_state SET saved_amount = ?, island_stage = ?, updated_at = CURRENT_TIMESTAMP WHERE user_key = ?")
-    .bind(nextSaved, nextStage.stage, userKey)
-    .run()
-    .catch(() => {});
-
-  await db
-    .prepare("UPDATE shared_garden SET contributed_amount = ?, updated_at = CURRENT_TIMESTAMP WHERE user_key = ? AND member_name = 'You'")
-    .bind(nextSaved, userKey)
-    .run()
-    .catch(() => {});
-
+  await recomputeDerivedStateFromSaves(db, userKey);
   const after = await getBuddyStatePayload(db, userKey);
   return { ok: true, id: saveId, undone_amount: amt, state: after };
 }
@@ -1584,11 +1685,17 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
     try {
       const ctrl = new AbortController();
       const timer = setTimeout(() => ctrl.abort(), 9000);
+      const projectedAfterSave = state.saved_amount + (comparison.is_comparison ? comparison.diff : fallback.save_amount);
+      const projectedNextMs = computeNextMilestone(projectedAfterSave, state.goal_target, state.world_theme);
+      const projectedMsHint = projectedNextMs
+        ? `After saving, remaining to ${projectedNextMs.title} (₹${projectedNextMs.threshold_inr}) is EXACTLY ₹${projectedNextMs.remaining_inr}. Do NOT invent any other remaining figure.`
+        : `Goal reaches 100% funded!`;
+
       const mathHint = isExtraCost
-        ? `DIRECTIONAL REASONING: The user is asking how much EXTRA the expensive option (₹${comparison.expensive}) costs compared with the cheaper option (₹${comparison.cheap}). Taking the ₹${comparison.expensive} option SPENDS ₹${comparison.diff} EXTRA (NOT a saving!). Set decision_type="extra_cost", extra_cost_amount=${comparison.diff}. State clearly in reply_text that it costs ₹${comparison.diff} extra and suggest switching to the ₹${comparison.cheap} option instead to save ₹${comparison.diff}.`
+        ? `DIRECTIONAL REASONING: The user is asking how much EXTRA the expensive option (₹${comparison.expensive}) costs compared with the cheaper option (₹${comparison.cheap}). Taking the ₹${comparison.expensive} option SPENDS ₹${comparison.diff} EXTRA (NOT a saving!). Set decision_type="extra_cost", extra_cost_amount=${comparison.diff}. TONE RULE: Be calm, grounded, and honest — NEVER use celebratory or enthusiastic words like "wonderful", "opportunity", "great", "awesome", "boost", "congratulations", "yay", "exciting", or "fantastic" when describing a spending increase. State clearly that it costs ₹${comparison.diff} extra and slows down ${state.goal_name}, then suggest choosing the ₹${comparison.cheap} option instead to keep ₹${comparison.diff}.`
         : comparison.is_comparison
-          ? `The user is comparing ₹${comparison.expensive} vs ₹${comparison.cheap}. Exact saving = ${comparison.expensive} - ${comparison.cheap} = ₹${comparison.diff}. New total = ${state.saved_amount} + ${comparison.diff} = ₹${state.saved_amount + comparison.diff}.`
-          : `The user is considering spending ₹${spendAmt}. Suggest skipping it or a cheaper alternative (e.g. cooking at home saves ₹${fallback.save_amount}). save_amount MUST be <= ₹${spendAmt}. Then new_total = ${state.saved_amount} + save_amount = ₹${state.saved_amount + fallback.save_amount}.`;
+          ? `The user is comparing ₹${comparison.expensive} vs ₹${comparison.cheap}. Exact saving = ${comparison.expensive} - ${comparison.cheap} = ₹${comparison.diff}. New total = ${state.saved_amount} + ${comparison.diff} = ₹${state.saved_amount + comparison.diff}. ${projectedMsHint}`
+          : `The user is considering spending ₹${spendAmt}. Suggest skipping it or a cheaper alternative (e.g. cooking at home saves ₹${fallback.save_amount}). save_amount MUST be <= ₹${spendAmt}. Then new_total = ${state.saved_amount} + save_amount = ₹${state.saved_amount + fallback.save_amount}. ${projectedMsHint}`;
 
       const systemPrompt = [
         `You are ${personaGuide}`,
@@ -1690,9 +1797,21 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
     if (state.world_theme !== "goa" && /\bgoa\b|गोवा|गोव्या/i.test(finalReply)) {
       finalReply = fallback.reply_text;
     }
-    // Guard against LLM framing extra_cost as a saving without mentioning extra spend
-    if (finalDecisionType === "extra_cost" && !/extra|more|जास्त|ज़्यादा|ज्यादा|अतिरिक्त/i.test(finalReply)) {
-      finalReply = fallback.reply_text;
+    // Guard against LLM framing extra_cost with celebratory tone or omitting extra spend
+    const CELEBRATORY_RE = /\b(wonderful|opportunity|awesome|great choice|great news|congrat|yay|fantastic|amazing|exciting|boost your savings|perfect chance)\b/i;
+    if (
+      finalDecisionType === "extra_cost" &&
+      (!/extra|more|जास्त|ज़्यादा|ज्यादा|अतिरिक्त/i.test(finalReply) || CELEBRATORY_RE.test(finalReply))
+    ) {
+      const diffFmt = extraCostAmount.toLocaleString("en-IN");
+      const cheapLbl = detectCheaperLabel(normalizedUtterance, comparison, effectiveLanguage);
+      if (effectiveLanguage === "mr-IN") {
+        finalReply = `यामुळे ₹${diffFmt} जास्त खर्च होतील — तुमचे ${state.goal_name} लक्ष्य ₹${diffFmt} मागे जाईल. उलट ${cheapLbl} निवडल्यास ₹${diffFmt} वाचतील.`;
+      } else if (effectiveLanguage === "hi-IN") {
+        finalReply = `इसमें ₹${diffFmt} ज़्यादा खर्च होंगे — आपका ${state.goal_name} लक्ष्य ₹${diffFmt} पीछे चला जाएगा। इसके बजाय ${cheapLbl} चुनें ताकि ₹${diffFmt} बचें।`;
+      } else {
+        finalReply = `That costs ₹${diffFmt} extra — it pushes your ${state.goal_name} back by ₹${diffFmt}. Choose the ${cheapLbl} instead to keep ₹${diffFmt} for your ${state.goal_name}.`;
+      }
     }
   }
 
@@ -1737,6 +1856,23 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
     fallback_reason: sarvamLive ? null : fallbackReason,
     models_called: modelsCalled,
     sarvam_models_used: modelsCalled,
+    comparison_meta: comparison.is_comparison
+      ? {
+          is_comparison: true,
+          expensive_amount: comparison.expensive,
+          cheap_amount: comparison.cheap,
+          diff_amount: comparison.diff,
+          expensive_label: detectExpensiveLabel(normalizedUtterance, comparison, effectiveLanguage),
+          cheap_label: detectCheaperLabel(normalizedUtterance, comparison, effectiveLanguage),
+        }
+      : {
+          is_comparison: false,
+          expensive_amount: spendAmt,
+          cheap_amount: Math.max(0, spendAmt - saveAmount),
+          diff_amount: saveAmount,
+          expensive_label: `₹${spendAmt} spend`,
+          cheap_label: saveAmount === spendAmt ? "Skip purchase" : `₹${Math.max(0, spendAmt - saveAmount)} alternative`,
+        },
     latency_ms: Date.now() - t0,
     chat_latency_ms: chatLatencyMs,
     tts_latency_ms: ttsLatencyMs,

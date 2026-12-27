@@ -243,11 +243,18 @@
       $("homeStageChip").textContent = "Stage " + curStage.stage + " · " + curStage.title;
     }
 
+    if ($("islandTabLabel")) {
+      $("islandTabLabel").textContent = s.world_nav_label || "My World";
+    }
+    if ($("celebVisitIslandBtn")) {
+      $("celebVisitIslandBtn").textContent = "Visit " + (s.world_nav_label || "My World").toLowerCase();
+    }
+
     if (s.next_milestone) {
       $("homeNextUnlockHint").innerHTML =
-        "<strong>" + fmtInr(s.next_milestone.remaining_inr) + "</strong> more to unlock <strong>" + escapeHtml(s.next_milestone.title) + "</strong> 🏝️";
+        "<strong>" + fmtInr(s.next_milestone.remaining_inr) + "</strong> more to unlock <strong>" + escapeHtml(s.next_milestone.title) + "</strong>";
     } else {
-      $("homeNextUnlockHint").innerHTML = "🎉 <strong>100% funded!</strong> Full Goa paradise unlocked!";
+      $("homeNextUnlockHint").innerHTML = "<strong>100% funded!</strong> " + escapeHtml(s.goal_name) + " unlocked!";
     }
 
     // Active Mission (persists completion cleanly — never resurrects completed mission)
@@ -324,6 +331,9 @@
     $("islandXpPill").textContent = s.xp + " XP";
     $("islandPctLabel").textContent = s.progress_pct + "% funded";
 
+    if (selectedStagePreview && !(s.milestones || []).some((ms) => ms.id === selectedStagePreview.id && ms.unlocked === selectedStagePreview.unlocked)) {
+      selectedStagePreview = null;
+    }
     const preview = selectedStagePreview || curStage;
     if (preview) {
       $("islandPreviewImg").src = preview.image;
@@ -503,14 +513,30 @@
   function computeWrappedStats(s) {
     const activeSaves = (s?.saves_history || []).filter((r) => !r.undone);
     const decisions = activeSaves.length;
-    let topHabit = "Start your first win";
-    if (activeSaves.length > 0) {
-      const sorted = [...activeSaves].sort((a, b) => Number(b.amount_inr || 0) - Number(a.amount_inr || 0));
-      topHabit = String(sorted[0].source || "Smart swap").slice(0, 22);
+    const saved = Math.max(0, Math.round(Number(s?.saved_amount || 0)));
+    const target = Math.max(500, Math.round(Number(s?.goal_target || 10000)));
+    const rem = Math.max(0, target - saved);
+
+    if (decisions === 0 || saved <= 0) {
+      return {
+        decisions: 0,
+        topHabit: "Start your first confirmed saving",
+        projectedDays: "Log your first confirmed saving to unlock your pace forecast",
+      };
     }
-    const avgDaily = s?.saved_amount > 0 ? Math.max(150, Math.round(s.saved_amount / Math.max(1, s.streak_days || 7))) : 250;
-    const rem = Math.max(0, (s?.goal_target || 10000) - (s?.saved_amount || 0));
-    const projectedDays = rem === 0 ? "Goal funded!" : Math.max(1, Math.ceil(rem / avgDaily)) + " days";
+
+    const sorted = [...activeSaves].sort((a, b) => Number(b.amount_inr || 0) - Number(a.amount_inr || 0));
+    const topHabit = String(sorted[0].source || "Smart saving");
+
+    const daySet = new Set(
+      activeSaves.map((r) => String(r.created_at || "").slice(0, 10)).filter(Boolean),
+    );
+    const activeDays = Math.max(1, daySet.size || Number(s?.streak_days || 1));
+    const avgDaily = Math.max(50, Math.round(saved / activeDays));
+    const projectedDays =
+      rem === 0
+        ? "Goal 100% funded!"
+        : Math.max(1, Math.ceil(rem / avgDaily)) + " days at your current pace";
     return { decisions, topHabit, projectedDays };
   }
 
@@ -518,9 +544,21 @@
     const s = appState;
     if (!s || !$("wrappedModal")) return;
     const stats = computeWrappedStats(s);
-    $("wrappedWorldPill").textContent = (s.world_emoji || "🏝️") + " " + (s.world_label || "Savings World");
+    const curStage = s.current_island || s.milestones?.[0];
+    if ($("wrappedHeroImg") && curStage?.image) {
+      $("wrappedHeroImg").src = curStage.image;
+      $("wrappedHeroImg").alt = (s.world_label || "Savings World") + " illustration";
+    }
+    $("wrappedWorldPill").textContent = s.world_label || "Savings World";
+    if ($("wrappedPostcardTitle")) {
+      $("wrappedPostcardTitle").textContent = "Your " + s.goal_name + " Postcard";
+    }
     $("wrappedTotalSaved").textContent = fmtInr(s.saved_amount);
-    $("wrappedGoalLine").textContent = s.progress_pct + "% of " + s.goal_name + " (" + fmtInr(s.goal_target) + ")";
+    if ($("wrappedProgressPct")) {
+      $("wrappedProgressPct").textContent = s.progress_pct + "%";
+    }
+    $("wrappedGoalLine").textContent =
+      fmtInr(s.saved_amount) + " saved of " + fmtInr(s.goal_target) + " target · " + (curStage?.title || "Stage 1");
     $("wrappedDecisionsCount").textContent = String(stats.decisions);
     $("wrappedStreakVal").textContent = s.streak_days + (s.streak_days === 1 ? " day" : " days");
     $("wrappedTopHabit").textContent = stats.topHabit;
@@ -528,108 +566,222 @@
     $("wrappedModal").classList.remove("hidden");
   }
 
-  function downloadWrappedPng() {
+  function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+    const words = String(text || "").split(/\s+/);
+    let line = "";
+    let lines = 0;
+    for (let i = 0; i < words.length; i++) {
+      const test = line ? line + " " + words[i] : words[i];
+      if (ctx.measureText(test).width > maxWidth && line) {
+        ctx.fillText(line, x, y + lines * lineHeight);
+        lines++;
+        if (lines >= maxLines - 1) {
+          line = words.slice(i).join(" ");
+          break;
+        }
+        line = words[i];
+      } else {
+        line = test;
+      }
+    }
+    if (line && lines < maxLines) {
+      ctx.fillText(line, x, y + lines * lineHeight);
+    }
+  }
+
+  async function downloadWrappedPng() {
     const s = appState;
     if (!s) return;
     const stats = computeWrappedStats(s);
+    const curStage = s.current_island || s.milestones?.[0];
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
     canvas.height = 1350;
     const ctx = canvas.getContext("2d");
 
-    // Warm ivory background
+    // Warm ivory postcard canvas
     ctx.fillStyle = "#FEF6EC";
     ctx.fillRect(0, 0, 1080, 1350);
 
-    // Seafoam card frame
-    ctx.fillStyle = "#E7F6E8";
-    ctx.strokeStyle = "#0E6B5E";
-    ctx.lineWidth = 8;
+    // Outer postcard frame
+    ctx.fillStyle = "#FFFFFF";
+    ctx.strokeStyle = "#E8D5BC";
+    ctx.lineWidth = 6;
     ctx.beginPath();
-    ctx.roundRect(64, 64, 952, 1222, 48);
+    ctx.roundRect(56, 56, 968, 1238, 44);
     ctx.fill();
     ctx.stroke();
 
-    // Header
-    ctx.fillStyle = "#0E6B5E";
-    ctx.font = "bold 40px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("lekha · bachat buddy", 120, 160);
+    // Draw actual world squirrel illustration in top banner
+    ctx.save();
+    ctx.beginPath();
+    ctx.roundRect(80, 80, 920, 480, 32);
+    ctx.clip();
+    try {
+      const img = new Image();
+      img.crossOrigin = "anonymous";
+      await new Promise((resolve, reject) => {
+        img.onload = resolve;
+        img.onerror = reject;
+        img.src = curStage?.image || "/assets/buddy/hero-goa.jpg";
+      });
+      const scale = Math.max(920 / img.width, 480 / img.height);
+      const dw = img.width * scale;
+      const dh = img.height * scale;
+      ctx.drawImage(img, 80 + (920 - dw) / 2, 80 + (480 - dh) / 2, dw, dh);
+    } catch {
+      ctx.fillStyle = "#E7F6E8";
+      ctx.fillRect(80, 80, 920, 480);
+    }
+    const grad = ctx.createLinearGradient(0, 360, 0, 560);
+    grad.addColorStop(0, "rgba(254, 246, 236, 0)");
+    grad.addColorStop(1, "rgba(255, 255, 255, 0.96)");
+    ctx.fillStyle = grad;
+    ctx.fillRect(80, 360, 920, 200);
+    ctx.restore();
 
+    // Pills on banner
+    ctx.fillStyle = "rgba(254,246,236,0.95)";
+    ctx.beginPath();
+    ctx.roundRect(108, 108, 310, 52, 26);
+    ctx.fill();
+    ctx.fillStyle = "#0E6B5E";
+    ctx.font = "bold 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("lekha · bachat buddy", 136, 142);
+
+    ctx.fillStyle = "#0E6B5E";
+    ctx.beginPath();
+    ctx.roundRect(690, 108, 282, 52, 26);
+    ctx.fill();
+    ctx.fillStyle = "#FEF6EC";
+    ctx.font = "bold 22px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(String(s.world_label || "Savings World").slice(0, 20), 716, 141);
+
+    // Eyebrow & Title
     ctx.fillStyle = "#EE7B24";
-    ctx.font = "bold 34px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("WEEKLY MONEY WRAPPED", 120, 226);
+    ctx.font = "bold 24px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("WEEKLY ACHIEVEMENT POSTCARD", 96, 610);
 
-    // Goal & Total
     ctx.fillStyle = "#0E6B5E";
-    ctx.font = "bold 124px 'Fredoka', sans-serif";
-    ctx.fillText(fmtInr(s.saved_amount), 120, 400);
+    ctx.font = "bold 56px 'Fredoka', sans-serif";
+    ctx.fillText("Your " + String(s.goal_name || "Savings").slice(0, 24) + " Postcard", 96, 678);
 
-    ctx.fillStyle = "#2E544D";
-    ctx.font = "bold 42px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText(s.progress_pct + "% of " + s.goal_name + " (" + fmtInr(s.goal_target) + ")", 120, 476);
+    ctx.fillStyle = "#496961";
+    ctx.font = "600 28px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText(fmtInr(s.saved_amount) + " saved of " + fmtInr(s.goal_target) + " · " + (curStage?.title || "Stage 1"), 96, 728);
 
-    // Progress bar
-    ctx.fillStyle = "#D4E8D6";
-    ctx.beginPath();
-    ctx.roundRect(120, 520, 840, 36, 18);
-    ctx.fill();
-    ctx.fillStyle = "#0E6B5E";
-    ctx.beginPath();
-    ctx.roundRect(120, 520, Math.max(36, Math.round((840 * Math.min(100, s.progress_pct)) / 100)), 36, 18);
-    ctx.fill();
-
-    // 4 Stat boxes
-    const boxes = [
-      { label: "CONFIRMED DECISIONS", val: String(stats.decisions) },
-      { label: "CURRENT STREAK", val: s.streak_days + " days" },
-      { label: "TOP HABIT", val: stats.topHabit },
-      { label: "EST. TO GOAL", val: stats.projectedDays },
+    // 4 Editorial metrics
+    const metrics = [
+      { label: "CONFIRMED SAVED", val: fmtInr(s.saved_amount) },
+      { label: "GOAL PROGRESS", val: s.progress_pct + "%" },
+      { label: "SMART DECISIONS", val: String(stats.decisions) },
+      { label: "ACTIVE STREAK", val: s.streak_days + (s.streak_days === 1 ? " day" : " days") },
     ];
-    boxes.forEach((b, i) => {
+    metrics.forEach((m, i) => {
       const col = i % 2;
       const row = Math.floor(i / 2);
-      const bx = 120 + col * 435;
-      const by = 620 + row * 220;
-      ctx.fillStyle = "#FFFFFF";
+      const bx = 96 + col * 452;
+      const by = 768 + row * 144;
+      ctx.fillStyle = "#FEF6EC";
+      ctx.strokeStyle = "#EBDCC8";
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.roundRect(bx, by, 405, 185, 28);
+      ctx.roundRect(bx, by, 436, 124, 24);
       ctx.fill();
+      ctx.stroke();
       ctx.fillStyle = "#5C7670";
-      ctx.font = "bold 24px 'Plus Jakarta Sans', sans-serif";
-      ctx.fillText(b.label, bx + 28, by + 58);
+      ctx.font = "bold 20px 'Plus Jakarta Sans', sans-serif";
+      ctx.fillText(m.label, bx + 26, by + 44);
       ctx.fillStyle = "#0E6B5E";
-      ctx.font = "bold 44px 'Fredoka', sans-serif";
-      ctx.fillText(b.val.slice(0, 16), bx + 28, by + 132);
+      ctx.font = "bold 42px 'Fredoka', sans-serif";
+      ctx.fillText(m.val, bx + 26, by + 98);
     });
 
-    // Footer
+    // Seafoam highlight band
+    ctx.fillStyle = "#E7F6E8";
+    ctx.beginPath();
+    ctx.roundRect(96, 1072, 888, 150, 26);
+    ctx.fill();
+    ctx.fillStyle = "#496961";
+    ctx.font = "bold 20px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("TOP HABIT & PACE FORECAST", 126, 1112);
     ctx.fillStyle = "#0E6B5E";
-    ctx.font = "bold 30px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("Little saves. Big dreams. · lekha.ranjeetrdhumal.workers.dev", 120, 1200);
+    ctx.font = "bold 26px 'Plus Jakarta Sans', sans-serif";
+    wrapCanvasText(ctx, stats.topHabit + " · " + stats.projectedDays, 126, 1154, 828, 34, 2);
+
+    ctx.fillStyle = "#5C7670";
+    ctx.font = "600 22px 'Plus Jakarta Sans', sans-serif";
+    ctx.fillText("Little saves. Big dreams. · lekha.ranjeetrdhumal.workers.dev", 96, 1268);
 
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
-    a.download = "lekha-money-wrapped.png";
+    a.download = "lekha-money-wrapped-postcard.png";
     a.click();
-    showToast("Downloaded Weekly Money Wrapped PNG!");
+    showToast("Downloaded Illustrated Postcard PNG!");
   }
 
-  // 2-Step Savings Confirmation Modal (Never credits without explicit confirmation!)
+  // 2-Step Savings Confirmation Modal (Visual Comparison + Editable Amount)
   function syncConfirmModalAmount(rawAmt) {
     const cleanAmt = Math.max(1, Math.min(1000000, Math.round(Number(rawAmt || 1))));
     if (pendingConfirmAction) pendingConfirmAction.amount = cleanAmt;
     const goalName = appState?.goal_name || "your savings goal";
+    const curSaved = Math.max(0, Math.round(Number(appState?.saved_amount || 0)));
+    const target = Math.max(500, Math.round(Number(appState?.goal_target || 10000)));
+    const nextSaved = curSaved + cleanAmt;
+    const nextPct = Math.min(100, Math.round((nextSaved / target) * 1000) / 10);
+
     $("confirmSavePrompt").innerHTML =
       "Have you actually set aside <strong>" + fmtInr(cleanAmt) + "</strong> towards <strong>" + escapeHtml(goalName) + "</strong>?";
     $("confirmSaveCheckLabel").textContent =
       "Yes, I actually set aside " + fmtInr(cleanAmt);
     $("confirmSaveSubmitBtn").textContent = "Confirm " + fmtInr(cleanAmt) + " saved ✓";
+
+    if ($("confirmCompareDeltaVal")) {
+      $("confirmCompareDeltaVal").textContent = "+" + fmtInr(cleanAmt);
+    }
+    if ($("confirmPreviewBalance")) {
+      $("confirmPreviewBalance").textContent =
+        "Balance: " + fmtInr(curSaved) + " → " + fmtInr(nextSaved) + " (" + nextPct + "%)";
+    }
+    if ($("confirmPreviewBarFill")) {
+      $("confirmPreviewBarFill").style.width = Math.max(4, Math.min(100, nextPct)) + "%";
+    }
+    if ($("confirmPreviewMilestone")) {
+      const milestones = appState?.milestones || [];
+      const nextMs = milestones.find((m) => m.pct > 0 && nextSaved < m.threshold_inr);
+      if (nextMs) {
+        const rem = Math.max(0, nextMs.threshold_inr - nextSaved);
+        $("confirmPreviewMilestone").textContent = fmtInr(rem) + " left to " + nextMs.title;
+      } else {
+        $("confirmPreviewMilestone").textContent = goalName + " 100% funded!";
+      }
+    }
   }
 
-  function openConfirmSaveModal({ amount, source, missionId = null, wishlistId = null, commitmentId = null }) {
+  function openConfirmSaveModal({ amount, source, missionId = null, wishlistId = null, commitmentId = null, comparison = null }) {
     const cleanAmt = Math.max(1, Math.round(Number(amount || 250)));
     pendingConfirmAction = { amount: cleanAmt, source, missionId, wishlistId, commitmentId };
     $("confirmSaveSource").textContent = source || "Confirmed saving";
+
+    const cmpBox = $("confirmCompareBox");
+    if (cmpBox) {
+      if (comparison && comparison.expensive_amount > 0) {
+        cmpBox.classList.remove("hidden");
+        $("confirmCompareLeftKicker").textContent = comparison.is_comparison ? "Skipped option" : "Planned spend";
+        $("confirmCompareLeftVal").textContent = comparison.expensive_label || fmtInr(comparison.expensive_amount);
+        $("confirmCompareRightKicker").textContent = comparison.is_comparison ? "Smarter choice" : "Alternative";
+        $("confirmCompareRightVal").textContent = comparison.cheap_label || fmtInr(comparison.cheap_amount);
+        $("confirmCompareDeltaVal").textContent = "+" + fmtInr(cleanAmt);
+      } else {
+        cmpBox.classList.remove("hidden");
+        $("confirmCompareLeftKicker").textContent = "Usual spend";
+        $("confirmCompareLeftVal").textContent = fmtInr(cleanAmt);
+        $("confirmCompareRightKicker").textContent = "Your choice";
+        $("confirmCompareRightVal").textContent = "₹0 spent";
+        $("confirmCompareDeltaVal").textContent = "+" + fmtInr(cleanAmt);
+      }
+    }
+
     if ($("confirmAmountInput")) {
       $("confirmAmountInput").value = String(cleanAmt);
     }
@@ -1077,6 +1229,22 @@
         if (Number.isFinite(val) && val >= 1) syncConfirmModalAmount(val);
       });
     }
+    if ($("confirmDec50")) {
+      $("confirmDec50").addEventListener("click", () => {
+        const cur = Number($("confirmAmountInput")?.value || 250);
+        const next = Math.max(10, cur - 50);
+        if ($("confirmAmountInput")) $("confirmAmountInput").value = String(next);
+        syncConfirmModalAmount(next);
+      });
+    }
+    if ($("confirmInc50")) {
+      $("confirmInc50").addEventListener("click", () => {
+        const cur = Number($("confirmAmountInput")?.value || 250);
+        const next = Math.min(1000000, cur + 50);
+        if ($("confirmAmountInput")) $("confirmAmountInput").value = String(next);
+        syncConfirmModalAmount(next);
+      });
+    }
     if ($("historySearchInput")) {
       $("historySearchInput").addEventListener("input", () => {
         if (appState) renderSavingsHistory(appState);
@@ -1154,6 +1322,7 @@
       openConfirmSaveModal({
         amount: currentAsk.save_amount || 250,
         source: src,
+        comparison: currentAsk.comparison_meta || null,
       });
     });
 
