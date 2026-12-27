@@ -1,66 +1,28 @@
-# Lekha — System Architecture
+# Lekha System Architecture
 
-Lekha is a serverless, database-backed Indian household finance & bill-leak auditing SaaS built on **Cloudflare Workers + D1** and powered by **all 11 Sarvam AI products**.
+## Overview
 
-## End-to-End Request & Model Pipeline
+Lekha is a full-stack edge consumer SaaS built on **Cloudflare Workers + Cloudflare D1** and deeply integrated with **all 11 Sarvam AI products** (including a live **Sarvam Cowork MCP server**).
 
-```mermaid
-flowchart TB
-    subgraph Clients
-        Web[Minimal Light SaaS Web App]
-        Bots[Telegram / WhatsApp Webhooks]
-        Cowork[Sarvam Cowork MCP Agent]
-        Samvaad[Sarvam Voice Agents / Samvaad]
-    end
+## Core Modules
 
-    subgraph Edge[Cloudflare Worker — worker/src/]
-        Router[index.js API & Auth Router]
-        Auth[auth.js PBKDF2-SHA256 + HttpOnly Sessions + Bearer Keys]
-        Core[sarvam.js Core 7 Products]
-        Studio[sarvam-studio.js Dictate, Samvaad, Content Studio, Cowork MCP]
-        D1[(Cloudflare D1 SQLite — 8 Tables)]
-    end
+### 1. Pre-Spend Voice Pause Engine (`POST /api/intercept`, `POST /api/stt`)
+- Captures audio across desktop and mobile browsers (including iOS Safari) using `MediaRecorder` and posts binary audio to `POST /api/stt` backed by **Sarvam Saaras**.
+- Computes exact opportunity-cost metrics (`life_hours`, `goal_delay_days`, `sip_5yr_value` at 12% CAGR) and calls **Sarvam 105B / Prism** with strict persona + language synchronization (`Strict Marathi Aai`, `Blunt Puneri Friend`, `Calm Wealth Coach`) across 11 Indian languages.
+- Synthesizes natural Indian speech via **Sarvam Bulbul v3** and returns base64 audio rendered via Blob URLs for reliable iOS playback.
 
-    subgraph Sarvam[Sarvam AI Platform — api.sarvam.ai]
-        S1[Sarvam 105B & 105B-Conversations]
-        S2[Token Factory — Gemma 4 Vision & EmbeddingGemma-2]
-        S3[Sarvam Prism — /v2/systemone]
-        S4[Document AI — /doc-ai/v1/job/parse]
-        S5[Saaras v4 — /speech-to-text]
-        S6[Dictate v2 — /v2/dictate/jobs & /v2/dictate/ws]
-        S7[Mayura / Sarvam Translate — /translate & /text-lid]
-        S8[Bulbul v3 — /text-to-speech]
-        S9[Voice Agents / Samvaad — Telephony + Tool Webhooks]
-        S10[Content Studio — /voices/create, /voices/clone/stream, /dubbing/jobs]
-        S11[Cowork — Custom MCP Connector POST /mcp + OpenAPI 3.1]
-    end
+### 2. 24-Hour Cool-Off Vault (`GET/POST/PATCH /api/vault`)
+- Stores locked impulse cravings in Cloudflare D1 (`cooloff_vault` table) with 24-hour unlock timestamps, XP rewards (+250 XP), and one-tap conversion to verified saved rupees.
 
-    Web --> Router
-    Bots --> Router
-    Cowork --> Router
-    Samvaad --> Router
-    Router --> Auth
-    Router --> Core
-    Router --> Studio
-    Router --> D1
-    Core --> S1 & S2 & S3 & S4 & S5 & S7 & S8
-    Studio --> S6 & S9 & S10 & S11
-```
+### 3. Zero-Form Daily Runway (`GET /api/runway`, `POST /api/voice-log`)
+- Computes safe-to-spend daily balance dynamically from monthly budget, logged expenses, and resisted impulse skips (`daily_logs` table).
+- Parses natural voice utterances via **Sarvam Dictate + Token Factory** into structured ledger entries with zero manual forms.
 
-## Database Schema (Cloudflare D1)
+### 4. Bill-Leak & Subscription Auditor + Refund Advocate
+- Extracts Indian restaurant, pharmacy, and UPI receipt fields using **Sarvam Document AI**, flags CCPA-violating service charges and duplicate fees, and rehearses merchant refund calls via **Sarvam Voice Agents**.
 
-| Table | Purpose |
-| --- | --- |
-| `users` | Household accounts (`PBKDF2-SHA256` password hash + salt, preferred Indian language, monthly savings goal) |
-| `sessions` | Secure `HttpOnly; SameSite=Lax` session tokens |
-| `bills` | Audited receipts (`merchant`, `category`, `total_inr`, `recoverable_inr`, `audit_json`, `prism_json`, `embedding_json`, `raw_text`) |
-| `budgets` | Monthly household category budgets |
-| `coach_messages` | Multilingual voice & text advisor conversation history |
-| `bot_integrations` | Telegram & WhatsApp webhook configs, secrets, and live event counters |
-| `subscriptions` | Recurring household subscriptions monitored by Subscription Trap Radar |
-| `api_keys` | SHA-256 hashed Bearer API keys (`lk_live_...`) for Sarvam Cowork MCP and Custom APIs |
+### 5. Sarvam Cowork MCP Server (`POST /mcp`, `GET /.well-known/mcp.json`, `GET /openapi.json`)
+- Implements JSON-RPC 2.0 MCP protocol (`initialize`, `tools/list`, `tools/call`) alongside `cowork/lekha-cfo-agent.json` so **Sarvam Cowork** agents can invoke Lekha's pre-spend interceptor, Cool-Off Vault, Daily Runway, and bill auditor autonomously.
 
-## Security Model
-- Passwords hashed with Web Crypto `PBKDF2-SHA256` (100,000 iterations, 16-byte random salt).
-- API keys (`lk_live_...`) are shown once on creation and stored only as SHA-256 digests in D1.
-- `SARVAM_API_KEY` lives exclusively in Cloudflare Worker Secrets and is never exposed to clients.
+## Database Schema (Cloudflare D1 — 12 Tables)
+`users`, `sessions`, `bills`, `budgets`, `coach_messages`, `bot_integrations`, `subscriptions`, `api_keys`, `disputes`, `family_members`, `cooloff_vault`, `daily_logs`.

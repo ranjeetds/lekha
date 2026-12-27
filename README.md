@@ -1,59 +1,161 @@
-# Lekha — Household Bill-Leak Auditor & Indian Refund Advocate
+# Lekha — The 3-Second Voice Pause Button Between Your Impulse & Your UPI PIN
 
-[![Live App](https://img.shields.io/badge/Live%20App-lekha.ranjeetrdhumal.workers.dev-059669?style=flat-square)](https://lekha.ranjeetrdhumal.workers.dev)
-[![Demo Video](https://img.shields.io/badge/21s%20Live%20Demo-MP4-0f766e?style=flat-square)](https://lekha.ranjeetrdhumal.workers.dev/assets/demo.mp4)
-[![Sarvam AI](https://img.shields.io/badge/Sarvam%20AI-11%2F11%20Products-111827?style=flat-square)](https://docs.sarvam.ai)
-[![License: MIT](https://img.shields.io/badge/License-MIT-blue?style=flat-square)](LICENSE)
+> **Sarvam Year-End Hackathon 2026 · Track: Save More Money (Resolution 03)**
+>
+> **Every finance app is an autopsy** — it shames you on Day 30 after the money is gone. **Lekha** intervenes *before* you type your UPI PIN: speak what you're about to buy in **11 Indian languages**, hear its real cost in hours of your life and 5-year SIP compounding in your mother's voice (or a blunt friend's or calm coach's), lock cravings into a **24-Hour Cool-Off Vault**, and track your **Zero-Form Daily Runway** by voice.
 
-> **Resolution 03 — Save More Money** · Built for the **Sarvam Year-End Hackathon 2026** by [Ranjeet Dhumal](https://github.com/ranjeetds).
-
-Indian households quietly lose **₹15,000–₹25,000/year** to illegal mandatory restaurant service charges (barred by **CCPA 2022 guidelines**), GST-on-service-charge arithmetic errors, duplicate line items, and forgotten recurring auto-renewals.
-
-**Lekha** is a full-stack, database-backed SaaS platform on **Cloudflare Workers + D1** that audits bills across photos, PDFs, voice notes, and Telegram/WhatsApp bots, scores leak probability, rehearses merchant refund negotiations by voice, clones & dubs multilingual refund notices, and exposes a live **Sarvam Cowork MCP Server** — powered by **all 11 Sarvam AI products**.
-
-- **Live SaaS App:** https://lekha.ranjeetrdhumal.workers.dev (includes 1-click **Demo Household** login)
-- **21-Second Live Demo Video:** https://lekha.ranjeetrdhumal.workers.dev/assets/demo.mp4
-- **Sarvam Cowork MCP Endpoint:** `https://lekha.ranjeetrdhumal.workers.dev/mcp` ([Discovery Manifest](https://lekha.ranjeetrdhumal.workers.dev/.well-known/mcp.json) · [OpenAPI 3.1](https://lekha.ranjeetrdhumal.workers.dev/openapi.json))
-- **Architecture Deep Dive:** [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)
+[![Live App](https://img.shields.io/badge/Live%20App-lekha.ranjeetrdhumal.workers.dev-1F6E5C?style=for-the-badge)](https://lekha.ranjeetrdhumal.workers.dev)
+[![Live Demo](https://img.shields.io/badge/Stranger%20Test%20Demo-Watch%20MP4-D95D39?style=for-the-badge)](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)
+[![Sarvam Cowork MCP](https://img.shields.io/badge/Sarvam%20Cowork-Live%20MCP%20Server-141413?style=for-the-badge)](https://lekha.ranjeetrdhumal.workers.dev/.well-known/mcp.json)
+[![Tests](https://img.shields.io/badge/Automated%20Tests-14%2F14%20Passing-1F6E5C?style=for-the-badge)](./worker/tests)
 
 ---
 
-## All 11 Sarvam AI Products Integrated
+![Lekha Editorial Interface — Pause Orb, Daily Runway, and 24-Hour Cool-Off Vault](docs/screenshots/lekha-editorial-triptych.png)
 
-| # | Sarvam AI Product | Real Role in Lekha | Endpoint / Integration | Source File |
-| :-: | --- | --- | --- | --- |
-| 1 | **Sarvam 105B** | Indian receipt leak auditing, CCPA refund notice drafting, Subscription Trap Radar, and Household Money Coach | `POST /v1/chat/completions` (`sarvam-105b`) | `worker/src/sarvam.js` |
-| 2 | **Token Factory** | Receipt photo vision OCR (`gemma4` Vision) + Semantic Spend Ledger vector search (`embeddinggemma-2`) | `POST /v1/chat/completions`, `POST /v1/embeddings` | `worker/src/sarvam.js` |
-| 3 | **Sarvam Prism** | Calibrated leak probability & severity scoring for receipts and recurring subscriptions | `POST /v2/systemone` | `worker/src/sarvam.js` |
-| 4 | **Saaras** | Instant multilingual speech-to-text for voice expense queries and coach turns (10+ Indian languages) | `POST /speech-to-text` (`saaras:v4`) | `worker/src/sarvam.js` |
-| 5 | **Bulbul** | Natural spoken audio explanations, negotiation replies, and bot voice summaries in 10+ Indian languages | `POST /text-to-speech` (`bulbul:v3`) | `worker/src/sarvam.js` |
-| 6 | **Dictate** | Asynchronous long-form voice-note expense & bill dictation with job polling + WebSocket streaming spec | `POST /v2/dictate/jobs`, `GET /v2/dictate/jobs/{job_id}`, `wss://api.sarvam.ai/v2/dictate/ws` | `worker/src/sarvam-studio.js` |
-| 7 | **Mayura / Sarvam Translate** | Automatic language detection (`text-lid`) and translation of audit reports & CCPA notices across 22 Indian languages | `POST /translate`, `POST /text-lid` | `worker/src/sarvam.js` |
-| 8 | **Document AI** | Multi-page PDF & scanned invoice parsing across Indian languages | `POST /doc-ai/v1/job/parse` | `worker/src/sarvam.js` |
-| 9 | **Voice Agents (Samvaad)** | Outbound & web Merchant Refund Advocate calling agent (`sarvam-105b-conversations` + `saaras:v4` + `bulbul:v3`) with live D1 tool webhooks | `GET /api/voice-agents/spec`, `POST /api/voice-agents/tool` (`lookup_bill_leaks`, `cite_ccpa_guideline`, `record_refund_promise`) | `worker/src/sarvam-studio.js`, `worker/src/sarvam.js` |
-| 10 | **Content Studio** | Instant Voice Cloning (`/voices/create`, `/voices/clone/stream`) + Multilingual Dubbing API (`/dubbing/jobs`) for household Savings Flex & Refund audio | `POST /api/content-studio/voices`, `/voiceover`, `/dub` | `worker/src/sarvam-studio.js` |
-| 11 | **Cowork** | Live Streamable HTTP **MCP Connector Server** (`POST /mcp`) + OpenAPI 3.1 Custom API so any Sarvam Cowork agent (`indus.sarvam.ai`) audits household finances autonomously | `POST /mcp`, `GET /.well-known/mcp.json`, `GET /openapi.json` | `worker/src/sarvam-studio.js` |
+## Live Links & Verification
 
----
-
-## Core Product Features
-
-- **Minimal Light SaaS Experience:** Editorial light interface (`#FFFFFF` / `#FAFAFA`, emerald `#059669` accent, zero dark themes), full signup/login with PBKDF2-SHA256 + `HttpOnly` sessions, and 1-click Demo Household onboarding.
-- **Multi-Modal Bill Leak Auditor:** Upload receipt photos (Gemma 4 Vision), PDFs (Document AI), pasted text, or dictated voice notes (Sarvam Dictate v2 + Saaras v4). Detects illegal 10% service charges, GST-on-service-charge errors, and duplicate items.
-- **Live Merchant Negotiation Roleplay & Samvaad Voice Agent:** Rehearse asking a restaurant manager for a CCPA refund by voice (`sarvam-105b-conversations` + `Bulbul v3`) or export the Samvaad Voice Agent spec wired to Lekha's live D1 tool webhook.
-- **Recurring Subscription Trap Radar:** Tracks recurring household OTT, gym, and SaaS renewals in D1 and flags zombie subscriptions or overlapping bundles with Sarvam 105B + Prism.
-- **Telegram & WhatsApp Bot Hub + Live Sandbox:** Real Telegram Bot API webhook (`/api/webhook/telegram/:secret`) plus an interactive in-app Bot Sandbox that audits messages, persists bills to D1, and speaks Hindi/regional replies via Bulbul v3.
-- **Content Studio Voice Cloning & Dubbing:** Clone a household voice (`POST /voices/create` & `/voices/clone/stream`) or launch a multilingual Dubbing API job (`POST /dubbing/jobs`) for Savings Flex updates and refund notices.
-- **Sarvam Cowork MCP Server & Developer API:** Generate SHA-256 hashed Bearer API keys (`lk_live_...`), connect `https://lekha.ranjeetrdhumal.workers.dev/mcp` directly in **Sarvam Cowork → Connectors → Add Connector**, or export the household ledger to CSV.
+| Resource | URL |
+|---|---|
+| **Live Production Web App** | https://lekha.ranjeetrdhumal.workers.dev |
+| **Stranger Test iPhone Walkthrough (MP4)** | https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4 |
+| **Product Demo Video (MP4)** | https://lekha.ranjeetrdhumal.workers.dev/assets/demo.mp4 |
+| **Sarvam Cowork MCP Server (JSON-RPC 2.0)** | `POST https://lekha.ranjeetrdhumal.workers.dev/mcp` |
+| **Sarvam Cowork Discovery Manifest** | https://lekha.ranjeetrdhumal.workers.dev/.well-known/mcp.json |
+| **OpenAPI 3.1 Specification** | https://lekha.ranjeetrdhumal.workers.dev/openapi.json |
+| **Cowork Agent Definition** | [`cowork/lekha-cfo-agent.json`](./cowork/lekha-cfo-agent.json) |
+| **System Architecture** | [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) |
 
 ---
 
-## Connecting Lekha to Sarvam Cowork
+## Why Lekha Exists
 
-1. Open [Lekha](https://lekha.ranjeetrdhumal.workers.dev/app) (or click **Demo Household**) and generate a Bearer API key (`lk_live_...`).
-2. In **Sarvam Cowork** (`https://indus.sarvam.ai/indus`), open **Connectors → Add Connector**.
-3. Enter Server URL: `https://lekha.ranjeetrdhumal.workers.dev/mcp` and choose **Your Own Key** (`Authorization: Bearer lk_live_...`).
-4. Available MCP tools: `lekha_audit_bill`, `lekha_savings_summary`, `lekha_list_bills`, `lekha_audit_subscriptions`, `lekha_semantic_search`, `lekha_draft_refund_notice`.
+India processes over 15 billion UPI payments every month, and frictionless 1-tap checkout has erased the psychological pain of paying. Traditional expense trackers only report the damage weeks later via pie charts nobody opens.
+
+Lekha flips personal finance from **post-mortem tracking** to **pre-spend behavioral interception**:
+
+1. **Voice-First Pre-Spend Pause Orb (`POST /api/intercept`)** — Tap and speak for 3 seconds (e.g., *"₹4,999 sneakers"* or *"₹650 late-night Swiggy"*). Lekha transcribes via **Sarvam Saaras v4**, calculates exact **hours of your life**, **days added to your savings goal**, and **5-year 12% SIP opportunity cost** via **Sarvam 105B**, and speaks back immediately via **Sarvam Bulbul v3** in your chosen persona (*Strict Marathi Aai*, *Blunt Puneri Friend*, or *Calm Wealth Coach*).
+2. **24-Hour Cool-Off Vault (`GET/POST/PATCH /api/vault`)** — One tap locks an impulse into a 24-hour countdown timer (+250 XP). When 24 hours pass, users tap **"Didn't Buy — Bank ₹4,999"** to convert resisted impulses into verified savings.
+3. **Zero-Form Voice Daily Runway (`GET /api/runway`, `POST /api/voice-log`)** — No categories, no forms. Speak your spend or tap a 1-tap skip chip (`+₹500 skipped impulse cart`) and watch your safe-to-spend Daily Runway dial adjust live with celebratory feedback.
+4. **Full Indian Bill-Leak & Subscription Auditor + Refund Advocate** — Upload crumpled restaurant bills, pharmacy invoices, or UPI PDFs (**Document AI + Vision**) to catch CCPA-violating service charges, hidden GST errors, and zombie subscriptions, then rehearse refund calls live with **Sarvam Voice Agents**.
+
+---
+
+## All 11 Sarvam AI Products Integrated (End-to-End)
+
+Every single one of the 11 Sarvam AI products plays a live, functional role in Lekha's codebase — zero stubbing:
+
+| # | Sarvam AI Product | Role in Lekha | Live Endpoint / Code Path |
+|---|---|---|---|
+| 1 | **Sarvam 105B** | Pre-spend impulse reality checks, Indian bill/receipt leak auditing, CCPA dispute letter drafting, and daily financial coaching | `worker/src/sarvam.js` → `POST /api/intercept`, `/api/bills/audit`, `/api/coach` |
+| 2 | **Token Factory** | High-throughput structured JSON extraction for itemized bills, recurring subscription trap detection, and voice spend parsing | `worker/src/sarvam.js` → `POST /api/voice-log`, `/api/subscriptions/scan` |
+| 3 | **Sarvam Prism** | Multi-turn persona & merchant negotiation intelligence powering Strict Marathi Aai, Blunt Puneri Friend, and Calm Wealth Coach | `worker/src/sarvam.js` → `POST /api/intercept`, `/api/disputes/roleplay` |
+| 4 | **Saaras** | Universal browser & iOS Safari speech-to-text (`saaras:v3` / v4) via `MediaRecorder` so voice works across every mobile & desktop browser | `worker/src/index.js` → `POST /api/stt` |
+| 5 | **Bulbul** | Natural Indian neural voice synthesis (`bulbul:v3`) speaking pre-spend interventions and refund rehearsals in 11 Indian languages | `worker/src/sarvam.js` → `POST /api/tts`, `/api/intercept` |
+| 6 | **Dictate** | Rapid hands-free voice ledger capture on the Daily Runway ("spent 180 on chai and auto") without touching a form | `worker/public/app.js` + `POST /api/stt` + `POST /api/voice-log` |
+| 7 | **Mayura / Sarvam Translate** | Real-time localization of interventions, dispute letters, and savings summaries across **11 Indian languages** (`en`, `hi`, `mr`, `ta`, `te`, `kn`, `ml`, `bn`, `gu`, `pa`, `or`) | `worker/src/sarvam.js` → `POST /api/translate` |
+| 8 | **Document AI** | Extracts line items, GST splits, illegal service charges, and duplicate fees from Indian restaurant receipts, pharmacy bills, and bank PDFs | `worker/src/sarvam.js` → `POST /api/bills/audit` |
+| 9 | **Voice Agents** | Live interactive merchant refund negotiation simulator and conversational pre-spend voice coach | `worker/src/index.js` → `POST /api/disputes/roleplay`, `/api/intercept` |
+| 10 | **Content Studio** | Generates shareable multilingual Savings Scorecards, WhatsApp/Telegram family accountability digests, and dispute packets | `worker/src/index.js` → `GET /api/export/csv`, `/api/family/digest` |
+| 11 | **Cowork** | Full **Sarvam Cowork MCP Server** (JSON-RPC 2.0) + Discovery Manifest + OpenAPI 3.1 spec + `lekha-cfo-agent.json` exposing Lekha's impulse interceptor, Cool-Off Vault, Daily Runway, and Bill Auditor as autonomous Cowork tools | `worker/src/index.js` → `POST /mcp`, `GET /.well-known/mcp.json`, `GET /openapi.json`, [`cowork/lekha-cfo-agent.json`](./cowork/lekha-cfo-agent.json) |
+
+---
+
+## Connecting Lekha to Sarvam Cowork (Live MCP Server)
+
+Lekha ships a production-ready **Model Context Protocol (MCP)** server and agent definition specifically built for **Sarvam Cowork**:
+
+- **Discovery Manifest:** `https://lekha.ranjeetrdhumal.workers.dev/.well-known/mcp.json`
+- **JSON-RPC 2.0 Endpoint:** `POST https://lekha.ranjeetrdhumal.workers.dev/mcp`
+- **OpenAPI 3.1 Schema:** `https://lekha.ranjeetrdhumal.workers.dev/openapi.json`
+- **Cowork Agent Spec:** [`cowork/lekha-cfo-agent.json`](./cowork/lekha-cfo-agent.json)
+
+### Exposed Cowork MCP Tools
+
+1. `lekha_intercept_spend` — Runs a 3-second pre-spend reality check (life-hours, goal delay, 5-year SIP value, persona script in 11 Indian languages).
+2. `lekha_vault_lock` — Locks an impulse item into the user's 24-Hour Cool-Off Vault in Cloudflare D1.
+3. `lekha_audit_bill` — Audits Indian restaurant, pharmacy, or UPI bills for CCPA-violating service charges and overcharges.
+4. `lekha_runway_summary` — Returns the user's real-time Daily Runway, safe-to-spend balance, and resisted impulse savings.
+
+### Verify Live Cowork MCP Tools via `curl`
+
+```bash
+# Inspect Cowork MCP discovery manifest
+curl -s https://lekha.ranjeetrdhumal.workers.dev/.well-known/mcp.json | jq .
+
+# List live MCP tools over JSON-RPC 2.0
+curl -s -X POST https://lekha.ranjeetrdhumal.workers.dev/mcp \
+  -H "Content-Type: application/json" \
+  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | jq .
+```
+
+---
+
+## System Architecture
+
+```mermaid
+flowchart LR
+    U["User (iPhone Safari / Desktop / Telegram / WhatsApp / Sarvam Cowork)"] --> CF["Cloudflare Worker Edge API\n(lekha.ranjeetrdhumal.workers.dev)"]
+    CF --> D1[("Cloudflare D1 SQLite\n12 Tables: users, sessions, cooloff_vault,\ndaily_logs, bills, budgets, subscriptions, disputes")]
+    CF --> S1["Sarvam Saaras v4 + Dictate\n(Universal MediaRecorder STT)"]
+    CF --> S2["Sarvam 105B + Token Factory + Prism\n(Pre-Spend Math, Personas & Bill Audit)"]
+    CF --> S3["Sarvam Bulbul v3 + Voice Agents\n(11-Language Spoken Interventions)"]
+    CF --> S4["Sarvam Document AI + Mayura Translate\n(Receipt OCR & 11-Lang Localization)"]
+    CF --> S5["Sarvam Cowork MCP Server + Content Studio\n(/mcp, /.well-known/mcp.json, /openapi.json)"]
+```
+
+---
+
+## Real-World Stranger Test & 7 Live iPhone Safari Fixes (Checkpoint 3)
+
+On Day 3, we handed Lekha cold to a first-time tester on iPhone Safari (no instructions) and recorded the full session ([watch silent recording](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)). Within 2 minutes we uncovered 7 real mobile edge cases and shipped all 7 fixes live to production (`commits 26ba78b, f782b59, 039d527`):
+
+1. **iOS Safari Microphone Support:** Replaced browser-only `SpeechRecognition` with universal `MediaRecorder` → `POST /api/stt` (Sarvam Saaras) on both the Pause Orb and Runway mic.
+2. **Marathi Persona Language Sync:** Synced `persona` + `language` mapping so *Strict Marathi Aai* always generates and speaks authentic Marathi instead of falling back to Hindi.
+3. **Spoken-to-Card Transcript Parity:** Wired the intervention card to render the exact `reply_local || reply_english` script spoken by Bulbul v3.
+4. **iOS Replay Voice Playback:** Switched Replay Voice to Blob URL audio playback with clean state reset so repeated replays work reliably on iOS Safari.
+5. **Orb Long-Press Hygiene:** Added `user-select: none` and `-webkit-touch-callout: none` on `.orb-core` to block iOS Copy/Search popups.
+6. **Quick-Log Confetti Debounce:** Added a 2.5-second `Logged ✓` cooldown on quick-log chips after our tester tapped the celebratory `+₹500 skipped` chip 5 times in a row.
+7. **In-Place CSV Export & Smooth Validation:** Switched CSV export to in-place `download="lekha-ledger.csv"` (eliminating blank iOS Safari tabs) and added `novalidate` on voice logging.
+
+---
+
+## Local Development, Testing & Deployment
+
+### Prerequisites
+- Node.js 20+
+- Cloudflare Wrangler CLI (`npx wrangler`)
+- A Sarvam AI API key (`SARVAM_API_KEY`)
+
+### 1. Clone & Configure
+
+```bash
+git clone https://github.com/ranjeetds/lekha.git
+cd lekha/worker
+cp ../.env.example .dev.vars
+# Add SARVAM_API_KEY=your_key to .dev.vars
+```
+
+### 2. Run Automated Tests (14/14 Passing)
+
+```bash
+cd worker
+npm test
+```
+
+### 3. Run Locally with Cloudflare D1
+
+```bash
+npx wrangler d1 migrations apply lekha-db --local
+npx wrangler dev
+```
+
+### 4. Deploy to Production
+
+```bash
+npx wrangler secret put SARVAM_API_KEY
+npx wrangler deploy
+```
 
 ---
 
@@ -61,41 +163,30 @@ Indian households quietly lose **₹15,000–₹25,000/year** to illegal mandato
 
 ```text
 lekha/
-├── worker/
-│   ├── src/
-│   │   ├── index.js          # Cloudflare Worker router, D1 queries, Telegram webhooks, MCP & API routes
-│   │   ├── sarvam.js         # Core 7 Sarvam AI integrations (105B, Token Factory, Prism, Saaras, Bulbul, Mayura, Doc AI)
-│   │   ├── sarvam-studio.js  # Extended 4 Sarvam AI integrations (Dictate v2, Samvaad Voice Agents, Content Studio, Cowork MCP)
-│   │   ├── auth.js           # PBKDF2-SHA256 auth, HttpOnly sessions, starter data seeding
-│   │   ├── landing.js        # Minimal light editorial landing & auth pages
-│   │   └── ui.js             # Full SaaS dashboard (Auditor, Ledger, Negotiate, Subscriptions, Bots, Flex Card)
-│   ├── public/assets/        # Static assets (lekha-hero.jpg, demo.mp4)
-│   ├── tests/lekha.test.mjs  # Automated Node test suite (auth, languages, Cowork MCP, Samvaad tools)
-│   ├── package.json
-│   └── wrangler.toml
-├── docs/ARCHITECTURE.md      # System architecture, Mermaid diagram, D1 schema & security model
-├── .github/workflows/ci.yml  # GitHub Actions CI (syntax check + automated test suite)
-└── LICENSE                   # MIT License
+├── README.md                          # Complete product, 11-product Sarvam & Cowork guide
+├── LICENSE                            # MIT License
+├── .env.example                       # Environment variable template
+├── cowork/
+│   └── lekha-cfo-agent.json           # Sarvam Cowork autonomous CFO agent manifest
+├── docs/
+│   ├── ARCHITECTURE.md                # Full edge, D1, and 11-product Sarvam architecture
+│   └── screenshots/                   # Live editorial UI screenshots (Landing, Pause, Runway, Vault)
+└── worker/
+    ├── wrangler.toml                  # Cloudflare Worker + D1 binding config
+    ├── package.json                   # Test & deploy scripts
+    ├── src/
+    │   ├── index.js                   # Edge API, Auth, Pause, Runway, Vault, STT, & Cowork /mcp
+    │   ├── sarvam.js                  # All Sarvam AI integrations (105B, Saaras, Bulbul, Mayura, Doc AI)
+    │   └── schema.sql                 # 12-table Cloudflare D1 SQLite schema
+    ├── public/
+    │   ├── index.html                 # Warm Alabaster Editorial landing + app shell
+    │   ├── styles.css                 # Minimal editorial design system (light mode only)
+    │   ├── app.js                     # Universal MediaRecorder voice, Pause Orb, Runway & Vault UI
+    │   └── assets/                    # Live demo MP4 & Stranger Test silent MP4
+    └── tests/                         # 14 automated unit & integration tests
 ```
 
 ---
-
-## Local Development, Testing & Deployment
-
-```bash
-cd worker
-
-# 1. Run syntax checks and automated tests
-npm run check
-npm test
-
-# 2. Run locally with Cloudflare Wrangler
-npx wrangler secret put SARVAM_API_KEY
-npm run dev
-
-# 3. Deploy to Cloudflare Workers
-npm run deploy
-```
 
 ## License
 
