@@ -18,15 +18,25 @@
     return window.__lekhaBridge || {};
   }
 
-  function buddyHeaders() {
-    const h = { "content-type": "application/json" };
+  function getScopedBuddyKey() {
     const b = bridge();
-    if (typeof b.getBuddyKey === "function" && b.getBuddyKey()) {
-      h["x-buddy-key"] = b.getBuddyKey();
-    } else if (window.location.pathname.startsWith("/demo")) {
-      h["x-buddy-key"] = "demo-default";
+    if (typeof b.getGuestKey === "function") return b.getGuestKey();
+    const isDemo = document.body?.dataset?.lekhaMode === "demo" || window.location.pathname.startsWith("/demo");
+    const storageKey = isDemo ? "lekha_demo_key" : "lekha_app_key";
+    const prefix = isDemo ? "demo:" : "user:";
+    let k = localStorage.getItem(storageKey);
+    if (!k || !k.startsWith(prefix)) {
+      k = prefix + Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
+      localStorage.setItem(storageKey, k);
     }
-    return h;
+    return k;
+  }
+
+  function buddyHeaders() {
+    return {
+      "content-type": "application/json",
+      "x-buddy-key": getScopedBuddyKey(),
+    };
   }
 
   function fmtInr(paise) {
