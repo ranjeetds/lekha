@@ -1,12 +1,13 @@
 import {
   SARVAM_BASE,
   LANGUAGES,
-  scoreWithPrism,
   translateMayura,
   synthesizeBulbul,
 } from "./sarvam.js";
 import { annotateReceiptLines } from "./v3-recovery.js";
 import { randomId } from "./auth.js";
+
+export const SARVAM_CHAT_MODEL = "sarvam-105b-conversations";
 
 export const ISLAND_MILESTONES = [
   {
@@ -148,7 +149,86 @@ export const MONEY_IQ_QUESTIONS = [
   },
 ];
 
-let buddyTablesReady = false;
+// Normalize all 9 Indian script digit blocks (Devanagari, Bengali, Gurmukhi, Gujarati, Odia, Tamil, Telugu, Kannada, Malayalam) to ASCII 0-9
+const INDIC_ZERO_CODES = [
+  0x0966, // Devanagari (०-९)
+  0x09e6, // Bengali (০-৯)
+  0x0a66, // Gurmukhi (੦-੯)
+  0x0ae6, // Gujarati (૦-૯)
+  0x0b66, // Odia (୦-୯)
+  0x0be6, // Tamil (௦-௯)
+  0x0c66, // Telugu (౦-౯)
+  0x0ce6, // Kannada (೦-೯)
+  0x0d66, // Malayalam (൦-൯)
+];
+
+export function normalizeIndicNumerals(input) {
+  const s = String(input || "");
+  let out = "";
+  for (let i = 0; i < s.length; i++) {
+    const code = s.charCodeAt(i);
+    let replaced = false;
+    for (let j = 0; j < INDIC_ZERO_CODES.length; j++) {
+      const zero = INDIC_ZERO_CODES[j];
+      if (code >= zero && code <= zero + 9) {
+        out += String(code - zero);
+        replaced = true;
+        break;
+      }
+    }
+    if (!replaced) out += s[i];
+  }
+  return out;
+}
+
+const MARATHI_CUES =
+  /(कॅबने|जायला|लागतील|बसने|वाचतील|होईल|करू|घेऊ|गेलो|गेले|किती|आणि|आहे|आहेत|नाही|मला|माझ्या|तुमची|बचत|खर्च|जेवण|घरी|स्वयंपाक|गोव्यासाठी|बाजूला|ठेवलेत|तर)/u;
+const DEVANAGARI_RE = /[\u0900-\u097F]/;
+
+export function detectUtteranceLanguage(text, requestedLanguage = "hi-IN") {
+  const raw = String(text || "");
+  const validReq = LANGUAGES[requestedLanguage] ? requestedLanguage : "hi-IN";
+  if (DEVANAGARI_RE.test(raw)) {
+    if (MARATHI_CUES.test(raw)) return "mr-IN";
+    if (validReq === "mr-IN") return "mr-IN";
+    return "hi-IN";
+  }
+  return validReq;
+}
+
+export function extractComparisonNumbers(text) {
+  const normalized = normalizeIndicNumerals(text).replace(/(d),(?=d{2,3})/g, "$1");
+  const matches = normalized.match(/\d+(?:\.\d+)?/g) || [];
+  const nums = matches
+    .map((m) => Math.round(Number(m)))
+    .filter((n) => Number.isFinite(n) && n > 0 && n <= 10000000);
+  // Deduplicate adjacent identical numbers while preserving order
+  const unique = [];
+  for (const n of nums) {
+    if (!unique.includes(n)) unique.push(n);
+  }
+  if (unique.length >= 2) {
+    const expensive = Math.max(unique[0], unique[1]);
+    const cheap = Math.min(unique[0], unique[1]);
+    const diff = expensive - cheap;
+    return {
+      is_comparison: diff > 0,
+      amounts: unique,
+      expensive,
+      cheap,
+      diff,
+      primary_spend: expensive,
+    };
+  }
+  return {
+    is_comparison: false,
+    amounts: unique,
+    expensive: unique[0] || 0,
+    cheap: 0,
+    diff: 0,
+    primary_spend: unique[0] || 0,
+  };
+}
 
 export async function ensureBuddyTables(db) {
   if (!db) return;
@@ -159,6 +239,7 @@ export async function ensureBuddyTables(db) {
       goal_target REAL NOT NULL DEFAULT 10000,
       saved_amount REAL NOT NULL DEFAULT 4750,
       streak_days INTEGER NOT NULL DEFAULT 4,
+      last_save_date TEXT,
       island_stage INTEGER NOT NULL DEFAULT 1,
       xp INTEGER NOT NULL DEFAULT 450,
       persona TEXT NOT NULL DEFAULT 'hype',
@@ -175,6 +256,15 @@ export async function ensureBuddyTables(db) {
       save_amount REAL NOT NULL,
       category TEXT NOT NULL DEFAULT 'Food & Dining',
       status TEXT NOT NULL DEFAULT 'active',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )`,
+    `CREATE TABLE IF NOT EXISTS buddy_commitments (
+      id TEXT PRIMARY KEY,
+      user_key TEXT NOT NULL,
+      amount REAL NOT NULL,
+      source TEXT NOT NULL,
+      mission_id TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )`,
     `CREATE TABLE IF NOT EXISTS buddy_quiz_scores (
@@ -208,7 +298,8 @@ export async function ensureBuddyTables(db) {
   for (const sql of stmts) {
     await db.prepare(sql).run().catch(() => {});
   }
-  buddyTablesReady = true;
+  // Safe additive migration for existing D1 databases
+  await db.prepare("ALTER TABLE buddy_state ADD COLUMN last_save_date TEXT").run().catch(() => {});
 }
 
 function safeParseJson(raw, fallback) {
@@ -228,6 +319,23 @@ export function computeIslandStage(savedAmount, goalTarget) {
     if (pct >= m.pct) stage = m;
   }
   return { pct: Math.round(pct * 10) / 10, stage };
+}
+
+export function computeNextMilestone(savedAmount, goalTarget) {
+  const target = Math.max(500, Math.round(Number(goalTarget || 10000)));
+  const saved = Math.round(Number(savedAmount || 0));
+  for (const m of ISLAND_MILESTONES) {
+    const thresholdInr = Math.round((target * m.pct) / 100);
+    if (saved < thresholdInr) {
+      return {
+        ...m,
+        threshold_inr: thresholdInr,
+        remaining_inr: Math.max(0, thresholdInr - saved),
+        unlocked: false,
+      };
+    }
+  }
+  return null;
 }
 
 export function getBuddyUserKey(request, user) {
@@ -336,12 +444,13 @@ export async function seedBuddyForUser(db, userKey) {
 export async function getBuddyStatePayload(db, userKey) {
   await seedBuddyForUser(db, userKey);
 
-  const [stateRow, missionsRes, wishlistRes, gardenRes, quizRes] = await Promise.all([
+  const [stateRow, missionsRes, wishlistRes, gardenRes, quizRes, commitmentsRes] = await Promise.all([
     db.prepare("SELECT * FROM buddy_state WHERE user_key = ?").bind(userKey).first().catch(() => null),
     db.prepare("SELECT * FROM buddy_missions WHERE user_key = ? ORDER BY created_at ASC").bind(userKey).all().catch(() => ({ results: [] })),
     db.prepare("SELECT * FROM buddy_wishlist WHERE user_key = ? ORDER BY created_at DESC").bind(userKey).all().catch(() => ({ results: [] })),
     db.prepare("SELECT * FROM shared_garden WHERE user_key = ? ORDER BY contributed_amount DESC").bind(userKey).all().catch(() => ({ results: [] })),
     db.prepare("SELECT MAX(score) as best_score, COUNT(*) as attempts FROM buddy_quiz_scores WHERE user_key = ?").bind(userKey).first().catch(() => null),
+    db.prepare("SELECT * FROM buddy_commitments WHERE user_key = ? AND status = 'pending' ORDER BY created_at DESC").bind(userKey).all().catch(() => ({ results: [] })),
   ]);
 
   const row = stateRow || {
@@ -350,6 +459,7 @@ export async function getBuddyStatePayload(db, userKey) {
     goal_target: 10000,
     saved_amount: 4750,
     streak_days: 4,
+    last_save_date: null,
     island_stage: 1,
     xp: 450,
     persona: "hype",
@@ -361,22 +471,19 @@ export async function getBuddyStatePayload(db, userKey) {
   const savedAmount = Math.round(Number(row.saved_amount || 0));
   const goalTarget = Math.max(500, Math.round(Number(row.goal_target || 10000)));
   const { pct, stage } = computeIslandStage(savedAmount, goalTarget);
-  const unlockedIds = safeParseJson(row.unlocked_milestones_json, ["sandy_shore"]);
   const stampIds = safeParseJson(row.stamps_json, ["first_acorn", "streak_4"]);
 
   const missions = missionsRes?.results || [];
-  let activeMission = missions.find((m) => m.status === "active") || missions.find((m) => m.status === "queued") || {
-    id: "msn_default",
-    title: "Cook dinner at home",
-    description: `Put ₹250 towards ${row.goal_name || "Goa"}.`,
-    save_amount: 250,
-    category: "Food & Dining",
-    status: "active",
-  };
+  const completedMissions = missions.filter((m) => m.status === "completed");
+  // Never resurrect a completed mission as active!
+  const activeMission =
+    missions.find((m) => m.status === "active") ||
+    missions.find((m) => m.status === "queued") ||
+    null;
 
   const milestones = ISLAND_MILESTONES.map((m) => {
     const thresholdInr = Math.round((goalTarget * m.pct) / 100);
-    const unlocked = pct >= m.pct || unlockedIds.includes(m.id);
+    const unlocked = savedAmount >= thresholdInr;
     return {
       ...m,
       threshold_inr: thresholdInr,
@@ -390,7 +497,7 @@ export async function getBuddyStatePayload(db, userKey) {
     unlocked: stampIds.includes(s.id),
   }));
 
-  const nextMilestone = milestones.find((m) => !m.unlocked) || null;
+  const nextMilestone = computeNextMilestone(savedAmount, goalTarget);
   const garden = gardenRes?.results || [];
   const gardenTotal = garden.reduce((acc, g) => acc + Number(g.contributed_amount || 0), 0);
 
@@ -403,6 +510,7 @@ export async function getBuddyStatePayload(db, userKey) {
     remaining_amount: Math.max(0, goalTarget - savedAmount),
     progress_pct: pct,
     streak_days: Number(row.streak_days || 4),
+    last_save_date: row.last_save_date || null,
     island_stage: stage.stage,
     current_island: stage,
     next_milestone: nextMilestone,
@@ -410,7 +518,9 @@ export async function getBuddyStatePayload(db, userKey) {
     persona: row.persona || "hype",
     language: row.language || "hi-IN",
     active_mission: activeMission,
+    completed_missions_count: completedMissions.length,
     missions,
+    pending_commitments: commitmentsRes?.results || [],
     milestones,
     stamps,
     wishlist: wishlistRes?.results || [],
@@ -421,12 +531,54 @@ export async function getBuddyStatePayload(db, userKey) {
   };
 }
 
+export async function createPendingCommitment(db, userKey, payload = {}) {
+  await getBuddyStatePayload(db, userKey);
+  const amount = Math.max(10, Math.min(500000, Math.round(Number(payload.amount || 0))));
+  if (!amount) {
+    return { ok: false, status: 400, error: "Valid saving amount required" };
+  }
+  const source = String(payload.source || "Pending saving commitment").slice(0, 140);
+  const missionId = payload.mission_id ? String(payload.mission_id) : null;
+  const id = randomId("cmt");
+  await db
+    .prepare(
+      `INSERT INTO buddy_commitments (id, user_key, amount, source, mission_id, status)
+       VALUES (?, ?, ?, ?, ?, 'pending')`,
+    )
+    .bind(id, userKey, amount, source, missionId)
+    .run()
+    .catch(() => {});
+
+  const state = await getBuddyStatePayload(db, userKey);
+  return { ok: true, id, credited: 0, state };
+}
+
 export async function recordBuddySave(db, userKey, payload = {}) {
+  // Enforce explicit user confirmation before crediting any savings
+  if (payload.confirmed !== true) {
+    return {
+      ok: false,
+      status: 400,
+      error: "Explicit user confirmation required before crediting savings (pass confirmed: true).",
+    };
+  }
+
   const before = await getBuddyStatePayload(db, userKey);
   const amount = Math.max(10, Math.min(500000, Math.round(Number(payload.amount || 250))));
-  const source = String(payload.source || "Confirmed saving").slice(0, 120);
-  const missionId = payload.mission_id ? String(payload.mission_id) : null;
+  const source = String(payload.source || "Confirmed saving").slice(0, 140);
+  let missionId = payload.mission_id ? String(payload.mission_id) : null;
   const wishlistId = payload.wishlist_id ? String(payload.wishlist_id) : null;
+  const commitmentId = payload.commitment_id ? String(payload.commitment_id) : null;
+
+  // If user confirmed a cooking/dinner save from Ask Buddy while the active mission is cooking dinner, mark that mission completed too
+  if (
+    !missionId &&
+    before.active_mission &&
+    /cook|dinner|tiffin|home|khana|jevan/i.test(source) &&
+    /cook|dinner|tiffin/i.test(before.active_mission.title || "")
+  ) {
+    missionId = before.active_mission.id;
+  }
 
   const newSaved = before.saved_amount + amount;
   const { pct: newPct, stage: newStage } = computeIslandStage(newSaved, before.goal_target);
@@ -435,7 +587,8 @@ export async function recordBuddySave(db, userKey, payload = {}) {
   const prevUnlocked = new Set(before.milestones.filter((m) => m.unlocked).map((m) => m.id));
   let newlyUnlocked = null;
   for (const m of ISLAND_MILESTONES) {
-    if (newPct >= m.pct && !prevUnlocked.has(m.id)) {
+    const thresholdInr = Math.round((before.goal_target * m.pct) / 100);
+    if (newSaved >= thresholdInr && !prevUnlocked.has(m.id)) {
       prevUnlocked.add(m.id);
       newlyUnlocked = m;
     }
@@ -457,12 +610,15 @@ export async function recordBuddySave(db, userKey, payload = {}) {
 
   const xpGain = 50 + (newlyUnlocked ? 120 : 0);
   const newXp = before.xp + xpGain;
-  const newStreak = Math.max(before.streak_days, 4) + (before.saved_amount === 4750 ? 1 : 0);
+
+  // Increment streak at most once per calendar day (UTC+5:30 IST date)
+  const istToday = new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+  const newStreak = before.last_save_date === istToday ? before.streak_days : before.streak_days + 1;
 
   await db
     .prepare(
       `UPDATE buddy_state
-       SET saved_amount = ?, island_stage = ?, xp = ?, streak_days = ?, stamps_json = ?, unlocked_milestones_json = ?, updated_at = CURRENT_TIMESTAMP
+       SET saved_amount = ?, island_stage = ?, xp = ?, streak_days = ?, last_save_date = ?, stamps_json = ?, unlocked_milestones_json = ?, updated_at = CURRENT_TIMESTAMP
        WHERE user_key = ?`,
     )
     .bind(
@@ -470,6 +626,7 @@ export async function recordBuddySave(db, userKey, payload = {}) {
       newStage.stage,
       newXp,
       newStreak,
+      istToday,
       JSON.stringify(Array.from(stamps)),
       JSON.stringify(Array.from(prevUnlocked)),
       userKey,
@@ -505,6 +662,14 @@ export async function recordBuddySave(db, userKey, payload = {}) {
     }
   }
 
+  if (commitmentId) {
+    await db
+      .prepare("UPDATE buddy_commitments SET status = 'confirmed' WHERE id = ? AND user_key = ?")
+      .bind(commitmentId, userKey)
+      .run()
+      .catch(() => {});
+  }
+
   if (wishlistId) {
     await db
       .prepare("UPDATE buddy_wishlist SET status = 'banked' WHERE id = ? AND user_key = ?")
@@ -526,59 +691,64 @@ export async function recordBuddySave(db, userKey, payload = {}) {
 
   return {
     ok: true,
+    confirmed: true,
     amount_saved: amount,
     source,
     xp_earned: xpGain,
     previous_pct: oldPct,
     new_pct: newPct,
     unlocked_milestone: newlyUnlocked,
+    next_milestone: after.next_milestone,
     badge_text: newlyUnlocked?.badge || after.current_island.badge,
     island_image: newlyUnlocked?.image || after.current_island.image,
     stamp_earned: stampEarned,
     celebration_headline: headline,
-    celebration_subhead: `₹${amount.toLocaleString("en-IN")} set aside`,
+    celebration_subhead: `₹${amount.toLocaleString("en-IN")} confirmed & set aside`,
     state: after,
   };
 }
 
 export async function rerollBuddyMission(db, userKey, apiKey) {
   const current = await getBuddyStatePayload(db, userKey);
+  const completedTitles = new Set((current.missions || []).filter((m) => m.status === "completed").map((m) => m.title));
   const pool = [
     { title: "Brew filter coffee at home", description: `Skip the ₹250 café cup and put ₹200 towards ${current.goal_name}.`, save_amount: 200, category: "Café" },
     { title: "Take metro instead of cab", description: `Beat surge pricing and bank ₹180 towards ${current.goal_name}.`, save_amount: 180, category: "Transport" },
-    { title: "Skip midnight Swiggy craving", description: `Make maggi or dal khichdi and save ₹350.`, save_amount: 350, category: "Impulse" },
+    { title: "Skip midnight Swiggy craving", description: `Make dal khichdi at home and save ₹350.`, save_amount: 350, category: "Impulse" },
     { title: "Audit & cancel 1 unused OTT sub", description: `Stop a forgotten ₹299 UPI autopay mandate today.`, save_amount: 299, category: "Subscriptions" },
-    { title: "Pack office dabba today", description: `Skip ₹320 food-court lunch and put ₹240 in Goa fund.`, save_amount: 240, category: "Food & Dining" },
-    { title: "Cook dinner at home", description: `Put ₹250 towards ${current.goal_name}.`, save_amount: 250, category: "Food & Dining" },
-  ];
+    { title: "Pack office dabba today", description: `Skip ₹320 food-court lunch and put ₹240 in ${current.goal_name}.`, save_amount: 240, category: "Food & Dining" },
+    { title: "Use public bus for one commute", description: `Swap a surge cab for bus/metro and save ₹240.`, save_amount: 240, category: "Transport" },
+  ].filter((p) => p.title !== current.active_mission?.title && !completedTitles.has(p.title));
 
-  let picked = pool.find((p) => p.title !== current.active_mission?.title) || pool[0];
-  const randomIdx = Math.floor(Math.random() * pool.length);
-  if (pool[randomIdx].title !== current.active_mission?.title) {
-    picked = pool[randomIdx];
-  }
+  let picked = pool[Math.floor(Math.random() * pool.length)] || {
+    title: "Skip one impulse online order",
+    description: `Put ₹250 towards ${current.goal_name}.`,
+    save_amount: 250,
+    category: "Impulse",
+  };
 
-  // Try Sarvam 105B for a fresh Indian household mission if API key present
+  let sarvamLive = false;
   if (apiKey) {
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 3800);
+      const timer = setTimeout(() => ctrl.abort(), 6000);
       const resp = await fetch(`${SARVAM_BASE}/v1/chat/completions`, {
         method: "POST",
         headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
         signal: ctrl.signal,
         body: JSON.stringify({
-          model: "sarvam-105b",
-          temperature: 0.7,
-          max_tokens: 140,
+          model: SARVAM_CHAT_MODEL,
+          temperature: 0.6,
+          max_tokens: 200,
           messages: [
             {
               role: "system",
-              content: "Generate ONE short, practical Indian daily savings mission as strict JSON: {\"title\": \"max 5 words\", \"description\": \"max 9 words\", \"save_amount\": integer between 120 and 450, \"category\": \"Food|Transport|Café|Subscriptions|Impulse\"}. Do not repeat the current mission.",
+              content:
+                'Generate ONE short, practical Indian daily savings mission as strict JSON ONLY: {"title": "max 5 words", "description": "max 9 words", "save_amount": integer between 120 and 450, "category": "Food|Transport|Café|Subscriptions|Impulse"}. Do not repeat any completed or current mission.',
             },
             {
               role: "user",
-              content: `Goal: ${current.goal_name}. Current mission to replace: ${current.active_mission?.title || "Cook dinner at home"}.`,
+              content: `Goal: ${current.goal_name}. Avoid: ${[current.active_mission?.title, ...completedTitles].filter(Boolean).join(", ") || "none"}.`,
             },
           ],
         }),
@@ -597,11 +767,12 @@ export async function rerollBuddyMission(db, userKey, apiKey) {
               save_amount: Math.min(1000, Math.max(80, Math.round(Number(parsed.save_amount)))),
               category: String(parsed.category || "Lifestyle").slice(0, 30),
             };
+            sarvamLive = true;
           }
         }
       }
     } catch {
-      // keep fast fallback
+      // keep non-repeated pool fallback
     }
   }
 
@@ -622,153 +793,308 @@ export async function rerollBuddyMission(db, userKey, apiKey) {
     .catch(() => {});
 
   const state = await getBuddyStatePayload(db, userKey);
-  return { ok: true, mission: state.active_mission, state };
+  return { ok: true, sarvam_live: sarvamLive, mission: state.active_mission, state };
 }
 
-function extractAmountFromUtterance(text) {
-  const cleaned = String(text || "").replace(/,/g, "");
-  const m = cleaned.match(/(?:₹|rs\.?|inr)?\s*(\d{2,6})/i);
-  if (m) return Math.max(50, Math.min(200000, Number(m[1])));
-  return 500;
+function buildContextualFallback({ normalizedUtterance, comparison, language, state }) {
+  const shortGoal = state.goal_name.replace(/\s*trip$/i, "");
+  const isTransport = /cab|uber|ola|auto|bus|metro|train|कॅब|बस|मेट्रो|रिक्षा/i.test(normalizedUtterance);
+  const isFood = /order|swiggy|zomato|biryani|pizza|dinner|khana|food|lunch|burger|जेवण|खाना|ऑर्डर/i.test(normalizedUtterance);
+
+  let saveAmount;
+  let primaryCta;
+  let altAction;
+  if (comparison.is_comparison) {
+    saveAmount = comparison.diff;
+    if (isTransport) {
+      primaryCta = language === "mr-IN" ? `बसने जाऊन ₹${saveAmount} वाचवा` : language === "hi-IN" ? `बस से जाकर ₹${saveAmount} बचाएं` : `Take the bus & save ₹${saveAmount}`;
+      altAction = `Choose the ₹${comparison.cheap} option instead of ₹${comparison.expensive}`;
+    } else {
+      primaryCta = language === "mr-IN" ? `₹${saveAmount} बाजूला ठेवा` : language === "hi-IN" ? `₹${saveAmount} बचाएं` : `Save ₹${saveAmount} instead`;
+      altAction = `Pick the ₹${comparison.cheap} option instead of ₹${comparison.expensive}`;
+    }
+  } else {
+    const spend = comparison.primary_spend || 500;
+    saveAmount = isFood ? Math.max(50, Math.round(spend * 0.5)) : spend;
+    if (isFood) {
+      primaryCta = language === "mr-IN" ? `घरी जेवण बनवून ₹${saveAmount} वाचवा` : language === "hi-IN" ? `घर पर खाना बनाकर ₹${saveAmount} बचाएं` : "I'll cook tonight";
+      altAction = `Cook at home (~₹${Math.max(0, spend - saveAmount)})`;
+    } else {
+      primaryCta = language === "mr-IN" ? `₹${saveAmount} गोव्यासाठी वाचवा` : language === "hi-IN" ? `₹${saveAmount} ${shortGoal} के लिए बचाएं` : `Set aside ₹${saveAmount} for ${shortGoal}`;
+      altAction = "Skip or park in 48h Wishlist Vault";
+    }
+  }
+
+  const newTotal = state.saved_amount + saveAmount;
+  const nextAfter = computeNextMilestone(newTotal, state.goal_target);
+  const unlockedNow =
+    state.next_milestone && newTotal >= state.next_milestone.threshold_inr ? state.next_milestone : null;
+
+  let replyText;
+  if (language === "mr-IN") {
+    if (comparison.is_comparison && isTransport) {
+      replyText = `बसने गेलात तर ₹${saveAmount.toLocaleString("en-IN")} वाचतील. ते ${state.goal_name} साठी बाजूला ठेवलेत तर तुमची एकूण बचत ₹${newTotal.toLocaleString("en-IN")} होईल${unlockedNow ? ` आणि ${unlockedNow.title} अनलॉक होईल!` : "."}`;
+    } else if (comparison.is_comparison) {
+      replyText = `₹${comparison.cheap} चा पर्याय निवडलात तर ₹${saveAmount.toLocaleString("en-IN")} वाचतील. ते बाजूला ठेवलेत तर तुमची एकूण बचत ₹${newTotal.toLocaleString("en-IN")} होईल.`;
+    } else {
+      replyText = `₹${saveAmount.toLocaleString("en-IN")} वाचवून ${state.goal_name} साठी बाजूला ठेवलेत तर तुमची एकूण बचत ₹${newTotal.toLocaleString("en-IN")} होईल.`;
+    }
+  } else if (language === "hi-IN") {
+    if (comparison.is_comparison && isTransport) {
+      replyText = `कैब की जगह बस लेने से ₹${saveAmount.toLocaleString("en-IN")} बचेंगे। इन्हें ${state.goal_name} के लिए अलग रखने पर आपकी कुल बचत ₹${newTotal.toLocaleString("en-IN")} हो जाएगी${unlockedNow ? ` और ${unlockedNow.title} अनलॉक होगा!` : "।"}`;
+    } else if (comparison.is_comparison) {
+      replyText = `₹${comparison.cheap} वाला विकल्प चुनने से ₹${saveAmount.toLocaleString("en-IN")} बचेंगे। इससे आपकी कुल बचत ₹${newTotal.toLocaleString("en-IN")} हो जाएगी।`;
+    } else if (isFood) {
+      replyText = `घर पर खाना बनाने से ₹${saveAmount.toLocaleString("en-IN")} बचेंगे। इन्हें ${state.goal_name} के लिए अलग रखने पर आपकी कुल बचत ₹${newTotal.toLocaleString("en-IN")} हो जाएगी।`;
+    } else {
+      replyText = `यह खर्च टालकर ₹${saveAmount.toLocaleString("en-IN")} अलग रखने से आपकी ${state.goal_name} की कुल बचत ₹${newTotal.toLocaleString("en-IN")} हो जाएगी।`;
+    }
+  } else {
+    if (comparison.is_comparison && isTransport) {
+      replyText = `Taking the ₹${comparison.cheap} bus instead of the ₹${comparison.expensive} cab saves ₹${saveAmount.toLocaleString("en-IN")}. Set that aside for ${state.goal_name} and your total reaches ₹${newTotal.toLocaleString("en-IN")}${unlockedNow ? `, unlocking ${unlockedNow.title}!` : "."}`;
+    } else if (comparison.is_comparison) {
+      replyText = `Choosing the ₹${comparison.cheap} option over ₹${comparison.expensive} saves ₹${saveAmount.toLocaleString("en-IN")}, bringing your ${state.goal_name} savings to ₹${newTotal.toLocaleString("en-IN")}.`;
+    } else if (isFood) {
+      replyText = `Cooking at home instead saves ₹${saveAmount.toLocaleString("en-IN")} — pushing your ${state.goal_name} total to ₹${newTotal.toLocaleString("en-IN")}${unlockedNow ? ` and unlocking ${unlockedNow.title}!` : "."}`;
+    } else {
+      replyText = `Skipping that ₹${saveAmount.toLocaleString("en-IN")} spend brings your ${state.goal_name} total to ₹${newTotal.toLocaleString("en-IN")}${unlockedNow ? ` and unlocks ${unlockedNow.title}!` : "."}`;
+    }
+  }
+
+  return {
+    reply_text: replyText,
+    save_amount: saveAmount,
+    new_total: newTotal,
+    alternative_action: altAction,
+    primary_cta_label: primaryCta,
+    decision_summary: comparison.is_comparison ? `₹${comparison.expensive} vs ₹${comparison.cheap}` : normalizedUtterance.slice(0, 60),
+    next_milestone_text: unlockedNow
+      ? `Unlocks ${unlockedNow.title} (₹${unlockedNow.threshold_inr.toLocaleString("en-IN")})!`
+      : nextAfter
+        ? `₹${nextAfter.remaining_inr.toLocaleString("en-IN")} left for ${nextAfter.title}`
+        : `${state.goal_name} 100% funded!`,
+  };
 }
 
 export async function runAskBuddy(db, userKey, body = {}, apiKey = "") {
+  const t0 = Date.now();
   const state = await getBuddyStatePayload(db, userKey);
-  const utterance = String(body.text || body.utterance || "₹500 ka order karun?").trim().slice(0, 280);
+  const rawUtterance = String(body.text || body.utterance || "₹500 ka order karun?").trim().slice(0, 320);
+  const normalizedUtterance = normalizeIndicNumerals(rawUtterance);
   const persona = ["hype", "roast", "aai", "calm"].includes(String(body.persona || "").toLowerCase())
     ? String(body.persona).toLowerCase()
     : state.persona || "hype";
-  const language = LANGUAGES[body.language] ? body.language : state.language || "hi-IN";
+  const effectiveLanguage = detectUtteranceLanguage(rawUtterance, body.language || state.language || "hi-IN");
+  const langMeta = LANGUAGES[effectiveLanguage] || LANGUAGES["en-IN"];
 
   // Persist preference
   await db
     .prepare("UPDATE buddy_state SET persona = ?, language = ? WHERE user_key = ?")
-    .bind(persona, language, userKey)
+    .bind(persona, effectiveLanguage, userKey)
     .run()
     .catch(() => {});
 
-  const spendAmt = extractAmountFromUtterance(utterance);
-  const isFoodOrder = /order|swiggy|zomato|biryani|pizza|dinner|khana|food|lunch|burger/i.test(utterance);
-  const isBigImpulse = spendAmt >= 1500 || /headphone|shoe|sneaker|phone|watch|jacket|sale/i.test(utterance);
+  const comparison = extractComparisonNumbers(rawUtterance);
+  const spendAmt = comparison.primary_spend || 500;
+  const currentNextMs = state.next_milestone;
+  const nextMilestoneDesc = currentNextMs
+    ? `${currentNextMs.title} at ₹${currentNextMs.threshold_inr.toLocaleString("en-IN")} (₹${currentNextMs.remaining_inr.toLocaleString("en-IN")} away)`
+    : "All milestones unlocked (100% funded)";
 
-  let saveAmount = isFoodOrder ? Math.max(100, Math.round(spendAmt * 0.5)) : isBigImpulse ? spendAmt : Math.round(spendAmt * 0.6);
-  let primaryCta = isFoodOrder ? "I'll cook tonight" : isBigImpulse ? `Save ₹${saveAmount.toLocaleString("en-IN")} instead` : `Bank ₹${saveAmount.toLocaleString("en-IN")} to Goa`;
-  let altText = isFoodOrder ? `Dinner at home costs ₹${spendAmt - saveAmount}` : "Wait 48 hours in your Wishlist Vault";
+  const personaGuide = {
+    hype: "Bachat Buddy, a warm, upbeat, supportive squirrel financial companion.",
+    roast: "Bachat Buddy in witty, playful Roast Mode — teases wasteful spending warmly without being rude.",
+    aai: "Bachat Buddy in affectionate, practical Indian Aai (mother) mode.",
+    calm: "Bachat Buddy in calm, mindful financial coach mode — clear, grounded, zero guilt.",
+  }[persona];
 
-  const shortGoal = state.goal_name.replace(/\s*trip$/i, "");
-  const projectedSaved = state.saved_amount + saveAmount;
-  const projectedPct = Math.min(100, Math.round((projectedSaved / state.goal_target) * 100));
-  const reachesHalfway = state.progress_pct < 50 && projectedPct >= 50;
+  const fallback = buildContextualFallback({
+    normalizedUtterance,
+    comparison,
+    language: effectiveLanguage,
+    state,
+  });
 
-  let replyEn = "";
-  if (isFoodOrder && spendAmt === 500 && persona === "hype") {
-    replyEn = reachesHalfway
-      ? `Dinner at home costs ₹250. Save the other ₹250 and you're halfway to ${shortGoal}!`
-      : `Dinner at home costs ₹250. Save the other ₹250 and push ${shortGoal} to ${projectedPct}%!`;
-  } else if (persona === "roast") {
-    replyEn = isBigImpulse
-      ? `₹${spendAmt.toLocaleString("en-IN")} right now? That's ${Math.round((spendAmt / state.goal_target) * 100)}% of your ${state.goal_name}! Park it for 48 hours before your wallet cries.`
-      : `Bro, ₹${spendAmt} again? Swiggy's CEO already bought a yacht from your orders. Cook at home, save ₹${saveAmount}, and unlock your ${shortGoal} hut!`;
-  } else if (persona === "aai") {
-    replyEn = isBigImpulse
-      ? `Arre, ₹${spendAmt.toLocaleString("en-IN")} on impulse? Sleep on it for 48 hours beta — your ${state.goal_name} fund will thank you!`
-      : `Ghari mast jevan banav! Home food costs ₹${spendAmt - saveAmount}. Put ₹${saveAmount} towards ${shortGoal} and make Buddy proud.`;
-  } else if (persona === "calm") {
-    replyEn = isBigImpulse
-      ? `Pausing on ₹${spendAmt.toLocaleString("en-IN")} protects ${Math.round((spendAmt / state.goal_target) * 100)}% of your ${state.goal_name}. Try a calm 48-hour cool-off first.`
-      : `A simple meal at home costs about ₹${spendAmt - saveAmount}. Setting aside ₹${saveAmount} brings ${state.goal_name} to ${projectedPct}%.`;
-  } else {
-    replyEn = isBigImpulse
-      ? `Whoa, ₹${spendAmt.toLocaleString("en-IN")} is huge! Skip or park it for 48h and watch your ${shortGoal} island level up to ${projectedPct}%!`
-      : `Dinner at home costs ₹${spendAmt - saveAmount}. Save the other ₹${saveAmount} and you're ${reachesHalfway ? `halfway to ${shortGoal}` : `at ${projectedPct}% of ${shortGoal}`}!`;
-  }
-
-  const modelsUsed = ["sarvam-105b", "sarvam-prism", "mayura:v1", "bulbul:v3"];
-  let finalReply = replyEn;
-  let audioB64 = "";
+  const modelsCalled = [];
+  let sarvamLive = false;
+  let fallbackReason = null;
+  let llmResult = null;
+  let chatLatencyMs = 0;
 
   if (apiKey) {
-    // 1. Optional Sarvam 105B refinement (fast timeout, keeps structured math intact)
+    const tChat = Date.now();
     try {
       const ctrl = new AbortController();
-      const timer = setTimeout(() => ctrl.abort(), 2200);
-      const personaPrompt = {
-        hype: "You are Bachat Buddy, an adorable cheerful squirrel financial companion. Warm, concise, celebratory.",
-        roast: "You are Bachat Buddy in playful Cleo-style Roast Mode. Witty, teasing about Indian food delivery/impulse habits, never mean.",
-        aai: "You are Bachat Buddy in loving Strict Indian Aai mode. Warm, practical, reminds user of home food and goals.",
-        calm: "You are Bachat Buddy in Calm Mindful Coach mode. Gentle, clear, zero guilt.",
-      }[persona];
+      const timer = setTimeout(() => ctrl.abort(), 9000);
+      const mathHint = comparison.is_comparison
+        ? `The user is comparing ₹${comparison.expensive} vs ₹${comparison.cheap}. Exact saving = ${comparison.expensive} - ${comparison.cheap} = ₹${comparison.diff}. New total = ${state.saved_amount} + ${comparison.diff} = ₹${state.saved_amount + comparison.diff}.`
+        : `The user is considering spending ₹${spendAmt}. Suggest skipping it or a cheaper alternative (e.g. cooking at home saves ₹${fallback.save_amount}). save_amount MUST be <= ₹${spendAmt} (NEVER subtract from saved_amount!). Then new_total = ${state.saved_amount} + save_amount = ₹${state.saved_amount + fallback.save_amount}.`;
+
+      const systemPrompt = [
+        `You are ${personaGuide}`,
+        `USER SAVINGS STATE: goal="${state.goal_name}", saved_amount=₹${state.saved_amount}, goal_target=₹${state.goal_target}, next_milestone="${nextMilestoneDesc}".`,
+        `CRITICAL RULES:`,
+        `1. Answer the user's ACTUAL spending question accurately (transport, shopping, food, bills, etc.). NEVER invent unrelated food/dinner advice if they asked about cab/bus/gadgets/etc.`,
+        `2. ${mathHint}`,
+        `3. NEVER suggest a milestone that is already unlocked (saved_amount >= threshold). Only mention ${nextMilestoneDesc} or the milestone unlocked by new_total.`,
+        `4. LANGUAGE REQUIREMENT: Write reply_text and primary_cta_label STRICTLY in natural ${langMeta.name} (${effectiveLanguage}, native script ${langMeta.native}). Do NOT reply in English when ${langMeta.name} is not English.`,
+        `5. Keep reply_text to 1-2 crisp, spoken-friendly sentences mentioning the exact ₹ saving and the exact new total (₹${comparison.is_comparison ? state.saved_amount + comparison.diff : "saved_amount + save_amount"}).`,
+        `6. Return STRICT JSON ONLY (no markdown fences) with keys: {"reply_text": string, "save_amount": number, "new_total": number, "alternative_action": string, "primary_cta_label": string (max 6 words in ${langMeta.name}), "decision_summary": string}.`,
+      ].join("\n");
 
       const resp = await fetch(`${SARVAM_BASE}/v1/chat/completions`, {
         method: "POST",
         headers: { "api-subscription-key": apiKey, "content-type": "application/json" },
         signal: ctrl.signal,
         body: JSON.stringify({
-          model: "sarvam-105b",
-          temperature: 0.55,
-          max_tokens: 90,
+          model: SARVAM_CHAT_MODEL,
+          temperature: 0.25,
+          max_tokens: 340,
           messages: [
-            {
-              role: "system",
-              content: `${personaPrompt} Reply in 1-2 short punchy sentences (max 24 words) in English. Mention saving ₹${saveAmount} towards ${state.goal_name}${reachesHalfway ? " which makes them halfway to Goa" : ""}.`,
-            },
-            { role: "user", content: utterance },
+            { role: "system", content: systemPrompt },
+            { role: "user", content: `Original question: ${rawUtterance}\nNormalized numbers: ${normalizedUtterance}` },
           ],
         }),
       });
       clearTimeout(timer);
+      chatLatencyMs = Date.now() - tChat;
       if (resp.ok) {
-        const d = await resp.json();
-        const txt = String(d?.choices?.[0]?.message?.content || "").trim().replace(/^["']|["']$/g, "");
-        if (txt.length >= 15 && txt.length <= 220) {
-          finalReply = txt;
+        const data = await resp.json();
+        const content = String(data?.choices?.[0]?.message?.content || "").trim();
+        const match = content.match(/\{[\s\S]*\}/);
+        if (match) {
+          const parsed = JSON.parse(match[0]);
+          if (parsed && typeof parsed.reply_text === "string" && parsed.reply_text.trim().length >= 8) {
+            llmResult = parsed;
+            sarvamLive = true;
+            modelsCalled.push(SARVAM_CHAT_MODEL);
+          } else {
+            fallbackReason = "Sarvam returned incomplete JSON";
+          }
+        } else {
+          fallbackReason = "Sarvam response was not JSON";
         }
+      } else {
+        fallbackReason = `Sarvam HTTP ${resp.status}`;
       }
-    } catch {}
-
-    // 2. Translate via Mayura if non-English and user didn't pick English
-    // Keep English crisp for default demo readability if hi-IN & exact demo phrase, OR translate when language != en-IN & != hi-IN
-    if (language && language !== "en-IN" && !(language === "hi-IN" && utterance === "₹500 ka order karun?")) {
-      try {
-        const tr = await translateMayura(finalReply, language, apiKey);
-        if (tr && tr.length > 5) finalReply = tr;
-      } catch {}
+    } catch (err) {
+      chatLatencyMs = Date.now() - tChat;
+      fallbackReason = err?.name === "AbortError" ? "Sarvam timeout" : String(err?.message || "Sarvam error").slice(0, 80);
     }
+  } else {
+    fallbackReason = "SARVAM_API_KEY not configured";
+  }
 
-    // 3. Synthesize Bulbul v3 TTS audio
+  // Programmatic arithmetic & sanity guard
+  let saveAmount = Number(llmResult?.save_amount);
+  if (!Number.isFinite(saveAmount) || saveAmount <= 0 || saveAmount > 500000) {
+    saveAmount = fallback.save_amount;
+  } else {
+    saveAmount = Math.round(saveAmount);
+  }
+  let mathCorrected = false;
+  if (comparison.is_comparison && saveAmount !== comparison.diff) {
+    saveAmount = comparison.diff;
+    mathCorrected = true;
+  } else if (!comparison.is_comparison && spendAmt > 0 && saveAmount > spendAmt) {
+    saveAmount = fallback.save_amount;
+    mathCorrected = true;
+  }
+
+  const newTotal = state.saved_amount + saveAmount;
+  const projectedPct = Math.min(100, Math.round((newTotal / state.goal_target) * 1000) / 10);
+  const milestoneUnlockedBySave =
+    currentNextMs && newTotal >= currentNextMs.threshold_inr ? currentNextMs : null;
+  const nextAfterSave = computeNextMilestone(newTotal, state.goal_target);
+
+  let finalReply = llmResult?.reply_text ? String(llmResult.reply_text).trim() : fallback.reply_text;
+  let primaryCta = llmResult?.primary_cta_label ? String(llmResult.primary_cta_label).trim().slice(0, 48) : fallback.primary_cta_label;
+  const altAction = llmResult?.alternative_action ? String(llmResult.alternative_action).trim() : fallback.alternative_action;
+  const decisionSummary = llmResult?.decision_summary ? String(llmResult.decision_summary).trim() : fallback.decision_summary;
+
+  // Guard: if LLM prose had wrong math, use exact-math localized reply
+  if (llmResult && (mathCorrected || comparison.is_comparison)) {
+    const replyNorm = normalizeIndicNumerals(finalReply).replace(/,/g, "");
+    if (mathCorrected || (comparison.is_comparison && !replyNorm.includes(String(comparison.diff)))) {
+      finalReply = fallback.reply_text;
+    }
+  }
+
+  // If language is non-English and reply came back purely Latin/ASCII without Indic script, translate via Mayura
+  if (apiKey && effectiveLanguage !== "en-IN" && !/[\u0900-\u0D7F]/.test(finalReply)) {
     try {
-      const ttsLang = language === "en-IN" || utterance === "₹500 ka order karun?" ? "en-IN" : language;
-      audioB64 = await synthesizeBulbul(finalReply, ttsLang, apiKey);
+      const tr = await translateMayura(finalReply, effectiveLanguage, apiKey);
+      if (tr && tr.length > 5) {
+        finalReply = tr;
+        modelsCalled.push("mayura:v1");
+      }
     } catch {}
   }
 
+  // Real Sarvam Bulbul v3 TTS in the exact effectiveLanguage
+  let audioB64 = "";
+  let ttsLatencyMs = 0;
+  if (apiKey && finalReply) {
+    const tTts = Date.now();
+    try {
+      audioB64 = await synthesizeBulbul(finalReply, effectiveLanguage, apiKey);
+      ttsLatencyMs = Date.now() - tTts;
+      if (audioB64 && audioB64.length > 40) {
+        modelsCalled.push("bulbul:v3");
+      }
+    } catch {
+      ttsLatencyMs = Date.now() - tTts;
+    }
+  }
+
+  const audioBytesLen = audioB64 ? Math.floor((audioB64.length * 3) / 4) : 0;
+  const goalImpactText = milestoneUnlockedBySave
+    ? `Unlocks ${milestoneUnlockedBySave.title} (₹${milestoneUnlockedBySave.threshold_inr.toLocaleString("en-IN")})!`
+    : nextAfterSave
+      ? `Moves ${state.goal_name} to ₹${newTotal.toLocaleString("en-IN")} · ₹${nextAfterSave.remaining_inr.toLocaleString("en-IN")} to ${nextAfterSave.title}`
+      : `${state.goal_name} reaches ₹${newTotal.toLocaleString("en-IN")} (100% funded!)`;
+
   return {
     ok: true,
-    user_utterance: utterance,
+    sarvam_live: sarvamLive,
+    fallback_reason: sarvamLive ? null : fallbackReason,
+    models_called: modelsCalled,
+    sarvam_models_used: modelsCalled,
+    latency_ms: Date.now() - t0,
+    chat_latency_ms: chatLatencyMs,
+    tts_latency_ms: ttsLatencyMs,
+    audio_bytes_len: audioBytesLen,
+    user_utterance: rawUtterance,
+    normalized_utterance: normalizedUtterance,
     persona,
-    language,
+    language: effectiveLanguage,
     spend_amount: spendAmt,
     save_amount: saveAmount,
-    suggested_alternative: altText,
+    new_total: newTotal,
+    suggested_alternative: altAction,
+    decision_summary: decisionSummary,
     reply_text: finalReply,
     spoken_audio_base64: audioB64 || "",
     primary_cta_label: primaryCta,
-    goal_impact_text: reachesHalfway
-      ? `Unlocks Beach Hut (50% of ${state.goal_name})!`
-      : `Moves ${state.goal_name} from ${state.progress_pct}% → ${projectedPct}%`,
+    goal_impact_text: goalImpactText,
+    next_milestone_text: nextAfterSave
+      ? `Next: ${nextAfterSave.title} at ₹${nextAfterSave.threshold_inr.toLocaleString("en-IN")}`
+      : `${state.goal_name} 100% funded!`,
     metrics: {
+      saved_before: state.saved_amount,
+      saved_after: newTotal,
       goal_pct_before: state.progress_pct,
       goal_pct_after: projectedPct,
       sip_5yr_inr: Math.round(saveAmount * Math.pow(1.12, 5)),
-      reaches_halfway: reachesHalfway,
+      unlocks_milestone: milestoneUnlockedBySave?.title || null,
     },
-    sarvam_models_used: modelsUsed,
   };
 }
 
 export async function generateStatementMissions(db, userKey, statementText, apiKey = "") {
+  const t0 = Date.now();
   const state = await getBuddyStatePayload(db, userKey);
-  const text = String(statementText || "").trim();
+  const text = normalizeIndicNumerals(String(statementText || "").trim());
   const annotated = annotateReceiptLines(
     text || "Swiggy Food Delivery ₹540\nService Charge 10% ₹250\nOTT Bundle UPI Autopay ₹699\nUber Surge Cab ₹320",
   );
@@ -793,7 +1119,7 @@ export async function generateStatementMissions(db, userKey, statementText, apiK
   if (/uber|ola|cab|rapido|cafe|starbucks|coffee/i.test(text) || generated.length < 3) {
     generated.push({
       title: "Skip café / cab surge once",
-      description: "Bank ₹200 straight into your Goa island.",
+      description: `Bank ₹200 straight into your ${state.goal_name} island.`,
       save_amount: 200,
       category: "Transport & Café",
     });
@@ -813,6 +1139,7 @@ export async function generateStatementMissions(db, userKey, statementText, apiK
 
   return {
     ok: true,
+    latency_ms: Date.now() - t0,
     flagged_lines: annotated.lines.filter((l) => l.severity !== "ok"),
     summary: annotated.summary,
     generated_missions: finalMissions,

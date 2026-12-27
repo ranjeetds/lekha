@@ -58,6 +58,7 @@ import {
   ensureBuddyTables,
   getBuddyUserKey,
   getBuddyStatePayload,
+  createPendingCommitment,
   recordBuddySave,
   rerollBuddyMission,
   runAskBuddy,
@@ -837,6 +838,7 @@ export default {
           await db.prepare("DELETE FROM buddy_missions WHERE user_key = ?").bind(userKey).run().catch(() => {});
           await db.prepare("DELETE FROM buddy_wishlist WHERE user_key = ?").bind(userKey).run().catch(() => {});
           await db.prepare("DELETE FROM shared_garden WHERE user_key = ?").bind(userKey).run().catch(() => {});
+          await db.prepare("DELETE FROM buddy_commitments WHERE user_key = ?").bind(userKey).run().catch(() => {});
           const fresh = await getBuddyStatePayload(db, userKey);
           return json({ ok: true, reset: true, state: fresh }, 200, corsHdr);
         }
@@ -861,7 +863,25 @@ export default {
       if (request.method === "POST" && path === "/api/buddy/save") {
         const body = await request.json().catch(() => ({}));
         const res = await recordBuddySave(db, userKey, body);
-        return json(res, 200, corsHdr);
+        return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
+      }
+
+      if (request.method === "POST" && path === "/api/buddy/commitment") {
+        const body = await request.json().catch(() => ({}));
+        const res = await createPendingCommitment(db, userKey, body);
+        return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
+      }
+
+      if (request.method === "DELETE" && path.startsWith("/api/buddy/commitment/")) {
+        await ensureBuddyTables(db);
+        const cmtId = decodeURIComponent(path.slice("/api/buddy/commitment/".length)).trim();
+        await db
+          .prepare("UPDATE buddy_commitments SET status = 'dismissed' WHERE id = ? AND user_key = ?")
+          .bind(cmtId, userKey)
+          .run()
+          .catch(() => {});
+        const state = await getBuddyStatePayload(db, userKey);
+        return json({ ok: true, state }, 200, corsHdr);
       }
 
       if (request.method === "POST" && path === "/api/buddy/mission/reroll") {
@@ -909,11 +929,12 @@ export default {
           .catch(() => null);
         if (status === "banked" && existing && existing.status !== "banked") {
           const saveRes = await recordBuddySave(db, userKey, {
+            confirmed: Boolean(body.confirmed),
             amount: Number(existing.amount_inr || 500),
             source: `48h Wishlist win: ${existing.item}`,
             wishlist_id: wishId,
           });
-          return json(saveRes, 200, corsHdr);
+          return json(saveRes, saveRes.ok ? 200 : (saveRes.status || 400), corsHdr);
         }
         await db
           .prepare("UPDATE buddy_wishlist SET status = ? WHERE id = ? AND user_key = ?")

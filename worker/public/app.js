@@ -23,17 +23,79 @@
     return data;
   }
 
+  const LANG_PRESETS = {
+    "hi-IN": {
+      utterance: "₹500 ka order karun?",
+      cta: "आज घर पर खाना बनाऊँगा",
+      prompts: [
+        { label: "₹500 का ऑर्डर करूँ?", text: "₹500 ka order karun?" },
+        { label: "₹320 कैब या ₹40 बस?", text: "₹320 की कैब लूँ या ₹40 की बस?" },
+        { label: "₹4,999 हेडफ़ोन?", text: "₹4,999 के हेडफ़ोन लूँ?" },
+      ],
+      defaultReply: (s) => {
+        const nextTotal = (s?.saved_amount || 4750) + 250;
+        const ms = s?.next_milestone;
+        const msText = ms && nextTotal >= ms.threshold_inr
+          ? `और ${ms.title} अनलॉक हो जाएगा!`
+          : ms
+            ? `जिससे ${ms.title} के और करीब पहुँचेंगे!`
+            : "और गोवा का लक्ष्य पूरा हो गया!";
+        return `घर पर खाना बनाने से ₹250 बचेंगे। कुल बचत ${fmtInr(nextTotal)} हो जाएगी ${msText}`;
+      },
+    },
+    "mr-IN": {
+      utterance: "कॅबने जायला ₹३२० लागतील, बसने ₹४०. बसने गेलो तर किती वाचतील?",
+      cta: "बसने जाऊन ₹280 वाचवा",
+      prompts: [
+        { label: "₹३२० कॅब की ₹४० बस?", text: "कॅबने जायला ₹३२० लागतील, बसने ₹४०. बसने गेलो तर किती वाचतील?" },
+        { label: "₹५०० चे जेवण ऑर्डर करू?", text: "₹५०० चे जेवण ऑर्डर करू की घरी बनवू?" },
+        { label: "₹४,९९९ हेडफोन्स घेऊ?", text: "₹४,९९९ चे हेडफोन्स घेऊ का?" },
+      ],
+      defaultReply: (s) => {
+        const nextTotal = (s?.saved_amount || 4750) + 280;
+        const ms = s?.next_milestone;
+        const msText = ms && nextTotal >= ms.threshold_inr
+          ? `आणि ${ms.title} अनलॉक होईल!`
+          : ms
+            ? `आणि ${ms.title} च्या जवळ पोहोचाल!`
+            : "";
+        return `बसने गेलात तर ₹280 वाचतील. ते गोव्यासाठी बाजूला ठेवलेत तर तुमची एकूण बचत ${fmtInr(nextTotal)} होईल ${msText}`.trim();
+      },
+    },
+    "en-IN": {
+      utterance: "₹320 cab versus ₹40 bus — how much do I save?",
+      cta: "Take the bus & save ₹280",
+      prompts: [
+        { label: "₹320 cab vs ₹40 bus", text: "₹320 cab versus ₹40 bus" },
+        { label: "₹500 dinner order?", text: "Should I order ₹500 dinner or cook at home?" },
+        { label: "₹4,999 headphones?", text: "Should I buy ₹4,999 headphones right now?" },
+      ],
+      defaultReply: (s) => {
+        const nextTotal = (s?.saved_amount || 4750) + 280;
+        const ms = s?.next_milestone;
+        const msText = ms && nextTotal >= ms.threshold_inr
+          ? `and unlocks ${ms.title}!`
+          : ms
+            ? `bringing you closer to ${ms.title}.`
+            : "— 100% funded!";
+        return `Taking the ₹40 bus instead of the ₹320 cab saves ₹280, lifting your total to ${fmtInr(nextTotal)} ${msText}`;
+      },
+    },
+  };
+
   let appState = null;
   let selectedStagePreview = null;
+  let pendingConfirmAction = null;
   let currentAsk = {
     utterance: "₹500 ka order karun?",
     persona: "hype",
     language: "hi-IN",
     save_amount: 250,
     spend_amount: 500,
-    primary_cta_label: "I'll cook tonight",
-    reply_text: "Dinner at home costs ₹250. Save the other ₹250 and you’re halfway to Goa.",
+    primary_cta_label: "आज घर पर खाना बनाऊँगा",
+    reply_text: "",
     spoken_audio_base64: "",
+    has_live_response: false,
   };
   let currentAudioUrl = null;
   let currentAudioEl = null;
@@ -44,12 +106,45 @@
   let quizAnswers = [];
   let authMode = "login";
 
+  const telemetry = {
+    chat: null,
+    tts: null,
+    stt: null,
+    doc: null,
+    mcp: null,
+  };
+
+  function renderTelemetry() {
+    let verifiedCount = 0;
+    if (telemetry.chat) {
+      verifiedCount++;
+      $("proofChatVal").textContent = telemetry.chat;
+    }
+    if (telemetry.tts) {
+      verifiedCount++;
+      $("proofTtsVal").textContent = telemetry.tts;
+    }
+    if (telemetry.stt) {
+      verifiedCount++;
+      $("proofSttVal").textContent = telemetry.stt;
+    }
+    if (telemetry.doc) {
+      verifiedCount++;
+      $("proofDocVal").textContent = telemetry.doc;
+    }
+    if (telemetry.mcp) {
+      verifiedCount++;
+      $("proofMcpVal").textContent = telemetry.mcp;
+    }
+    $("proofStatusBadge").textContent = verifiedCount > 0 ? verifiedCount + " Live Verified" : "Ready";
+  }
+
   function showToast(msg) {
     const t = $("toast");
     t.textContent = msg;
     t.classList.remove("hidden");
     clearTimeout(t._timer);
-    t._timer = setTimeout(() => t.classList.add("hidden"), 2600);
+    t._timer = setTimeout(() => t.classList.add("hidden"), 2800);
   }
 
   function switchTab(tab) {
@@ -59,6 +154,9 @@
     document.querySelectorAll(".nav-item").forEach((b) => {
       b.classList.toggle("active", b.dataset.tab === tab);
     });
+    if (tab === "ask" && !currentAsk.has_live_response) {
+      syncAskDefaultsForLanguage($("askLangSelect").value || "hi-IN");
+    }
   }
 
   function formatCountdown(iso) {
@@ -67,6 +165,56 @@
     const hrs = Math.floor(ms / 3600000);
     const mins = Math.floor((ms % 3600000) / 60000);
     return hrs + "h " + mins + "m left";
+  }
+
+  function escapeHtml(str) {
+    return String(str || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function syncAskDefaultsForLanguage(lang) {
+    const preset = LANG_PRESETS[lang] || LANG_PRESETS["en-IN"];
+    currentAsk.language = lang;
+    currentAsk.utterance = preset.utterance;
+    currentAsk.save_amount = lang === "hi-IN" ? 250 : 280;
+    currentAsk.spend_amount = lang === "hi-IN" ? 500 : 320;
+    currentAsk.primary_cta_label = preset.cta;
+
+    $("askUtteranceText").textContent = "“" + preset.utterance + "”";
+    $("buddyReplyText").textContent = preset.defaultReply(appState);
+    $("askPrimaryCta").textContent = preset.cta;
+
+    const ms = appState?.next_milestone;
+    if (ms) {
+      const nextTotal = (appState?.saved_amount || 4750) + currentAsk.save_amount;
+      $("buddyImpactPill").textContent =
+        nextTotal >= ms.threshold_inr
+          ? "Unlocks " + ms.title + " (" + fmtInr(ms.threshold_inr) + ")!"
+          : fmtInr(Math.max(0, ms.threshold_inr - nextTotal)) + " to " + ms.title;
+    } else {
+      $("buddyImpactPill").textContent = "100% Goal Funded!";
+    }
+
+    const pillsWrap = document.querySelector(".quick-prompts");
+    if (pillsWrap) {
+      pillsWrap.innerHTML = "";
+      preset.prompts.forEach((p, idx) => {
+        const b = document.createElement("button");
+        b.type = "button";
+        b.className = "prompt-pill" + (idx === 0 ? " active" : "");
+        b.dataset.prompt = p.text;
+        b.textContent = p.label;
+        b.addEventListener("click", () => {
+          pillsWrap.querySelectorAll(".prompt-pill").forEach((x) => x.classList.remove("active"));
+          b.classList.add("active");
+          askBuddy(p.text, true);
+        });
+        pillsWrap.appendChild(b);
+      });
+    }
   }
 
   function renderState(s) {
@@ -89,23 +237,78 @@
 
     if (s.next_milestone) {
       $("homeNextUnlockHint").innerHTML =
-        "<strong>" + fmtInr(s.next_milestone.remaining_inr) + "</strong> more to unlock <strong>" + s.next_milestone.title + "</strong> 🏝️";
+        "<strong>" + fmtInr(s.next_milestone.remaining_inr) + "</strong> more to unlock <strong>" + escapeHtml(s.next_milestone.title) + "</strong> 🏝️";
     } else {
       $("homeNextUnlockHint").innerHTML = "🎉 <strong>100% funded!</strong> Full Goa paradise unlocked!";
     }
 
-    // Active Mission
+    // Active Mission (persists completion cleanly — never resurrects completed mission)
     const m = s.active_mission;
     if (m) {
       $("missionTitle").textContent = m.title;
       $("missionDesc").textContent = m.description;
-      $("takeChallengeBtn").textContent = "Take the challenge";
+      $("takeChallengeBtn").textContent = "Take the challenge (" + fmtInr(m.save_amount) + ")";
+      $("takeChallengeBtn").dataset.completedState = "0";
+      $("rerollMissionBtn").textContent = "Give me another";
+    } else {
+      $("missionTitle").textContent = "Today's missions completed ✓";
+      $("missionDesc").textContent =
+        "You finished " + (s.completed_missions_count || 1) + " mission" + ((s.completed_missions_count || 1) === 1 ? "" : "s") + " towards " + s.goal_name + "!";
+      $("takeChallengeBtn").textContent = "Generate next mission";
+      $("takeChallengeBtn").dataset.completedState = "1";
+      $("rerollMissionBtn").textContent = "Pick a fresh mission";
     }
 
-    // Sync Ask Buddy preferences
+    // Pending Commitments (₹0 credited until explicitly confirmed)
+    const pending = s.pending_commitments || [];
+    const pWrap = $("pendingCommitmentsWrap");
+    const pList = $("pendingCommitmentsList");
+    if (pending.length > 0) {
+      pWrap.classList.remove("hidden");
+      pList.innerHTML = "";
+      pending.forEach((c) => {
+        const card = document.createElement("div");
+        card.className = "pending-commit-card";
+        card.innerHTML =
+          '<div class="pending-commit-info">' +
+          '<div class="pending-commit-title">' + escapeHtml(c.source) + "</div>" +
+          '<div class="pending-commit-sub">' + fmtInr(c.amount) + " · ₹0 credited yet</div>" +
+          "</div>" +
+          '<div class="pending-commit-actions">' +
+          '<button type="button" class="mini-pill-btn cmt-confirm-btn">Confirm</button>' +
+          '<button type="button" class="wish-bought-btn cmt-dismiss-btn" style="padding:5px 9px">✕</button>' +
+          "</div>";
+        card.querySelector(".cmt-confirm-btn").addEventListener("click", () => {
+          openConfirmSaveModal({
+            amount: Number(c.amount),
+            source: c.source,
+            missionId: c.mission_id || null,
+            commitmentId: c.id,
+          });
+        });
+        card.querySelector(".cmt-dismiss-btn").addEventListener("click", async () => {
+          try {
+            const res = await api("/api/buddy/commitment/" + encodeURIComponent(c.id), { method: "DELETE" });
+            if (res.state) renderState(res.state);
+            showToast("Reminder dismissed");
+          } catch (e) {
+            showToast(e.message);
+          }
+        });
+        pList.appendChild(card);
+      });
+    } else {
+      pWrap.classList.add("hidden");
+      pList.innerHTML = "";
+    }
+
+    // Sync Ask Buddy preferences & dynamic milestone hint
     if (s.language && $("askLangSelect").value !== s.language) {
       $("askLangSelect").value = s.language;
       currentAsk.language = s.language;
+    }
+    if (!currentAsk.has_live_response) {
+      syncAskDefaultsForLanguage($("askLangSelect").value || s.language || "hi-IN");
     }
 
     // My Island
@@ -113,15 +316,14 @@
     $("islandXpPill").textContent = s.xp + " XP";
     $("islandPctLabel").textContent = s.progress_pct + "% funded";
 
-    const preview = selectedStagePreview || curStage || s.milestones?.[0];
+    const preview = selectedStagePreview || curStage;
     if (preview) {
       $("islandPreviewImg").src = preview.image;
-      $("islandPreviewBadge").textContent = preview.badge;
+      $("islandPreviewBadge").textContent = preview.unlocked !== false ? preview.badge : "Locked · " + fmtInr(preview.remaining_inr) + " to go";
       $("islandPreviewTitle").textContent = preview.title;
       $("islandPreviewDesc").textContent = preview.description;
     }
 
-    // Milestone Track
     const track = $("milestoneTrack");
     track.innerHTML = "";
     (s.milestones || []).forEach((ms) => {
@@ -130,7 +332,7 @@
       btn.className = "milestone-card " + (ms.unlocked ? "unlocked" : "locked");
       btn.innerHTML =
         '<div class="milestone-pct">' + (ms.unlocked ? "✓ UNLOCKED" : ms.pct + "% GOAL") + "</div>" +
-        '<div class="milestone-name">' + ms.title + "</div>" +
+        '<div class="milestone-name">' + escapeHtml(ms.title) + "</div>" +
         '<div class="milestone-sub">' + (ms.unlocked ? "Tap to view" : fmtInr(ms.remaining_inr) + " left") + "</div>";
       btn.addEventListener("click", () => {
         selectedStagePreview = ms;
@@ -152,7 +354,7 @@
       const div = document.createElement("div");
       div.className = "stamp-tile " + (st.unlocked ? "unlocked" : "locked");
       div.title = st.desc;
-      div.innerHTML = '<span class="stamp-ico">' + st.icon + '</span><span class="stamp-name">' + st.name + "</span>";
+      div.innerHTML = '<span class="stamp-ico">' + st.icon + '</span><span class="stamp-name">' + escapeHtml(st.name) + "</span>";
       sGrid.appendChild(div);
     });
 
@@ -168,13 +370,19 @@
         card.className = "wish-card";
         if (w.status === "cooling") {
           card.innerHTML =
-            '<div class="wish-top"><div><div class="wish-item">' + escapeHtml(w.item) + '</div><div class="milestone-sub">' + fmtInr(w.amount_inr) + '</div></div><span class="wish-timer">⏳ ' + formatCountdown(w.expires_at) + '</span></div>' +
+            '<div class="wish-top"><div><div class="wish-item">' + escapeHtml(w.item) + '</div><div class="milestone-sub">' + fmtInr(w.amount_inr) + '</div></div><span class="wish-timer">⏳ ' + formatCountdown(w.expires_at) + "</span></div>" +
             '<div class="wish-actions"><button type="button" class="wish-bank-btn">Didn\'t Buy — Bank ' + fmtInr(w.amount_inr) + '</button><button type="button" class="wish-bought-btn">Bought it</button></div>';
-          card.querySelector(".wish-bank-btn").addEventListener("click", () => resolveWishlist(w.id, "banked"));
-          card.querySelector(".wish-bought-btn").addEventListener("click", () => resolveWishlist(w.id, "bought"));
+          card.querySelector(".wish-bank-btn").addEventListener("click", () => {
+            openConfirmSaveModal({
+              amount: Number(w.amount_inr),
+              source: "48h Wishlist win: " + w.item,
+              wishlistId: w.id,
+            });
+          });
+          card.querySelector(".wish-bought-btn").addEventListener("click", () => resolveWishlist(w.id, "bought", false));
         } else {
           card.innerHTML =
-            '<div class="wish-top"><div class="wish-item">' + escapeHtml(w.item) + ' (' + fmtInr(w.amount_inr) + ')</div><span class="wish-status-done">' + (w.status === "banked" ? "✅ Banked to " + escapeHtml(s.goal_name) : "Bought") + "</span></div>";
+            '<div class="wish-top"><div class="wish-item">' + escapeHtml(w.item) + " (" + fmtInr(w.amount_inr) + ')</div><span class="wish-status-done">' + (w.status === "banked" ? "✅ Banked to " + escapeHtml(s.goal_name) : "Bought") + "</span></div>";
         }
         wList.appendChild(card);
       });
@@ -204,15 +412,24 @@
     }
   }
 
-  function escapeHtml(str) {
-    return String(str || "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+  // 2-Step Savings Confirmation Modal (Never credits without explicit confirmation!)
+  function openConfirmSaveModal({ amount, source, missionId = null, wishlistId = null, commitmentId = null }) {
+    const cleanAmt = Math.max(10, Math.round(Number(amount || 250)));
+    pendingConfirmAction = { amount: cleanAmt, source, missionId, wishlistId, commitmentId };
+    const goalName = appState?.goal_name || "Goa trip";
+    $("confirmSavePrompt").innerHTML =
+      "Have you actually set aside <strong>" + fmtInr(cleanAmt) + "</strong> towards your <strong>" + escapeHtml(goalName) + "</strong>?";
+    $("confirmSaveSource").textContent = source || "Confirmed saving";
+    $("confirmSaveCheckLabel").textContent =
+      "Yes, I skipped the expense and actually set aside " + fmtInr(cleanAmt);
+    $("confirmSaveCheckbox").checked = false;
+    $("confirmSaveSubmitBtn").disabled = true;
+    $("confirmSaveSubmitBtn").textContent = "Confirm " + fmtInr(cleanAmt) + " saved ✓";
+    // Hide "Save as pending" if already confirming a pending commitment
+    $("savePendingCommitmentBtn").classList.toggle("hidden", Boolean(commitmentId || wishlistId));
+    $("confirmSaveModal").classList.remove("hidden");
   }
 
-  // Confetti burst animation on Celebration Modal
   function launchConfetti() {
     const canvas = $("confettiCanvas");
     if (!canvas) return;
@@ -257,12 +474,13 @@
     if (!res || !res.state) return;
     const s = res.state;
     selectedStagePreview = res.unlocked_milestone || s.current_island;
+    currentAsk.has_live_response = false;
     renderState(s);
 
     $("celebHeadline").textContent = res.celebration_headline || "Awesome save!";
-    $("celebSubhead").textContent = res.celebration_subhead || fmtInr(res.amount_saved) + " set aside";
+    $("celebSubhead").textContent = res.celebration_subhead || fmtInr(res.amount_saved) + " confirmed";
     $("celebIslandImg").src = res.island_image || s.current_island?.image || "/assets/buddy/island-hut.jpg";
-    $("celebBadge").textContent = res.badge_text || "Beach hut unlocked";
+    $("celebBadge").textContent = res.badge_text || "Milestone progress";
     $("celebSavedAmt").textContent = fmtInr(s.saved_amount);
     $("celebTargetAmt").textContent = "of " + fmtInr(s.goal_target);
     $("celebPctLabel").textContent = Math.round(s.progress_pct) + "%";
@@ -273,6 +491,13 @@
       stampEl.classList.remove("hidden");
     } else {
       stampEl.classList.add("hidden");
+    }
+
+    const nextEl = $("celebNextMilestoneNote");
+    if (nextEl) {
+      nextEl.textContent = s.next_milestone
+        ? "Next milestone: " + s.next_milestone.title + " at " + fmtInr(s.next_milestone.threshold_inr) + " (" + fmtInr(s.next_milestone.remaining_inr) + " to go)"
+        : "🎉 All Goa island milestones unlocked!";
     }
 
     const bar = $("celebProgressFill");
@@ -289,23 +514,33 @@
     launchConfetti();
   }
 
-  async function confirmSave(amount, source, missionId = null) {
+  async function executeConfirmedSave(action) {
     try {
+      if (action.wishlistId) {
+        await resolveWishlist(action.wishlistId, "banked", true);
+        return;
+      }
       const res = await api("/api/buddy/save", {
         method: "POST",
-        body: JSON.stringify({ amount, source, mission_id: missionId }),
+        body: JSON.stringify({
+          confirmed: true,
+          amount: action.amount,
+          source: action.source,
+          mission_id: action.missionId,
+          commitment_id: action.commitmentId,
+        }),
       });
       showCelebration(res);
     } catch (e) {
-      showToast("Could not save: " + e.message);
+      showToast("Could not confirm save: " + e.message);
     }
   }
 
-  async function resolveWishlist(id, status) {
+  async function resolveWishlist(id, status, confirmed = false) {
     try {
       const res = await api("/api/buddy/wishlist/" + encodeURIComponent(id), {
         method: "PATCH",
-        body: JSON.stringify({ status }),
+        body: JSON.stringify({ status, confirmed }),
       });
       if (status === "banked" && res.celebration_headline) {
         showCelebration(res);
@@ -318,7 +553,7 @@
     }
   }
 
-  // Ask Buddy flow
+  // Ask Buddy audio playback (real Sarvam Bulbul v3 base64 WAV)
   function playBuddyAudio(b64, fallbackText) {
     const wave = $("soundwave");
     if (currentAudioEl) {
@@ -336,36 +571,34 @@
         for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
         const blob = new Blob([bytes], { type: "audio/wav" });
         currentAudioUrl = URL.createObjectURL(blob);
-        const audio = new Audio(currentAudioUrl);
-        currentAudioEl = audio;
+        currentAudioEl = new Audio(currentAudioUrl);
         wave.classList.add("active");
-        audio.onended = () => wave.classList.remove("active");
-        audio.onerror = () => wave.classList.remove("active");
-        audio.play().catch(() => wave.classList.remove("active"));
+        currentAudioEl.onended = () => wave.classList.remove("active");
+        currentAudioEl.onerror = () => wave.classList.remove("active");
+        currentAudioEl.play().catch(() => wave.classList.remove("active"));
         return;
       } catch {}
     }
 
-    // Graceful Web Speech fallback if TTS unavailable
     if ("speechSynthesis" in window && fallbackText) {
       try {
         window.speechSynthesis.cancel();
         const u = new SpeechSynthesisUtterance(fallbackText);
         u.lang = currentAsk.language || "en-IN";
-        wave.classList.add("active");
+        u.onstart = () => wave.classList.add("active");
         u.onend = () => wave.classList.remove("active");
-        u.onerror = () => wave.classList.remove("active");
         window.speechSynthesis.speak(u);
       } catch {}
     }
   }
 
   async function askBuddy(utterance, autoSpeak = false) {
-    const clean = String(utterance || "").trim();
+    const clean = String(utterance || currentAsk.utterance).trim();
     if (!clean) return;
     currentAsk.utterance = clean;
     $("askUtteranceText").textContent = "“" + clean + "”";
-    $("buddyReplyText").textContent = "Buddy is thinking… 🐿️";
+    $("buddyReplyText").textContent = "Buddy is thinking with Sarvam AI…";
+    $("buddyLiveBadge").classList.add("hidden");
     $("soundwave").classList.add("active");
 
     try {
@@ -377,18 +610,36 @@
           language: $("askLangSelect").value || "hi-IN",
         }),
       });
-      currentAsk = { ...currentAsk, ...res };
+      currentAsk = { ...currentAsk, ...res, has_live_response: true };
+      if (res.language && $("askLangSelect").value !== res.language) {
+        $("askLangSelect").value = res.language;
+      }
       $("buddyReplyText").textContent = res.reply_text;
       $("buddyImpactPill").textContent = res.goal_impact_text || "Save " + fmtInr(res.save_amount);
       $("askPrimaryCta").textContent = res.primary_cta_label || "Save " + fmtInr(res.save_amount);
       $("soundwave").classList.remove("active");
+
+      const badge = $("buddyLiveBadge");
+      if (res.sarvam_live) {
+        badge.textContent = "⚡ Sarvam 105B · " + res.chat_latency_ms + "ms";
+        badge.classList.remove("hidden");
+        telemetry.chat = "✓ Live (" + res.chat_latency_ms + "ms · " + res.language + ")";
+      } else {
+        badge.textContent = "Fallback (" + (res.fallback_reason || "offline") + ")";
+        badge.classList.remove("hidden");
+      }
+      if (res.audio_bytes_len > 0) {
+        telemetry.tts = "✓ " + Math.round(res.audio_bytes_len / 1024) + " KB WAV (" + res.tts_latency_ms + "ms)";
+      }
+      renderTelemetry();
+
       if (autoSpeak && res.spoken_audio_base64) {
         playBuddyAudio(res.spoken_audio_base64, res.reply_text);
       }
     } catch (e) {
       $("soundwave").classList.remove("active");
-      $("buddyReplyText").textContent = "Dinner at home costs ₹250. Save the other ₹250 and you’re halfway to Goa.";
-      showToast("Using offline Buddy response");
+      $("buddyReplyText").textContent = "Couldn't reach Sarvam right now — please tap Ask again.";
+      showToast("Error: " + e.message);
     }
   }
 
@@ -425,10 +676,13 @@
         const blob = new Blob(recordedChunks, { type: mimeType });
         const fd = new FormData();
         fd.append("audio", blob, mimeType.includes("mp4") ? "voice.m4a" : "voice.webm");
+        const t0 = Date.now();
         try {
           const stt = await api("/api/stt", { method: "POST", body: fd });
           lbl.textContent = "Tap to speak";
           if (stt.transcript) {
+            telemetry.stt = "✓ Transcribed (" + (Date.now() - t0) + "ms)";
+            renderTelemetry();
             await askBuddy(stt.transcript, true);
           } else {
             showToast("Didn't catch that — try again or tap a prompt");
@@ -497,8 +751,8 @@
       const box = $("quizBody");
       box.innerHTML =
         '<div style="background:#fff;border-radius:16px;padding:12px;margin-bottom:10px">' +
-        '<strong>You scored ' + res.score + "/" + res.total + " · +" + res.xp_earned + " XP!</strong>" +
-        (res.stamp_earned ? '<div style="color:#0E6B5E;font-weight:700;margin-top:4px">' + res.stamp_earned.icon + " Unlocked " + res.stamp_earned.name + " stamp!</div>" : "") +
+        "<strong>You scored " + res.score + "/" + res.total + " · +" + res.xp_earned + " XP!</strong>" +
+        (res.stamp_earned ? '<div style="color:#0E6B5E;font-weight:700;margin-top:4px">' + res.stamp_earned.icon + " Unlocked " + escapeHtml(res.stamp_earned.name) + " stamp!</div>" : "") +
         "</div>" +
         '<button type="button" class="btn-primary btn-full" id="retakeQuizBtn">Play Again</button>';
       box.querySelector("#retakeQuizBtn").addEventListener("click", startQuiz);
@@ -508,7 +762,6 @@
     }
   }
 
-  // Reset Demo Helper
   async function resetDemo() {
     try {
       const res = await api("/api/buddy/goal", {
@@ -516,6 +769,7 @@
         body: JSON.stringify({ reset_demo: true }),
       });
       selectedStagePreview = null;
+      currentAsk.has_live_response = false;
       if (res.state) renderState(res.state);
       switchTab("home");
       showToast("Demo reset to ₹4,750 of ₹10,000!");
@@ -524,7 +778,6 @@
     }
   }
 
-  // Wire Event Listeners
   function bindEvents() {
     document.querySelectorAll(".nav-item").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.tab));
@@ -536,10 +789,18 @@
       $("statementInput").focus();
     });
 
-    // Home Mission
-    $("takeChallengeBtn").addEventListener("click", () => {
+    // Home Mission (2-step confirmation!)
+    $("takeChallengeBtn").addEventListener("click", async () => {
       const m = appState?.active_mission;
-      confirmSave(m?.save_amount || 250, m?.title || "Cook dinner at home", m?.id || null);
+      if (!m || $("takeChallengeBtn").dataset.completedState === "1") {
+        $("rerollMissionBtn").click();
+        return;
+      }
+      openConfirmSaveModal({
+        amount: m.save_amount || 250,
+        source: m.title,
+        missionId: m.id,
+      });
     });
 
     $("rerollMissionBtn").addEventListener("click", async () => {
@@ -555,11 +816,48 @@
       }
     });
 
-    // Quick Swear Jar
+    // Quick Swear Jar (2-step confirmation!)
     document.querySelectorAll(".swear-chip").forEach((chip) => {
       chip.addEventListener("click", () => {
-        confirmSave(Number(chip.dataset.amount || 200), chip.dataset.source || "Swear Jar Win");
+        openConfirmSaveModal({
+          amount: Number(chip.dataset.amount || 200),
+          source: chip.dataset.source || "Swear Jar Win",
+        });
       });
+    });
+
+    // Confirmation Modal handlers
+    $("confirmSaveCheckbox").addEventListener("change", (e) => {
+      $("confirmSaveSubmitBtn").disabled = !e.target.checked;
+    });
+
+    $("confirmSaveSubmitBtn").addEventListener("click", async () => {
+      if (!pendingConfirmAction || !$("confirmSaveCheckbox").checked) return;
+      const act = pendingConfirmAction;
+      pendingConfirmAction = null;
+      $("confirmSaveModal").classList.add("hidden");
+      await executeConfirmedSave(act);
+    });
+
+    $("savePendingCommitmentBtn").addEventListener("click", async () => {
+      if (!pendingConfirmAction) return;
+      const act = pendingConfirmAction;
+      pendingConfirmAction = null;
+      $("confirmSaveModal").classList.add("hidden");
+      try {
+        const res = await api("/api/buddy/commitment", {
+          method: "POST",
+          body: JSON.stringify({
+            amount: act.amount,
+            source: act.source,
+            mission_id: act.missionId,
+          }),
+        });
+        if (res.state) renderState(res.state);
+        showToast("Saved as pending reminder (₹0 credited yet)");
+      } catch (e) {
+        showToast(e.message);
+      }
     });
 
     // Ask Buddy
@@ -573,16 +871,13 @@
     });
 
     $("askLangSelect").addEventListener("change", () => {
-      currentAsk.language = $("askLangSelect").value;
-      askBuddy(currentAsk.utterance, false);
-    });
-
-    document.querySelectorAll(".prompt-pill").forEach((pill) => {
-      pill.addEventListener("click", () => {
-        document.querySelectorAll(".prompt-pill").forEach((p) => p.classList.remove("active"));
-        pill.classList.add("active");
-        askBuddy(pill.dataset.prompt, false);
-      });
+      const lang = $("askLangSelect").value;
+      currentAsk.language = lang;
+      if (!currentAsk.has_live_response) {
+        syncAskDefaultsForLanguage(lang);
+      } else {
+        askBuddy(currentAsk.utterance, false);
+      }
     });
 
     $("replayVoiceBtn").addEventListener("click", () => {
@@ -590,7 +885,10 @@
     });
 
     $("askPrimaryCta").addEventListener("click", () => {
-      confirmSave(currentAsk.save_amount || 250, "Ask Buddy: " + currentAsk.utterance);
+      openConfirmSaveModal({
+        amount: currentAsk.save_amount || 250,
+        source: "Ask Buddy: " + currentAsk.utterance,
+      });
     });
 
     $("askLockWishlistBtn").addEventListener("click", async () => {
@@ -667,7 +965,7 @@
         });
         if (res.state) renderState(res.state);
         $("goalModal").classList.add("hidden");
-        showToast("Goal updated!");
+        showToast("Savings goal updated!");
       } catch (err) {
         showToast(err.message);
       }
@@ -683,19 +981,20 @@
           body: JSON.stringify({
             item: $("wishItemInput").value.trim(),
             amount_inr: Number($("wishAmtInput").value),
+            persona: currentAsk.persona,
           }),
         });
         if (res.state) renderState(res.state);
         $("wishItemInput").value = "";
         $("wishAmtInput").value = "";
         $("wishlistModal").classList.add("hidden");
-        showToast("Parked for 48 hours!");
+        showToast("Parked in 48h Wishlist Vault ⏳");
       } catch (err) {
         showToast(err.message);
       }
     });
 
-    // Play & Hub: Quiz, Scanner, Garden, Reset
+    // Play & Hub: Quiz, Scanner, Live MCP Ping, Garden, Reset
     $("startQuizBtn").addEventListener("click", startQuiz);
     $("fillSampleBillBtn").addEventListener("click", () => {
       $("statementInput").value =
@@ -710,6 +1009,8 @@
           body: JSON.stringify({ text: txt }),
         });
         if (res.state) renderState(res.state);
+        telemetry.doc = "✓ " + (res.flagged_lines?.length || 0) + " leaks (" + (res.latency_ms || 0) + "ms)";
+        renderTelemetry();
         const box = $("scannerResult");
         box.classList.remove("hidden");
         const flagged = res.flagged_lines || [];
@@ -728,6 +1029,36 @@
       }
     });
 
+    // Live Cowork MCP Ping
+    $("pingMcpBtn").addEventListener("click", async () => {
+      $("pingMcpBtn").textContent = "Pinging /mcp…";
+      const t0 = Date.now();
+      try {
+        const resp = await fetch("/mcp", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }),
+        });
+        const data = await resp.json();
+        const ms = Date.now() - t0;
+        const tools = data?.result?.tools || [];
+        telemetry.mcp = "✓ " + tools.length + " MCP tools (" + ms + "ms)";
+        renderTelemetry();
+        const pre = $("mcpPingOutput");
+        pre.classList.remove("hidden");
+        pre.textContent = JSON.stringify(
+          { status: resp.status, latency_ms: ms, tools: tools.map((t) => t.name) },
+          null,
+          2,
+        );
+        showToast("Cowork MCP live: " + tools.length + " tools");
+      } catch (e) {
+        showToast("MCP ping failed: " + e.message);
+      } finally {
+        $("pingMcpBtn").textContent = "Ping Live Cowork MCP";
+      }
+    });
+
     $("gardenForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       try {
@@ -741,23 +1072,26 @@
         });
         if (res.state) renderState(res.state);
         $("gardenNameInput").value = "";
-        showToast("Contribution planted in Shared Garden 🌻");
+        showToast("Planted in Shared Savings Garden 🌱");
       } catch (err) {
         showToast(err.message);
       }
     });
 
     $("playResetDemoBtn").addEventListener("click", resetDemo);
-    $("desktopResetBtn")?.addEventListener("click", resetDemo);
+    const deskReset = $("desktopResetBtn");
+    if (deskReset) deskReset.addEventListener("click", resetDemo);
 
-    // Account Modal
+    // Account Auth Modal
     const openAcc = () => $("accountModal").classList.remove("hidden");
     $("openAccountBtn").addEventListener("click", openAcc);
     $("hubAccountBtn").addEventListener("click", openAcc);
+
     document.querySelectorAll(".auth-tab").forEach((t) => {
       t.addEventListener("click", () => {
+        document.querySelectorAll(".auth-tab").forEach((x) => x.classList.remove("active"));
+        t.classList.add("active");
         authMode = t.dataset.authmode;
-        document.querySelectorAll(".auth-tab").forEach((x) => x.classList.toggle("active", x === t));
         $("authNameWrap").classList.toggle("hidden", authMode !== "signup");
         $("authSubmitBtn").textContent = authMode === "signup" ? "Create Account" : "Sign In";
       });

@@ -1,3 +1,4 @@
+import { normalizeIndicNumerals, detectUtteranceLanguage } from "../src/buddy.js";
 import test from "node:test";
 import assert from "node:assert/strict";
 
@@ -623,6 +624,7 @@ function createBuddyMockDb() {
   const wishlists = [];
   const gardens = [];
   const quizzes = [];
+  const commitments = [];
 
   return {
     prepare(sql) {
@@ -664,6 +666,9 @@ function createBuddyMockDb() {
           if (sql.includes("FROM shared_garden WHERE user_key = ?")) {
             return { results: gardens.filter((g) => g.user_key === args[0]) };
           }
+          if (sql.includes("FROM buddy_commitments WHERE user_key = ?")) {
+            return { results: commitments.filter((c) => c.user_key === args[0] && c.status === "pending") };
+          }
           return { results: [] };
         },
         async run() {
@@ -682,15 +687,31 @@ function createBuddyMockDb() {
               unlocked_milestones_json: '["sandy_shore"]',
             });
           } else if (sql.includes("UPDATE buddy_state") && sql.includes("saved_amount = ?")) {
-            const st = states.get(args[6]);
+            const st = states.get(args[7]);
             if (st) {
               st.saved_amount = args[0];
               st.island_stage = args[1];
               st.xp = args[2];
               st.streak_days = args[3];
-              st.stamps_json = args[4];
-              st.unlocked_milestones_json = args[5];
+              st.last_save_date = args[4];
+              st.stamps_json = args[5];
+              st.unlocked_milestones_json = args[6];
             }
+          } else if (sql.includes("UPDATE buddy_missions SET status = 'completed'")) {
+            missions.forEach((m) => {
+              if (m.id === args[0] && m.user_key === args[1]) m.status = "completed";
+            });
+          } else if (sql.includes("UPDATE buddy_missions SET status = 'active'")) {
+            missions.forEach((m) => {
+              if (m.id === args[0]) m.status = "active";
+            });
+          } else if (sql.includes("INSERT INTO buddy_commitments")) {
+            commitments.push({ id: args[0], user_key: args[1], amount: args[2], source: args[3], mission_id: args[4], status: "pending" });
+          } else if (sql.includes("UPDATE buddy_commitments SET status =")) {
+            const newStatus = sql.includes("'confirmed'") ? "confirmed" : "dismissed";
+            commitments.forEach((c) => {
+              if (c.id === args[0] && c.user_key === args[1]) c.status = newStatus;
+            });
           } else if (sql.includes("UPDATE buddy_state SET xp = xp + ?")) {
             const st = states.get(args[2]);
             if (st) {
@@ -778,11 +799,23 @@ test("Bachat Buddy GET /api/buddy/state and POST /api/buddy/save unlock Beach Hu
   assert.equal(st.streak_days, 4);
   assert.equal(st.active_mission.title, "Cook dinner at home");
 
+  // Unconfirmed save MUST be rejected with 400
+  const badResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/save", {
+      method: "POST",
+      headers: { ...hdrs, "content-type": "application/json" },
+      body: JSON.stringify({ amount: 250, source: "Cook dinner at home", confirmed: false }),
+    }),
+    env,
+  );
+  assert.equal(badResp.status, 400);
+
+  // Confirmed save succeeds, completes mission, unlocks Beach Hut, and advances next_milestone to Sunset Hammock
   const saveResp = await worker.fetch(
     new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/save", {
       method: "POST",
       headers: { ...hdrs, "content-type": "application/json" },
-      body: JSON.stringify({ amount: 250, source: "Cook dinner at home" }),
+      body: JSON.stringify({ confirmed: true, amount: 250, source: "Cook dinner at home", mission_id: st.active_mission.id }),
     }),
     env,
   );
@@ -792,8 +825,22 @@ test("Bachat Buddy GET /api/buddy/state and POST /api/buddy/save unlock Beach Hu
   assert.equal(saved.state.saved_amount, 5000);
   assert.equal(saved.state.progress_pct, 50);
   assert.equal(saved.unlocked_milestone.id, "beach_hut");
+  assert.equal(saved.state.next_milestone.id, "sunset_hammock");
+  assert.notEqual(saved.state.active_mission?.title, "Cook dinner at home");
   assert.equal(saved.badge_text, "Beach hut unlocked");
   assert.ok(saved.celebration_headline.includes("Halfway"));
+
+  // Second confirmed save on same day must NOT inflate streak_days again
+  const save2 = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/save", {
+      method: "POST",
+      headers: { ...hdrs, "content-type": "application/json" },
+      body: JSON.stringify({ confirmed: true, amount: 100, source: "Skip café" }),
+    }),
+    env,
+  );
+  const saved2 = await save2.json();
+  assert.equal(saved2.state.streak_days, saved.state.streak_days);
 });
 
 test("Bachat Buddy POST /api/buddy/ask responds to ₹500 ka order karun with ₹250 save CTA", async () => {
@@ -811,9 +858,11 @@ test("Bachat Buddy POST /api/buddy/ask responds to ₹500 ka order karun with �
   const body = await resp.json();
   assert.equal(body.ok, true);
   assert.equal(body.save_amount, 250);
-  assert.equal(body.primary_cta_label, "I'll cook tonight");
+  assert.equal(body.new_total, 5000);
+  assert.equal(body.language, "hi-IN");
+  assert.equal(body.sarvam_live, false);
+  assert.ok(/[\u0900-\u097F]/.test(body.reply_text), "Hindi reply must be in Devanagari, not English");
   assert.ok(body.reply_text.includes("250"));
-  assert.ok(body.sarvam_models_used.includes("sarvam-105b"));
 });
 
 test("Bachat Buddy mission reroll, Money IQ quiz, and Shared Garden work end-to-end", async () => {
@@ -860,4 +909,72 @@ test("Bachat Buddy mission reroll, Money IQ quiz, and Shared Garden work end-to-
   const gBody = await gResp.json();
   assert.equal(gBody.ok, true);
   assert.ok(gBody.state.garden.some((g) => g.member_name === "Kabir" && g.contributed_amount === 750));
+});
+
+
+test("normalizeIndicNumerals converts Devanagari and regional Indian digits to ASCII", () => {
+  assert.equal(normalizeIndicNumerals("₹३२० आणि ₹४०"), "₹320 आणि ₹40");
+  assert.equal(normalizeIndicNumerals("₹৪,৯৯৯ and ₹૨૮૦"), "₹4,999 and ₹280");
+  assert.equal(detectUtteranceLanguage("कॅबने जायला ₹३२० लागतील, बसने ₹४०. बसने गेलो तर किती वाचतील?", "hi-IN"), "mr-IN");
+});
+
+test("Bachat Buddy POST /api/buddy/ask accurately computes ₹320 cab vs ₹40 bus = ₹280 saved (₹5,030 total) in English and Marathi Devanagari", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+
+  // 1. English
+  const enResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/ask", {
+      method: "POST",
+      headers: { "x-buddy-key": "test_cab_en", "content-type": "application/json" },
+      body: JSON.stringify({ text: "₹320 cab versus ₹40 bus", persona: "hype", language: "en-IN" }),
+    }),
+    env,
+  );
+  assert.equal(enResp.status, 200);
+  const en = await enResp.json();
+  assert.equal(en.save_amount, 280);
+  assert.equal(en.new_total, 5030);
+  assert.ok(!/dinner|cook/i.test(en.reply_text), "Must not hallucinate dinner for cab vs bus");
+
+  // 2. Marathi with Devanagari numerals
+  const mrResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/ask", {
+      method: "POST",
+      headers: { "x-buddy-key": "test_cab_mr", "content-type": "application/json" },
+      body: JSON.stringify({
+        text: "कॅबने जायला ₹३२० लागतील, बसने ₹४०. बसने गेलो तर किती वाचतील?",
+        persona: "hype",
+        language: "mr-IN",
+      }),
+    }),
+    env,
+  );
+  assert.equal(mrResp.status, 200);
+  const mr = await mrResp.json();
+  assert.equal(mr.language, "mr-IN");
+  assert.equal(mr.save_amount, 280);
+  assert.equal(mr.new_total, 5030);
+  assert.ok(/[\u0900-\u097F]/.test(mr.reply_text));
+  assert.ok(!/dinner|cook/i.test(mr.reply_text));
+});
+
+test("Bachat Buddy pending commitment records ₹0 credited until explicitly confirmed", async () => {
+  const db = createBuddyMockDb();
+  const env = { DB: db, SARVAM_API_KEY: "" };
+  const hdrs = { "x-buddy-key": "test_cmt_1", "content-type": "application/json" };
+
+  const cmtResp = await worker.fetch(
+    new Request("https://lekha.ranjeetrdhumal.workers.dev/api/buddy/commitment", {
+      method: "POST",
+      headers: hdrs,
+      body: JSON.stringify({ amount: 280, source: "Take bus instead of cab" }),
+    }),
+    env,
+  );
+  assert.equal(cmtResp.status, 200);
+  const cmt = await cmtResp.json();
+  assert.equal(cmt.credited, 0);
+  assert.equal(cmt.state.saved_amount, 4750);
+  assert.equal(cmt.state.pending_commitments.length, 1);
 });

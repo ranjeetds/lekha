@@ -1660,3 +1660,194 @@ button, input, select, textarea {
   white-space: nowrap;
   box-shadow: 0 8px 20px rgba(21, 40, 38, 0.24);
 }
+
+
+/* ============================================================
+   AUDIT FIXES: Pinned Mobile Bottom Nav + Confirmation & Proof UI
+   ============================================================ */
+@media (max-width: 1023px) {
+  .app-frame {
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .screen-scroll {
+    padding-bottom: 104px;
+  }
+
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: 440px;
+    margin: 0 auto;
+    z-index: 100;
+    padding: 8px 8px max(10px, env(safe-area-inset-bottom, 10px));
+    box-shadow: 0 -6px 20px rgba(21, 40, 38, 0.08);
+  }
+
+  .celebration-modal,
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+  }
+}
+
+.live-model-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--teal);
+  background: #FFFFFF;
+  border: 1px solid var(--teal-track);
+  border-radius: 999px;
+  padding: 3px 8px;
+}
+
+.confirm-source-pill {
+  background: var(--paper);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 12px;
+}
+
+.confirm-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: var(--mint-soft);
+  border: 1px solid var(--teal-track);
+  border-radius: 14px;
+  padding: 12px;
+  margin-bottom: 14px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+  line-height: 1.4;
+}
+
+.confirm-check-row input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  margin-top: 2px;
+  accent-color: var(--teal);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+
+.confirm-btn-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#confirmSaveSubmitBtn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pending-commit-section {
+  margin-bottom: 16px;
+}
+
+.pending-commit-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pending-commit-card {
+  background: var(--paper);
+  border: 1px dashed var(--amber);
+  border-radius: 16px;
+  padding: 11px 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.pending-commit-info {
+  min-width: 0;
+}
+
+.pending-commit-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.pending-commit-sub {
+  font-size: 11.5px;
+  color: var(--muted);
+}
+
+.pending-commit-actions {
+  display: flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.sarvam-proof-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  background: #FFFFFF;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.proof-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  border-bottom: 1px solid var(--paper);
+  padding-bottom: 6px;
+}
+
+.proof-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+
+.proof-row span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.proof-row strong {
+  color: var(--teal);
+  font-weight: 700;
+  text-align: right;
+}
+
+.mcp-ping-pre {
+  margin: 10px 0 0;
+  background: #152826;
+  color: #DFF3EC;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 11px;
+  line-height: 1.45;
+  overflow-x: auto;
+  max-height: 160px;
+}
+
+.celeb-next-note {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin: 6px 0 10px;
+}

@@ -8,14 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=4.0" />
+  <link rel="stylesheet" href="/styles.css?v=5.0" />
 </head>
 <body>
   <div class="desktop-stage">
     <!-- Left Desktop Editorial Context (hidden on mobile < 1024px) -->
     <aside class="desktop-guide" aria-label="Bachat Buddy Demo Guide">
       <div class="guide-brand">
-        <span class="guide-pill">Sarvam AI · 11 Products Live</span>
+        <span class="guide-pill">Powered by Sarvam AI · Live Verified</span>
         <h1>Lekha · Bachat Buddy</h1>
         <p>Turn a ₹500 impulse pause into ₹250 confirmed savings and watch Buddy's Goa island evolve in under 60 seconds.</p>
       </div>
@@ -109,6 +109,15 @@
             </div>
           </div>
 
+          <!-- Pending Saving Commitments (₹0 credited until confirmed) -->
+          <div class="pending-commit-section hidden" id="pendingCommitmentsWrap">
+            <div class="section-head">
+              <h3>Pending Commitments</h3>
+              <span class="section-note">₹0 credited yet</span>
+            </div>
+            <div id="pendingCommitmentsList" class="pending-commit-list"></div>
+          </div>
+
           <!-- Quick Impulse Swear Jar -->
           <div class="section-block">
             <div class="section-head">
@@ -197,9 +206,9 @@
 
           <!-- Mint Speech Bubble -->
           <div class="speech-bubble" id="buddySpeechBubble">
-            <p id="buddyReplyText">Dinner at home costs ₹250. Save the other ₹250 and you’re halfway to Goa.</p>
+            <p id="buddyReplyText">घर पर खाना बनाने में ₹250 लगेंगे। बाकी ₹250 बचाकर गोवा के आधे रास्ते पहुँच जाइए!</p>
             <div class="bubble-meta-row">
-              <span class="impact-pill" id="buddyImpactPill">Unlocks Beach Hut (50%)</span>
+              <span class="impact-pill" id="buddyImpactPill">Unlocks Beach Hut (50%)</span><span class="live-model-pill hidden" id="buddyLiveBadge"></span>
               <button type="button" class="replay-voice-btn" id="replayVoiceBtn" aria-label="Replay Buddy voice">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
                 <span>Listen</span>
@@ -209,7 +218,7 @@
 
           <!-- Primary & Secondary Actions -->
           <div class="ask-cta-stack">
-            <button type="button" class="btn-primary btn-full" id="askPrimaryCta">I'll cook tonight</button>
+            <button type="button" class="btn-primary btn-full" id="askPrimaryCta">आज घर पर खाना बनाऊँगा</button>
             <div class="ask-secondary-row">
               <button type="button" class="subtle-link" id="askLockWishlistBtn">Lock in 48h Wishlist</button>
               <span class="dot-sep">·</span>
@@ -310,7 +319,7 @@
           <div class="hub-card peach-tint" id="moneyIqCard">
             <div class="hub-card-head">
               <div>
-                <span class="hub-eyebrow">CLEO-STYLE WEEKLY GAME</span>
+                <span class="hub-eyebrow">WEEKLY MONEY IQ GAME</span>
                 <h2>🧠 Money IQ Quiz</h2>
               </div>
               <span class="score-badge" id="quizBestBadge">Best: —</span>
@@ -353,6 +362,29 @@
               <input type="number" id="gardenAmtInput" placeholder="₹500" min="50" max="500000" value="500" required />
               <button type="submit" class="btn-primary btn-sm">Plant 🌱</button>
             </form>
+          </div>
+
+          <!-- Live Sarvam API Proof & Telemetry -->
+          <div class="hub-card" id="sarvamProofCard">
+            <div class="hub-card-head">
+              <div>
+                <span class="hub-eyebrow">LIVE VERIFIED TELEMETRY</span>
+                <h2>🔬 Live Sarvam API Proof</h2>
+              </div>
+              <span class="score-badge" id="proofStatusBadge">Ready</span>
+            </div>
+            <p class="hub-desc">Real timestamped Sarvam API calls made during this session — zero mocked badges.</p>
+            <div class="sarvam-proof-grid" id="sarvamProofList">
+              <div class="proof-row"><span>Sarvam 105B Chat</span><strong id="proofChatVal">Ask Buddy to verify</strong></div>
+              <div class="proof-row"><span>Bulbul v3 TTS Audio</span><strong id="proofTtsVal">Waiting for reply</strong></div>
+              <div class="proof-row"><span>Saaras v3 Voice STT</span><strong id="proofSttVal">Tap mic in Ask Buddy</strong></div>
+              <div class="proof-row"><span>Document AI Scanner</span><strong id="proofDocVal">Run scanner above</strong></div>
+              <div class="proof-row"><span>Sarvam Cowork MCP</span><strong id="proofMcpVal">Tap button to ping</strong></div>
+            </div>
+            <div class="scanner-btn-row" style="margin-top:10px">
+              <button type="button" class="btn-primary" id="pingMcpBtn">Ping Live Cowork MCP</button>
+            </div>
+            <pre id="mcpPingOutput" class="mcp-ping-pre hidden"></pre>
           </div>
 
           <!-- Account, CSV Export & Sarvam Cowork MCP -->
@@ -409,6 +441,7 @@
           </div>
 
           <div class="celeb-stamp-toast hidden" id="celebStampToast"></div>
+            <div class="celeb-next-note" id="celebNextMilestoneNote"></div>
 
           <div class="celeb-progress-block">
             <div class="celeb-numbers">
@@ -505,11 +538,31 @@
         </div>
       </div>
 
+      <!-- MODAL: 2-STEP SAVINGS CONFIRMATION -->
+      <div class="sheet-backdrop hidden" id="confirmSaveModal" role="dialog" aria-modal="true" aria-labelledby="confirmSaveTitle">
+        <div class="sheet-card">
+          <div class="sheet-head">
+            <h3 id="confirmSaveTitle">Confirm your saving</h3>
+            <button type="button" class="sheet-close" data-close-modal="confirmSaveModal">✕</button>
+          </div>
+          <p class="hub-desc" id="confirmSavePrompt">Have you actually set aside <strong>₹250</strong> towards your Goa trip?</p>
+          <div class="confirm-source-pill" id="confirmSaveSource"></div>
+          <label class="confirm-check-row" for="confirmSaveCheckbox">
+            <input type="checkbox" id="confirmSaveCheckbox" />
+            <span id="confirmSaveCheckLabel">Yes, I skipped the expense and actually set aside ₹250</span>
+          </label>
+          <div class="confirm-btn-stack">
+            <button type="button" class="btn-primary btn-full" id="confirmSaveSubmitBtn" disabled>Confirm ₹250 saved ✓</button>
+            <button type="button" class="btn-ghost btn-full" id="savePendingCommitmentBtn">Save as pending reminder (₹0 credited)</button>
+          </div>
+        </div>
+      </div>
+
       <!-- TOAST -->
       <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
     </div>
   </div>
 
-  <script src="/app.js?v=4.0" defer></script>
+  <script src="/app.js?v=5.0" defer></script>
 </body>
 </html>
