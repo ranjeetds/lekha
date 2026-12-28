@@ -394,3 +394,53 @@ test("A custom amount replaces the preset and one explicit demo confirmation pro
   assert.equal(calls,1);assert.equal(tab,"home");assert.equal(state.saved_amount,5000);
   assert.match(els.saLastConfirmBanner.textContent,/₹280.*₹250.*₹30.*₹5,000/);
 });
+
+import {quote,display,reservedQuote} from "../public/offers.mjs";
+
+test("Monthly and annual early-access quotes match each region and available plan",()=>{
+  for (const [region,plan,month,year,saving] of [
+    ["IN","plus","₹199","₹1,499",37],["IN","family","₹349","₹2,999",28],
+    ["US","plus","$7.99","$59.99",37],["GB","plus","£6.99","£49.99",40]
+  ]){
+    for(const [cycle,expected] of [["monthly",month],["annual",year]]){
+      const q=quote(region,plan,cycle);
+      assert.equal(display(q.amount,q.currency),expected);
+      assert.equal(q.saving,saving);
+      assert.equal(quote(region,"free",cycle).amount,0);
+    }
+  }
+  assert.equal(quote("GB","family","annual"),null);
+  assert.equal(quote("US","family","monthly"),null);
+});
+
+test("New reservations preserve old founder rates and ignore client-supplied prices",async()=>{
+  const db=createSqliteD1Adapter(),env=makeEnv(db),email="sample@example.invalid";
+  const signup=body=>reqJson(env,"POST","/api/waitlist",{body:{email,...body}});
+  const us=await signup({plan:"plus",region:"US",billing_cycle:"annual",amount:1});
+  assert.equal(us.status,200);
+  assert.equal(us.data.offer.amount,5999);
+  const id="wlt_"+"a".repeat(32);
+  db.sqlite.prepare("INSERT INTO early_access_waitlist (id,email,plan,billing_cycle) VALUES (?,?,?,?)").run(id,email,"plus","annual");
+  const current=await signup({plan:"family",region:"IN",billing_cycle:"annual"});
+  assert.equal(current.status,200);
+  const rows=db.sqlite.prepare("SELECT * FROM early_access_waitlist ORDER BY rowid").all();
+  assert.deepEqual(rows.map(r=>reservedQuote(r).amount),[5999,79900,299900]);
+  assert.equal(reservedQuote({id,plan:"family",billing_cycle:"monthly"}).amount,19900);
+  assert.equal(reservedQuote({id,plan:"family",billing_cycle:"annual"}).amount,149900);
+  assert.equal(reservedQuote({id,plan:"plus",billing_cycle:"monthly"}).amount,9900);
+  for (const body of [{region:"GB",plan:"family"},{region:"XX"},{version:"v1"},{billing_cycle:"weekly"}]){
+    assert.equal((await signup(body)).status,400);
+  }
+  assert.equal(db.sqlite.prepare("SELECT COUNT(*) AS n FROM early_access_waitlist").get().n,3);
+  db.sqlite.exec("CREATE TRIGGER fail_waitlist BEFORE INSERT ON early_access_waitlist BEGIN SELECT RAISE(FAIL, 'test failure'); END");
+  assert.equal((await signup({plan:"plus"})).status,503);
+});
+
+test("Pricing offers a free demo and only posts to the waitlist",()=>{
+  const markup=readUi("pricing.html"),script=readUi("pricing.mjs");
+  assert.match(markup,/href="\/demo#guide"/);
+  assert.match(markup,/Free beta &amp; judge demo/);
+  assert.doesNotMatch(markup+script,/checkout|stripe|razorpay|upi:\/\/|paymentrequest|cc-number|₹99\b|₹799\b/i);
+  assert.deepEqual([...script.matchAll(/fetch\(([^,]+)/g)].map(m=>m[1]),['"/api/waitlist"']);
+  assert.doesNotMatch(readUi("demo.html"),/pricing\.mjs|checkout|stripe|razorpay|upi:\/\//i);
+});

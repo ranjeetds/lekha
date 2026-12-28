@@ -8,6 +8,7 @@ import {
 } from "./sarvam.js";
 import { annotateReceiptLines } from "./v3-recovery.js";
 import { randomId } from "./auth.js";
+import {quote} from "../public/offers.mjs";
 import {
   deriveGoalId,
   getSetAsideSummary,
@@ -1762,22 +1763,24 @@ export async function recordWaitlistSignup(db, body = {}) {
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return { ok: false, status: 400, error: "Please enter a valid email address." };
   }
-  const plan = ["free", "plus", "family"].includes(String(body.plan || "").toLowerCase())
-    ? String(body.plan).toLowerCase()
-    : "plus";
-  const billingCycle = ["monthly", "annual"].includes(String(body.billing_cycle || "").toLowerCase())
-    ? String(body.billing_cycle).toLowerCase()
-    : "monthly";
-
-  const id = randomId("wlt");
-  await db
-    .prepare(
+  const plan = String(body.plan ?? "plus").toLowerCase();
+  const billingCycle = String(body.billing_cycle ?? "monthly").toLowerCase();
+  const region = String(body.region ?? "IN").toUpperCase();
+  const offer = quote(region,plan,billingCycle);
+  if (!offer || (body.version != null && body.version !== offer.version)) {
+    return {ok:false,status:400,error:"Refresh pricing and choose an available plan."};
+  }
+  // Keep the founding cohort and schema intact. Only the server assigns a new cohort.
+  const id = randomId("wlt_" + offer.version + "_" + offer.region);
+  try {
+    const saved = await db.prepare(
       `INSERT INTO early_access_waitlist (id, email, plan, billing_cycle)
-       VALUES (?, ?, ?, ?)`,
-    )
-    .bind(id, email, plan, billingCycle)
-    .run()
-    .catch(() => {});
+       VALUES (?, ?, ?, ?)`
+    ).bind(id,email,plan,billingCycle).run();
+    if (saved?.success === false || saved?.meta?.changes === 0) throw new Error();
+  } catch {
+    return {ok:false,status:503,error:"Could not confirm your place. Please try again."};
+  }
 
   const row = await db
     .prepare("SELECT COUNT(*) as c FROM early_access_waitlist")
@@ -1790,6 +1793,7 @@ export async function recordWaitlistSignup(db, body = {}) {
     email,
     plan,
     billing_cycle: billingCycle,
+    offer,
     count: Number(row?.c || 1),
   };
 }

@@ -32,7 +32,7 @@ The images and recording capture earlier builds. The code below describes the cu
 
 ## Evidence and limits
 
-Run `cd worker && npm test` on Node 24. The suite has 82 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
+Run `cd worker && npm test` on Node 24. The suite has 85 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
 
 These controlled templates exercise numeral handling, reversed order, equal and zero fares, mixed-language trip totals and hypothetical amounts. They do not measure open-ended speech recognition, real-world savings or independent user completion. A device pilot should record only aggregate consented data, including unaided task completion, time, device, language and where participants got stuck. No bank data is needed.
 
@@ -83,3 +83,9 @@ Open the local URL printed by Wrangler and append /demo. Try /onboarding in a se
 - Apply only forward migrations from worker/migrations. The rollback SQL is deliberately separate. Do not run it as part of setup.
 - The flags SET_ASIDE_V2, VOICE_ENTRIES_V1 and LOAN_PREVIEW_V1 govern the extended flows. Test existing accounts and legacy balances before changing rollout settings. Keep real transfers disabled.
 - [Acceptance tests](worker/tests/lekha-acceptance.test.mjs) cover plans, hypothetical fares, write failures, protected reserves, demo isolation, goal handoff, weekly privacy and navigation. [Loan calculations](worker/src/loanEngine.js) and [set-aside accounting](worker/src/setAside.js) run in the Worker.
+
+## Pricing during beta
+
+The [pricing page](https://lekha.ranjeetrdhumal.workers.dev/pricing) shows proposed post-beta rates. The optional waitlist records interest only. The judge walkthrough stays free and requires no account. No checkout, paid trial, billing or transfer is activated.
+
+See `worker/public/offers.mjs` for the immutable regional offers in minor currency units. Resolve reservations using `reservedQuote(row)` with the stored ID, plan and billing cycle. The original untagged IDs retain India's founding rates. New IDs include the v2 region. Honor the original reservation for existing members, including when the same email later joins another list. Preserve each previous offer when adding another version. Family is quoted only in India.
