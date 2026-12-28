@@ -22,7 +22,7 @@ The illustrated goal changes as you make progress. Bachat Buddy can answer in yo
   <img src="docs/screenshots/buddy-live-island.png" width="23%" alt="Island progress" />
 </p>
 
-The images and recording capture earlier builds. The code below describes the current repository. The public Worker is deployed separately.
+The images and recording capture earlier builds. The code below describes the current repository. The public Worker is deployed separately. The production configuration enables the new ledger, voice entry review and loan estimator for explicit demo sessions. Personal profiles retain their original accounting until a separate migration. In the preview Worker all three features are enabled.
 
 ## What to test in the preview
 

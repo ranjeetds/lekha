@@ -226,3 +226,64 @@ test("All mobile navigation destinations exist exactly once in both shells",()=>
     assert.equal(ids.includes("freshDemo"),file==="demo.html");
   }
 });
+
+test("Setup carries a renamed Marathi emergency fund through D1 and retries a failed save without losing guest history",async()=>{
+  const env=makeEnv(createSqliteD1Adapter());
+  const profile=new Map([["lekha_demo_key","demo:keep"]]);
+  const elements={};
+  const node=()=>({
+    children:[],dataset:{},setAttribute(){},append(...kids){this.children.push(...kids)},
+    querySelector(){return {focus(){}}},validity:{valid:true},
+    get valueAsNumber(){return Number(this.value)}
+  });
+  for(const [,id] of readUi("onboarding.html").matchAll(/\bid="([^"]+)"/g)) elements[id]=node();
+  elements.voice.options=[{value:"mr-IN"}];
+  elements.tone.value="calm";
+  const location={search:"?world=emergency&target=25000&lang=mr-IN",assign(p){this.next=p}};
+  const window={scrollTo(){}};
+  let offline=true;
+  const ctx=vm.createContext({document:{getElementById:id=>elements[id],createElement:node},
+    crypto,location,URLSearchParams,window,confirm:()=>true,
+    localStorage:{getItem:k=>profile.get(k),setItem:(k,v)=>profile.set(k,v)},
+    fetch:async(url,init)=>{
+      if(offline && init.method==="POST") return new Response(null,{status:503});
+      return worker.fetch(new Request("https://example.org"+url,init),env);
+    }});
+  for(const script of ["goals.js","setup.js"]) vm.runInContext(readUi(script),ctx);
+  elements.next.onclick();
+  assert.equal(elements.milestone.textContent,"₹6,250");
+  elements.name.value="Rainy day";
+  const submit=()=>elements.details.onsubmit({preventDefault(){}});
+  await submit();
+  assert.equal(location.next,undefined);
+  assert.equal(profile.has("lekha_app_key"),false);
+  assert.equal(elements.save.disabled,false);
+  offline=false;
+  await submit();
+  assert.equal(location.next,"/app");
+  const key=profile.get("lekha_app_key");
+  assert.match(key,/^user:/);
+  const {data}=await reqJson(env,"GET","/api/buddy/state",{buddyKey:key});
+  assert.equal(data.world_theme,"emergency");
+  assert.equal(data.language,"mr-IN");
+  assert.equal(data.goal_name,"Rainy day");
+  assert.equal(data.saved_amount,0);
+  assert.equal(profile.get("lekha_demo_key"),"demo:keep");
+  elements.amount.value=27000;
+  await submit();
+  assert.equal(profile.get("lekha_app_key"),key);
+  assert.equal((await reqJson(env,"GET","/api/buddy/state",{buddyKey:key})).data.goal_target,27000);
+});
+
+test("Sample-only rollout keeps existing personal accounts on the original ledger",async()=>{
+  const env=makeEnv(createSqliteD1Adapter(),{SET_ASIDE_V2:"demo",VOICE_ENTRIES_V1:"demo",LOAN_PREVIEW_V1:"demo"});
+  for (const buddyKey of ["user:personal","demo:tester"]) {
+    const sample=buddyKey.startsWith("demo:");
+    const {data:s}=await reqJson(env,"GET","/api/buddy/state",{buddyKey});
+    assert.equal(s.voice_entries_enabled,sample);
+    assert.equal(s.loan_preview_enabled,sample);
+    assert.equal(s.set_aside_enabled,sample);
+    assert.equal(s.saved_amount,sample?4750:0);
+    assert.equal((await reqJson(env,"GET","/api/voice/entries",{buddyKey})).status,sample?200:404);
+  }
+});

@@ -26,6 +26,8 @@ const ensuredDbs = new WeakSet();
 export function isSetAsideV2Enabled(env, request = null) {
   const flag = String(env?.SET_ASIDE_V2 ?? "0").trim().toLowerCase();
   if (flag === "1" || flag === "true" || flag === "on") return true;
+  // A sample-only rollout must use the same explicit scoped key as Buddy.
+  if (flag === "demo") return /^demo:[a-zA-Z0-9_:-]{1,75}$/.test(request?.headers?.get("x-buddy-key") || "");
   if (flag === "preview" && request) {
     try {
       const u = new URL(request.url);

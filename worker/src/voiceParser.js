@@ -30,6 +30,8 @@ export const MAX_VOICE_AUDIO_BYTES = 2_500_000; // ~2.5MB hard limit for 20s cli
 export function isVoiceEntriesEnabled(env, request = null) {
   const flag = String(env?.VOICE_ENTRIES_V1 ?? "0").trim().toLowerCase();
   if (flag === "1" || flag === "true" || flag === "on") return true;
+  // A sample-only rollout must use the same explicit scoped key as Buddy.
+  if (flag === "demo") return /^demo:[a-zA-Z0-9_:-]{1,75}$/.test(request?.headers?.get("x-buddy-key") || "");
   if (flag === "preview" && request) {
     try {
       const u = new URL(request.url);
