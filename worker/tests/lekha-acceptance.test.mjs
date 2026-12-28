@@ -304,6 +304,7 @@ test("Side actions preserve the set-aside balance and zero cannot create a phant
   const first=await post("save",{confirmed:true,amount:280,source:"Bus"});
   assert.equal(first.data.state.saved_amount,4750);
   assert.equal(first.data.celebration_subhead,"No money moved");
+  assert.equal(first.data.state.weekly_story.money_set_aside_this_week_inr,first.data.state.set_aside.weekly.moved_inr);
   for(const [route,body] of [["commitment",{amount:60,source:"Coffee"}],["wishlist",{item:"Headphones",amount:1000}],["mission/reroll",{}],["statement-missions",{text:"Service Charge ₹120"}]]){
     const {data,status}=await post(route,body);
     assert.equal(status,200,route);

@@ -1350,7 +1350,9 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
     week_range_label: weeklyWrapped.week_range_label,
     decisions_this_week: weeklyWrapped.weekly_decisions_count ?? weeklyWrapped.weekly_decisions ?? 0,
     spent_less_this_week_inr: setAsidePayload ? setAsidePayload.weekly.spent_less_inr : weeklyWrapped.weekly_saved_inr,
-    money_set_aside_this_week_inr: setAsidePayload ? setAsidePayload.weekly.moved_inr : 0,
+    // The original ledger records the amount explicitly confirmed in the sheet.
+    // In the split ledger, a decision alone must still contribute zero.
+    money_set_aside_this_week_inr: setAsidePayload ? setAsidePayload.weekly.moved_inr : weeklyWrapped.weekly_saved_inr,
     money_still_reported_held_inr: reportedHeldInr,
     retention_status: retentionReported ? "reported" : "unknown",
     retention_label: retentionReported ? "₹" + reportedHeldInr.toLocaleString("en-IN") + " at last check" : "Unknown (not checked yet)",
@@ -2143,7 +2145,7 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
         `1. Understand the user's EXACT spending decision — NEVER reply about cooking dinner unless the user asked about food/dinner.`,
         `2. NEVER mention "Goa" or "Beach Hut" unless the user's goal is actually Goa. Always use goal="${state.goal_name}".`,
         `3. ${mathHint}`,
-        state.set_aside_enabled ? "Only mention the difference and the cheaper choice in reply_text. Never say the balance has changed, give a projected total or unlock a milestone. The user chooses an amount later." : "",
+        "Only mention the difference and the cheaper choice in reply_text. Never say the balance has changed, give a projected total or unlock a milestone. The user confirms the actual amount later.",
         `4. Respond ONLY in ${langMeta.name} (${effectiveLanguage}) using native script when non-English.`,
         `5. Return STRICT JSON ONLY (no markdown fences) with keys: {"decision_type":"saving"|"extra_cost","reply_text":"1-2 natural spoken sentences","save_amount":integer,"extra_cost_amount":integer,"new_total":integer,"alternative_action":"short alternative","primary_cta_label":"short button text in ${langMeta.name}"}.`,
       ].join("\n");
@@ -2284,10 +2286,10 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
   }
 
   // Guard both spoken and typed replies, including model fallbacks.
-  if (state.set_aside_enabled && finalDecisionType === "saving" && saveAmount > 0) {
+  if ((state.set_aside_enabled || llmResult) && finalDecisionType === "saving" && saveAmount > 0) {
     const normalized = normalizeIndicNumerals(finalReply).replace(/[,，]/g, "");
     const totalMentioned = newTotal > saveAmount && normalized.includes(String(newTotal));
-    if (directionConflict || !llmResult || totalMentioned || /unlock|new total|balance|funded|अनलॉक|कुल बचत|एकूण बचत/i.test(finalReply)) {
+    if (directionConflict || !llmResult || totalMentioned || /unlock|new total|balance|funded|already saved|now .*closer|into (?:your )?savings|has been saved|added to|अनलॉक|कुल बचत|एकूण बचत/i.test(finalReply)) {
       const delta = "₹" + saveAmount.toLocaleString("en-IN");
       finalReply = effectiveLanguage === "hi-IN" ? `आप ${delta} कम खर्च कर सकते हैं। कितने अलग रखने हैं, यह आप तय करें।`
         : effectiveLanguage === "mr-IN" ? `${delta} कमी खर्च होऊ शकतात. किती बाजूला ठेवायचे ते तुम्ही ठरवा.`

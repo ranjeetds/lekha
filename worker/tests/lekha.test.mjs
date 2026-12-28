@@ -1691,6 +1691,7 @@ test("SQLite QA-5: Weekly Money Wrapped scopes strictly to current IST week from
   assert.ok(st.weekly_wrapped, "weekly_wrapped must be present on /api/buddy/state");
   assert.equal(st.weekly_wrapped.weekly_decisions, 1);
   assert.equal(st.weekly_wrapped.weekly_saved_inr, 280);
+  assert.equal(st.weekly_story.money_set_aside_this_week_inr, 280);
   assert.equal(st.weekly_wrapped.all_time_saved_inr, 1280);
   assert.equal(st.weekly_wrapped.all_time_decisions, 2);
   assert.equal(st.weekly_wrapped.weekly_top_habit, "Bus instead of cab");
