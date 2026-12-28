@@ -2085,7 +2085,8 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
   const persona = ["hype", "roast", "aai", "calm"].includes(String(body.persona || "").toLowerCase())
     ? String(body.persona).toLowerCase()
     : state.persona || "hype";
-  const effectiveLanguage = detectUtteranceLanguage(rawUtterance, body.language || state.language || "en-IN");
+  const effectiveLanguage = body.explicit_language === true && Object.hasOwn(LANGUAGES,body.language)
+    ? body.language : detectUtteranceLanguage(rawUtterance, body.language || state.language || "en-IN");
   const langMeta = LANGUAGES[effectiveLanguage] || LANGUAGES["en-IN"];
 
   await db
@@ -2151,6 +2152,7 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
         `1. Understand the user's EXACT spending decision — NEVER reply about cooking dinner unless the user asked about food/dinner.`,
         `2. NEVER mention "Goa" or "Beach Hut" unless the user's goal is actually Goa. Always use goal="${state.goal_name}".`,
         `3. ${mathHint}`,
+        state.set_aside_enabled ? "Only mention the difference and the cheaper choice in reply_text. Never say the balance has changed, give a projected total or unlock a milestone. The user chooses an amount later." : "",
         `4. Respond ONLY in ${langMeta.name} (${effectiveLanguage}) using native script when non-English.`,
         `5. Return STRICT JSON ONLY (no markdown fences) with keys: {"decision_type":"saving"|"extra_cost","reply_text":"1-2 natural spoken sentences","save_amount":integer,"extra_cost_amount":integer,"new_total":integer,"alternative_action":"short alternative","primary_cta_label":"short button text in ${langMeta.name}"}.`,
       ].join("\n");
@@ -2284,6 +2286,18 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
     }
   }
 
+  // Guard both spoken and typed replies, including model fallbacks.
+  if (state.set_aside_enabled && finalDecisionType === "saving" && saveAmount > 0) {
+    const normalized = normalizeIndicNumerals(finalReply).replace(/[,，]/g, "");
+    const totalMentioned = newTotal > saveAmount && normalized.includes(String(newTotal));
+    if (!llmResult || totalMentioned || /unlock|new total|balance|funded|अनलॉक|कुल बचत|एकूण बचत/i.test(finalReply)) {
+      const delta = "₹" + saveAmount.toLocaleString("en-IN");
+      finalReply = effectiveLanguage === "hi-IN" ? `आप ${delta} कम खर्च कर सकते हैं। कितने अलग रखने हैं, यह आप तय करें।`
+        : effectiveLanguage === "mr-IN" ? `${delta} कमी खर्च होऊ शकतात. किती बाजूला ठेवायचे ते तुम्ही ठरवा.`
+        : `You could spend ${delta} less. You decide how much to set aside.`;
+    }
+  }
+
   if (apiKey && effectiveLanguage !== "en-IN" && !/[\u0900-\u0D7F]/.test(finalReply)) {
     try {
       const tr = await translateMayura(finalReply, effectiveLanguage, apiKey);
@@ -2317,6 +2331,7 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
         ? "Share the alternative fare to calculate exact savings"
         : finalDecisionType === "extra_cost"
           ? `⚠️ Extra spend: ₹${extraCostAmount.toLocaleString("en-IN")} (not a saving) · Switch to save ₹${saveAmount.toLocaleString("en-IN")}`
+          : state.set_aside_enabled ? `Potential difference · ₹${saveAmount.toLocaleString("en-IN")}`
           : milestoneUnlockedBySave
             ? `Unlocks ${milestoneUnlockedBySave.title} (₹${milestoneUnlockedBySave.threshold_inr.toLocaleString("en-IN")})!`
             : nextAfterSave

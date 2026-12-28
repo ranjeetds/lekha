@@ -191,6 +191,7 @@
       .replace(/"/g, "&quot;");
   }
 
+  let selectedAskLanguage = "";
   function syncAskDefaultsForLanguage(lang) {
     const preset = LANG_PRESETS[lang] || LANG_PRESETS["en-IN"];
     currentAsk.language = lang;
@@ -227,6 +228,16 @@
       $("buddyImpactPill").textContent = "100% Goal Funded!";
     }
 
+    if (appState.set_aside_enabled) {
+      const dinner = lang === "hi-IN";
+      currentAsk.is_saving = true;
+      currentAsk.comparison_meta = dinner ? {is_comparison:false} : {is_comparison:true,cheap_amount:40};
+      $("buddyReplyText").textContent = dinner ? "घर पर खाने से ₹250 कम खर्च हो सकते हैं। आप तय करें कि कितने अलग रखने हैं।"
+        : lang === "mr-IN" ? "कॅबऐवजी बसने गेल्यास ₹280 कमी खर्च होतील. किती बाजूला ठेवायचे ते तुम्ही ठरवा."
+        : "The bus costs ₹280 less than the cab. You choose how much to set aside.";
+      $("buddyImpactPill").textContent = fmtInr(curSaved);
+      window.LekhaSetAside?.onAskResult?.(currentAsk);
+    }
     const pillsWrap = document.querySelector(".quick-prompts");
     if (pillsWrap) {
       pillsWrap.innerHTML = "";
@@ -344,9 +355,10 @@
     }
 
     // Sync Ask Buddy preferences & dynamic milestone hint
-    if (s.language && $("askLangSelect").value !== s.language) {
-      $("askLangSelect").value = s.language;
-      currentAsk.language = s.language;
+    const activeLang = selectedAskLanguage || s.language;
+    if (activeLang && $("askLangSelect").value !== activeLang) {
+      $("askLangSelect").value = activeLang;
+      currentAsk.language = activeLang;
     }
     if (!currentAsk.has_live_response) {
       syncAskDefaultsForLanguage($("askLangSelect").value || s.language || "hi-IN");
@@ -1077,6 +1089,7 @@
     currentAsk.utterance = clean;
     $("askUtteranceText").textContent = "“" + clean + "”";
     $("buddyReplyText").textContent = "Buddy is thinking with Sarvam AI…";
+    $("buddyImpactPill").textContent = "…";
     $("buddyLiveBadge").classList.add("hidden");
     $("soundwave").classList.add("active");
     setAskLoading(true);
@@ -1087,6 +1100,7 @@
         body: JSON.stringify({
           text: clean,
           persona: currentAsk.persona,
+          explicit_language: Boolean(selectedAskLanguage),
           language: $("askLangSelect").value || "en-IN",
         }),
       });
@@ -1450,6 +1464,7 @@
 
     $("askLangSelect").addEventListener("change", () => {
       const lang = $("askLangSelect").value;
+      selectedAskLanguage = lang;
       currentAsk.language = lang;
       if (!currentAsk.has_live_response) {
         syncAskDefaultsForLanguage(lang);

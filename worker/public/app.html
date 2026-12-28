@@ -70,6 +70,7 @@
         </header>
 
         <div class="screen-scroll">
+          <div class="sa-confirm-banner hidden" id="saLastConfirmBanner" role="status" style="margin:0 18px 10px;line-height:1.55"></div>
           <!-- Goal Progress Block -->
           <div class="goal-block">
             <div class="goal-title-row">
@@ -115,7 +116,7 @@
 
           <!-- SET ASIDE V2: Separate Spent Less vs Set Aside · reported by you -->
           <div class="sa-metrics-panel hidden" id="homeSetAsidePanel">
-            <div class="sa-confirm-banner hidden" id="saLastConfirmBanner" role="status"></div>
+
             <div class="sa-status-banner hidden" id="pendingStatusBanner">
               <span id="pendingStatusText">Transfer still pending</span>
               <button type="button" class="sa-pill-btn" id="pendingCheckStatusBtn">Check status</button>
@@ -884,25 +885,25 @@
           <span class="sa-demo-pill hidden">Demo · simulated money</span>
           <p class="hub-desc" id="saConfirmQuestion">How much would you like to set aside for your Emergency Buffer?</p>
           <div class="sa-choice-grid">
-            <button type="button" class="sa-choice-btn sa-choice-primary" id="saChoiceFullBtn" data-amount="280">₹280</button>
+            <button type="button" class="sa-choice-btn" id="saChoiceFullBtn" data-amount="280">₹280</button>
             <button type="button" class="sa-choice-btn" id="saChoiceHalfBtn" data-amount="140">₹140</button>
             <button type="button" class="sa-choice-btn" id="saChoiceOtherBtn">Other</button>
             <button type="button" class="sa-choice-btn" id="saChoiceLaterBtn">Later</button>
           </div>
           <div class="hidden" id="saOtherWrap" style="display:flex;gap:8px;margin-bottom:10px;">
-            <input type="number" id="saOtherInput" min="1" max="1000000" step="1" value="280" style="flex:1;padding:10px;border-radius:12px;border:1px solid #D6D1C6;" />
-            <button type="button" class="btn-primary" id="saOtherContinueBtn">Continue</button>
+            <input type="number" id="saOtherInput" aria-label="Custom amount in rupees" min="1" max="1000000" step="1" value="280" style="flex:1;padding:10px;border-radius:12px;border:1px solid #D6D1C6;" />
           </div>
           <p class="sa-safety-note" id="saConfirmEssentials">Choose an amount that leaves enough for essentials.</p>
           <div class="confirm-preview-box">
             <div class="confirm-preview-top">
-              <span id="saConfirmPreviewLine">Preview: ₹0 → ₹280</span>
+              <span id="saConfirmPreviewLine" aria-live="polite">Preview: ₹0 → ₹280</span>
             </div>
             <div class="confirm-preview-track">
               <div class="confirm-preview-fill" id="saConfirmPreviewBar" style="width: 10%"></div>
             </div>
             <small id="saConfirmPreviewNote" style="display:block;margin-top:6px;color:#5E6866;">Preview only — no automatic debit or transfer.</small>
           </div>
+          <button type="button" class="btn-primary btn-full" style="margin-top:12px" id="saOtherContinueBtn" disabled>Choose an amount</button>
         </div>
       </div>
 
@@ -1055,7 +1056,7 @@
     </div>
   </div>
 
-  <script src="/app.js?v=9.0" defer></script>
+  <script src="/app.js?v=9.1" defer></script>
   
       <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Log an expense -->
       <div class="sheet-backdrop hidden" id="voiceEntryModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
@@ -1091,7 +1092,7 @@
         </div>
       </div>
 
-  <script src="/set-aside.js?v=9.0" defer></script>
+  <script src="/set-aside.js?v=9.1" defer></script>
   <script src="/voice-loan.js?v=9.0" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 <dialog id="journey" aria-labelledby="jTitle"><header><div><small id="jKicker"></small><h2 id="jTitle"></h2></div><button id="jClose" aria-label="Close story">×</button></header><div id="jBody"></div></dialog>

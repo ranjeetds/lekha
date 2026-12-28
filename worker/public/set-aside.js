@@ -161,7 +161,7 @@
   function bridge() { return window.__lekhaBridge || {}; }
   function getLang() {
     const s = bridge().getState?.();
-    const l = s?.language || $("askLangSelect")?.value || "en-IN";
+    const l = $("askLangSelect")?.value || s?.language || "en-IN";
     return I18N[l] ? l : "en-IN";
   }
   function t() { return I18N[getLang()] || I18N["en-IN"]; }
@@ -196,6 +196,7 @@
   // ---- Render hooks called by app.js ----
   function onStateRendered(s) {
     if (!s) return;
+    $("saLastConfirmBanner")?.classList.add("hidden");
     const enabled = Boolean(s.set_aside_enabled && s.set_aside);
     const sa = s.set_aside;
     const tr = t();
@@ -408,19 +409,86 @@
     $("saOtherInput").value = String(full);
     $("saOtherInput").max = String(full);
 
-    updateConfirmPreview(full);
+    flow.contribIdemKey = makeIdem("demo");
+    $("saChoiceHalfBtn").classList.toggle("hidden",half===full);
+    selectAmount(null);
     openModal("saConfirmModal");
   }
 
-  function updateConfirmPreview(plannedInr) {
+  const choices = ["saChoiceFullBtn","saChoiceHalfBtn","saChoiceOtherBtn"];
+  function selectAmount(id) {
+    for (const key of choices) {
+      $(key).classList.toggle("sa-choice-primary",key===id);
+      $(key).setAttribute("aria-pressed",String(key===id));
+    }
+    const custom = id==="saChoiceOtherBtn";
+    $("saOtherWrap").classList.toggle("hidden", !custom);
+    const input = $("saOtherInput");
+    input.value = custom || !id ? "" : $(id).dataset.amount;
+    updateConfirmPreview(input.valueAsNumber);
+    if (custom) input.focus();
+  }
+
+  function updateConfirmPreview(amount) {
     const s = bridge().getState?.();
     if (!s) return;
-    const net = Number(s.set_aside?.net_set_aside_inr ?? s.saved_amount ?? 0);
-    const target = Math.max(500, Number(s.goal_target || 25000));
-    const projected = net + Math.max(0, Math.round(Number(plannedInr || 0)));
-    const pct = Math.min(100, Math.round((projected / target) * 100));
-    $("saConfirmPreviewLine").textContent = `Preview: ${fmtInr(net)} → ${fmtInr(projected)} (${pct}%)`;
-    $("saConfirmPreviewBar").style.width = pct + "%";
+    const lang=getLang(), hi=lang==="hi-IN", mr=lang==="mr-IN";
+    const valid=Number.isInteger(amount) && amount>0 && amount<=flow.decisionAmount;
+    const net=Number(s.set_aside?.net_set_aside_inr ?? s.saved_amount ?? 0);
+    const projected=net+(valid?amount:0);
+    const pct=Math.min(100,Math.round(100*projected/Math.max(1,s.goal_target||25000)));
+    const submit=$("saOtherContinueBtn");
+    submit.disabled=!valid;
+    submit.textContent=!valid ? (hi?"राशि चुनें":mr?"रक्कम निवडा":"Choose an amount")
+      : !s.is_demo ? (hi?"आगे बढ़ें":mr?"पुढे जा":"Continue")
+      : hi ? `डेमो में ${fmtInr(amount)} अलग रखें` : mr ? `डेमोमध्ये ${fmtInr(amount)} बाजूला ठेवा` : `Simulate setting aside ${fmtInr(amount)}`;
+    const line=$("saConfirmPreviewLine");
+    line.textContent=valid
+      ? `${fmtInr(net)} → ${fmtInr(projected)} · ${fmtInr(flow.decisionAmount-amount)} ${hi?"बाकी":mr?"शिल्लक":"remaining"}`
+      : Number.isFinite(amount) ? `₹1 – ${fmtInr(flow.decisionAmount)}`
+      : `${hi?"अभी":mr?"सध्या":"Current goal balance"} · ${fmtInr(net)}`;
+    $("saConfirmPreviewBar").style.width=pct+"%";
+  }
+
+  // Only explicit demo sessions can post a simulated contribution directly.
+  async function confirmSelection() {
+    const s=bridge().getState?.();
+    const amount=$("saOtherInput").valueAsNumber;
+    if (flow.submitting || !s?.set_aside_enabled || !flow.decisionId ||
+        !Number.isInteger(amount) || amount<=0 || amount>flow.decisionAmount) return;
+    if (!s.is_demo) return openHandoffSheet({amount,decisionIds:flow.decisionIds});
+    const controls=[...choices,"saChoiceLaterBtn","saOtherInput","saOtherContinueBtn"];
+    flow.submitting=true;
+    controls.forEach(id=>$(id).disabled=true);
+    const modalClose=$("saConfirmModal").querySelector(".sheet-close");
+    if(modalClose)modalClose.disabled=true;
+    try {
+      const res=await bridge().api("/api/set-aside/contributions",{
+        method:"POST",body:JSON.stringify({amount_inr:amount,decision_ids:[flow.decisionId],
+          idempotency_key:flow.contribIdemKey,goal_id:s.goal_id})
+      });
+      if (!res?.state?.is_demo || !res.state.set_aside) throw new Error("Check your demo balance before retrying.");
+      const full=fmtInr(flow.decisionAmount), moved=fmtInr(amount), left=fmtInr(flow.decisionAmount-amount);
+      const total=fmtInr(res.state.set_aside.net_set_aside_inr ?? res.state.saved_amount);
+      const goal=res.state.goal_name;
+      const lang=getLang();
+      const msg=lang==="hi-IN" ? `डेमो · ${full} कम खर्च हुए। ${moved} अलग रखे, ${left} बाकी। ${goal} · ${total}`
+        : lang==="mr-IN" ? `डेमो · ${full} कमी खर्च झाले. ${moved} बाजूला ठेवले, ${left} शिल्लक. ${goal} · ${total}`
+        : `Demo · You spent ${full} less, set aside ${moved} and have ${left} remaining. ${goal} balance · ${total}`;
+      flow.decisionId=null;
+      bridge().setState(res.state);
+      closeModal("saConfirmModal");
+      bridge().switchTab("home");
+      const banner=$("saLastConfirmBanner");
+      banner.textContent=msg;
+      banner.classList.remove("hidden");
+    } catch(e) {
+      bridge().showToast?.(e?.message||"Could not record demo progress");
+    } finally {
+      flow.submitting=false;
+      controls.forEach(id=>$(id).disabled=false);
+      if(modalClose)modalClose.disabled=false;
+    }
   }
 
   // ---- Step 3: Move It Yourself Handoff Sheet ----
@@ -786,29 +854,9 @@
   // ---- Bind all Set Aside UI events ----
   function bindSetAsideEvents() {
     // Step 2 buttons
-    $("saChoiceFullBtn")?.addEventListener("click", (e) => {
-      const amt = Number(e.currentTarget.dataset.amount || flow.decisionAmount);
-      openHandoffSheet({ amount: amt, decisionIds: flow.decisionIds });
-    });
-    $("saChoiceHalfBtn")?.addEventListener("click", (e) => {
-      const amt = Number(e.currentTarget.dataset.amount || Math.round(flow.decisionAmount / 2));
-      openHandoffSheet({ amount: amt, decisionIds: flow.decisionIds });
-    });
-    $("saChoiceOtherBtn")?.addEventListener("click", () => {
-      $("saOtherWrap")?.classList.remove("hidden");
-      $("saOtherInput")?.focus();
-    });
-    $("saOtherInput")?.addEventListener("input", (e) => {
-      updateConfirmPreview(Number(e.target.value || 0));
-    });
-    $("saOtherContinueBtn")?.addEventListener("click", () => {
-      const amt = Math.round(Number($("saOtherInput").value || 0));
-      if (amt <= 0 || amt > flow.decisionAmount) {
-        bridge().showToast?.("Enter an amount between ₹1 and " + fmtInr(flow.decisionAmount));
-        return;
-      }
-      openHandoffSheet({ amount: amt, decisionIds: flow.decisionIds });
-    });
+    choices.forEach(id=>$(id)?.addEventListener("click",()=>selectAmount(id)));
+    $("saOtherInput")?.addEventListener("input", e=>updateConfirmPreview(e.target.valueAsNumber));
+    $("saOtherContinueBtn")?.addEventListener("click",confirmSelection);
     $("saChoiceLaterBtn")?.addEventListener("click", () => {
       closeModal("saConfirmModal");
       bridge().showToast?.("Decision saved — your streak is safe. Move money whenever ready.");

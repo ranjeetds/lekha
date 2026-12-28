@@ -343,3 +343,54 @@ test('Repeated check-ins never add balance snapshots and a skipped check stays u
  assert.equal(reply.data.live,false);
  assert.doesNotMatch(reply.data.script,/rupees/);
 });
+
+test("Explicit English overrides a Hindi question and no goal is projected before choosing an amount",async()=>{
+  const env=makeEnv(createSqliteD1Adapter());
+  const {data}=await reqJson(env,"POST","/api/buddy/ask",{buddyKey:"demo:lang-override",body:{
+    language:"en-IN",explicit_language:true,text:"₹320 की कैब लूँ या ₹40 की बस?"
+  }});
+  assert.equal(data.language,"en-IN");
+  assert.equal(data.save_amount,280);
+  assert.match(data.reply_text,/₹280/);
+  assert.doesNotMatch(data.reply_text+data.goal_impact_text,/5,?030|unlock|[ऀ-ॿ]/i);
+});
+
+test("A custom amount replaces the preset and one explicit demo confirmation produces one receipt",async()=>{
+  const env=makeEnv(createSqliteD1Adapter()),buddyKey="demo:custom-amount";
+  const saved=await reqJson(env,"POST","/api/buddy/save",{buddyKey,body:{amount:280,confirmed:true,source:"Bus"}});
+  let state=saved.data.state,tab="",calls=0;
+  const els={};
+  for(const [,id] of readUi("demo.html").matchAll(/\bid="([^"]+)"/g)) {
+    els[id]={dataset:{},style:{},classList:{toggle(){},add(){},remove(){}},focus(){},querySelector(){return null},
+      setAttribute(name,val){this[name]=val},addEventListener(name,fn){this[name]=fn},
+      get valueAsNumber(){return this.value?Number(this.value):NaN}};
+  }
+  state.language="hi-IN";
+  els.askLangSelect.value="en-IN";
+  const window={__lekhaBridge:{getState:()=>state,setState:s=>state=s,switchTab:t=>tab=t,showToast:assert.fail,
+    api:async(path,opts)=>{
+      assert.equal(path,"/api/set-aside/contributions");
+      calls++;
+      const r=await reqJson(env,"POST",path,{buddyKey,body:JSON.parse(opts.body)});
+      assert.equal(r.status,200);return r.data;
+    }}};
+  const document={readyState:"complete",getElementById:id=>els[id],querySelectorAll:()=>[]};
+  vm.runInNewContext(readUi("set-aside.js"),{window,document});
+  window.LekhaSetAside.openSetAsideConfirmSheet({decisionId:saved.data.save_id,amount:280});
+  assert.equal(els.saOtherContinueBtn.disabled,true);
+  assert.doesNotMatch(els.saConfirmPreviewLine.textContent,/5,?030/);
+  els.saChoiceFullBtn.click();
+  els.saChoiceOtherBtn.click();
+  assert.equal(els.saChoiceFullBtn["aria-pressed"],"false");
+  assert.equal(els.saChoiceOtherBtn["aria-pressed"],"true");
+  for(const value of ["","-1","281","0","1.5","250"]){
+    els.saOtherInput.value=value;
+    els.saOtherInput.input({target:els.saOtherInput});
+    assert.equal(els.saOtherContinueBtn.disabled,value!=="250");
+  }
+  assert.equal(els.saOtherContinueBtn.textContent,"Simulate setting aside ₹250");
+  assert.equal(state.saved_amount,4750);
+  await Promise.all([els.saOtherContinueBtn.click(),els.saOtherContinueBtn.click()]);
+  assert.equal(calls,1);assert.equal(tab,"home");assert.equal(state.saved_amount,5000);
+  assert.match(els.saLastConfirmBanner.textContent,/₹280.*₹250.*₹30.*₹5,000/);
+});
