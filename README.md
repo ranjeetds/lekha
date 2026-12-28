@@ -2,7 +2,7 @@
 
 **Sarvam Year-End Hackathon 2026 · Save More Money**
 
-[Judge walkthrough](https://lekha.ranjeetrdhumal.workers.dev/judge) · [90s film](https://lekha.ranjeetrdhumal.workers.dev/assets/lekha-judges.mp4) · [60-second story](https://lekha.ranjeetrdhumal.workers.dev/demo#guide) · [Try the demo](https://lekha.ranjeetrdhumal.workers.dev/demo) · [Set a goal](https://lekha.ranjeetrdhumal.workers.dev/onboarding) · [Watch the earlier iPhone walkthrough](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)
+[Judge walkthrough](https://lekha.ranjeetrdhumal.workers.dev/judge) · [90s film](https://lekha.ranjeetrdhumal.workers.dev/assets/lekha-judges.mp4?v=16) · [Opening voice sample](https://lekha.ranjeetrdhumal.workers.dev/listen) · [60-second story](https://lekha.ranjeetrdhumal.workers.dev/demo#guide) · [Try the demo](https://lekha.ranjeetrdhumal.workers.dev/demo) · [Set a goal](https://lekha.ranjeetrdhumal.workers.dev/onboarding) · [Watch the earlier iPhone walkthrough](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)
 
 Would you take a ₹320 cab or a ₹40 bus? The bus leaves ₹280 in your pocket. By evening you might have spent it. Lekha helps you compare the choice, decide how much to keep, and check later whether you still have it.
 

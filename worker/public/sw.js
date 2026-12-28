@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (["/listen","/sample-studio"].includes(url.pathname)||url.pathname.startsWith("/api/") || url.pathname === "/mcp") return;
+  if (url.pathname==="/listen"||url.pathname.startsWith("/api/") || url.pathname === "/mcp") return;
   event.respondWith(
     fetch(req)
       .then((res) => {

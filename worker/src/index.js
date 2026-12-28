@@ -562,7 +562,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
-    if(path==="/listen"||path==="/sample-studio")return voiceSample(request,env);
+    if(path==="/listen"&&request.method==="GET")return voiceSample();
     const db = env.DB;
     if ((path.startsWith("/api/")||path==="/mcp") && writeFromOtherSite(request,url))
       return json({error:"Use Lekha on the same site."},403);
