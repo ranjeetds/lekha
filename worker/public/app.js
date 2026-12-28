@@ -191,7 +191,16 @@
       .replace(/"/g, "&quot;");
   }
 
+  // Preset decisions can bypass /ask. Keep the explicit demo language across
+  // reloads of this tab, without affecting a new demo or personal profile.
+  const demoLanguageKey = isDemoMode ? "lekha_lang_" + getGuestKey() : "";
   let selectedAskLanguage = "";
+  if (demoLanguageKey) {
+    try {
+      const stored = sessionStorage.getItem(demoLanguageKey);
+      if ([...$("askLangSelect").options].some(opt => opt.value === stored)) selectedAskLanguage = stored;
+    } catch {}
+  }
   function syncAskDefaultsForLanguage(lang) {
     const preset = LANG_PRESETS[lang] || LANG_PRESETS["en-IN"];
     currentAsk.language = lang;
@@ -1465,6 +1474,9 @@
     $("askLangSelect").addEventListener("change", () => {
       const lang = $("askLangSelect").value;
       selectedAskLanguage = lang;
+      if (demoLanguageKey) {
+        try { sessionStorage.setItem(demoLanguageKey, lang); } catch {}
+      }
       currentAsk.language = lang;
       if (!currentAsk.has_live_response) {
         syncAskDefaultsForLanguage(lang);
