@@ -2210,11 +2210,17 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
     fallbackReason = "no_api_key";
   }
 
+  // A bare A vs B question has no chosen side. Keep explicit extra-spend
+  // requests directional even when the provider returns a conflicting label.
+  const neutralPair = comparison.is_comparison && !isExtraCost &&
+    /(?:\b(?:vs\.?|versus|or|compare)\b|बनाम|(?:^|\s)(?:या|की|कि|किंवा)(?:\s|$))/.test(normalizedUtterance.toLowerCase()) &&
+    !/(?:\b(?:chose|paid|took|booked|bought|spent|instead|rather)\b|दिया|लिया|घेतली|निवडली)/i.test(normalizedUtterance);
+  const directionConflict = neutralPair && llmResult?.decision_type === "extra_cost";
   const finalDecisionType = comparison.is_equal_price
     ? "no_difference"
     : comparison.missing_alternative_price
       ? "needs_clarification"
-      : isExtraCost || llmResult?.decision_type === "extra_cost"
+      : isExtraCost || (!neutralPair && llmResult?.decision_type === "extra_cost")
         ? "extra_cost"
         : "saving";
   const finalIsSaving = finalDecisionType === "saving";
@@ -2249,12 +2255,12 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
   const milestoneUnlockedBySave =
     saveAmount > 0 && state.next_milestone && newTotal >= state.next_milestone.threshold_inr ? state.next_milestone : null;
 
-  let finalReply = (llmResult?.reply_text || "").trim() || fallback.reply_text;
+  let finalReply = directionConflict ? fallback.reply_text : (llmResult?.reply_text || "").trim() || fallback.reply_text;
   let finalCta =
-    finalDecisionType === "extra_cost" || finalDecisionType === "no_difference" || finalDecisionType === "needs_clarification"
+    directionConflict || finalDecisionType === "extra_cost" || finalDecisionType === "no_difference" || finalDecisionType === "needs_clarification"
       ? fallback.primary_cta_label
       : (llmResult?.primary_cta_label || "").trim() || fallback.primary_cta_label;
-  const finalAlt = (llmResult?.alternative_action || "").trim() || fallback.alternative_action;
+  const finalAlt = directionConflict ? fallback.alternative_action : (llmResult?.alternative_action || "").trim() || fallback.alternative_action;
 
   if (llmResult) {
     const replyNorm = normalizeIndicNumerals(finalReply);
@@ -2295,7 +2301,7 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
   if (state.set_aside_enabled && finalDecisionType === "saving" && saveAmount > 0) {
     const normalized = normalizeIndicNumerals(finalReply).replace(/[,，]/g, "");
     const totalMentioned = newTotal > saveAmount && normalized.includes(String(newTotal));
-    if (!llmResult || totalMentioned || /unlock|new total|balance|funded|अनलॉक|कुल बचत|एकूण बचत/i.test(finalReply)) {
+    if (directionConflict || !llmResult || totalMentioned || /unlock|new total|balance|funded|अनलॉक|कुल बचत|एकूण बचत/i.test(finalReply)) {
       const delta = "₹" + saveAmount.toLocaleString("en-IN");
       finalReply = effectiveLanguage === "hi-IN" ? `आप ${delta} कम खर्च कर सकते हैं। कितने अलग रखने हैं, यह आप तय करें।`
         : effectiveLanguage === "mr-IN" ? `${delta} कमी खर्च होऊ शकतात. किती बाजूला ठेवायचे ते तुम्ही ठरवा.`

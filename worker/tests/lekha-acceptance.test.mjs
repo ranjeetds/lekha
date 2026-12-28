@@ -490,3 +490,18 @@ test("Personal cash flow excludes other profiles and does not migrate the goal l
  assert.equal(s.month_flow.emi,1000000);assert.equal(s.month_flow.income,6000000);assert.equal(s.month_flow.spent,25000);
  assert.equal((await reqJson(env,"GET","/api/buddy/state",{buddyKey:'demo:trial'})).data.month_flow.count,0);
 });
+
+test('Live model cannot turn an undecided fare comparison into an extra spend',async t=>{
+ const env={...makeEnv(createSqliteD1Adapter()),SARVAM_API_KEY:'unit-test'};
+ t.mock.method(globalThis,'fetch',async url=>Response.json(String(url).includes('chat/completions')?
+   {choices:[{message:{content:JSON.stringify({decision_type:'extra_cost',reply_text:'You spent ₹280 extra',primary_cta_label:'Wrong direction',save_amount:0})}}]}:{}));
+ for(const text of ['₹320 cab vs ₹40 bus','₹40 bus or ₹320 cab?','₹320 की कैब लूं या ₹40 बस?']){
+   const {data:r}=await reqJson(env,'POST','/api/buddy/ask',{buddyKey:'demo:direction',body:{text,language:'en-IN'}});
+   assert.equal(r.sarvam_live,true);
+   assert.equal(r.decision_type,'saving');assert.equal(r.extra_cost_amount,0);
+   assert.equal(r.save_amount,280);assert.equal(r.primary_action_type,'confirm_saving');
+   assert.doesNotMatch(r.reply_text,/spent ₹280 extra/);assert.notEqual(r.primary_cta_label,'Wrong direction');
+ }
+ const {data:extra}=await reqJson(env,'POST','/api/buddy/ask',{body:{text:'How much extra for ₹320 cab vs ₹40 bus?'}});
+ assert.equal(extra.decision_type,'extra_cost');
+});
