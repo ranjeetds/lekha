@@ -208,6 +208,9 @@
   function syncAskDefaultsForLanguage(lang) {
     const preset = LANG_PRESETS[lang] || LANG_PRESETS["en-IN"];
     currentAsk.language = lang;
+    $("askTime").hidden = true;
+    $("askLockWishlistBtn").disabled = false;
+    $("replayVoiceBtn").disabled = false;
     currentAsk.utterance = preset.utterance;
     currentAsk.save_amount = lang === "hi-IN" ? 250 : 280;
     currentAsk.spend_amount = lang === "hi-IN" ? 500 : 320;
@@ -516,16 +519,16 @@
       return;
     }
     filtered.forEach((row) => {
-      const el = document.createElement("div");
+      const el = document.createElement("details");
       el.className = "history-row";
       const dateStr = row.created_at ? String(row.created_at).slice(0, 10) : "Today";
       el.innerHTML =
-        '<div class="history-info">' +
-        '<div class="history-title">' + escapeHtml(row.source || "Confirmed saving") + "</div>" +
-        '<div class="history-meta">' + escapeHtml(dateStr) + " · " + escapeHtml(row.goal_name || s.goal_name) + "</div>" +
-        "</div>" +
+        '<summary><span class="history-info">' +
+        '<span class="history-title">' + escapeHtml(row.source || "Confirmed saving") + "</span>" +
+        '<span class="history-meta">' + escapeHtml(dateStr) + " · " + escapeHtml(row.goal_name || s.goal_name) + "</span>" +
+        "</span>" +
+        '<span class="history-amt">+' + fmtInr(row.amount_inr) + "</span></summary>" +
         '<div class="history-right">' +
-        '<span class="history-amt">+' + fmtInr(row.amount_inr) + "</span>" +
         '<button type="button" class="history-act-btn edit-hist-btn" title="Edit amount">Edit</button>' +
         '<button type="button" class="history-act-btn undo-btn undo-hist-btn" title="Undo saving">Undo</button>' +
         "</div>";
@@ -1096,10 +1099,15 @@
     }
   }
 
+  let answerVersion = 0;
   async function askBuddy(utterance, autoSpeak = false) {
     const clean = String(utterance || currentAsk.utterance).trim();
     if (!clean) return;
     if (window.lekhaRoute?.(clean, "ask",autoSpeak)) return;
+    const version = ++answerVersion;
+    $("askTime").hidden = true;
+    $("buddyExtraCostBadge").classList.add("hidden");
+    $("replayVoiceBtn").disabled = true;
     currentAsk.utterance = clean;
     $("askUtteranceText").textContent = "“" + clean + "”";
     $("buddyReplyText").textContent = "Buddy is thinking with Sarvam AI…";
@@ -1118,7 +1126,10 @@
           language: $("askLangSelect").value || "en-IN",
         }),
       });
+      if (version !== answerVersion) return;
       currentAsk = { ...currentAsk, ...res, has_live_response: true };
+      $("askTime").hidden = !(res.spend_amount > 0 && res.decision_type !== "needs_clarification");
+      $("replayVoiceBtn").disabled = false;
       if (res.language && $("askLangSelect").value !== res.language) {
         $("askLangSelect").value = res.language;
       }
@@ -1155,12 +1166,19 @@
         playBuddyAudio(res.spoken_audio_base64, res.reply_text);
       }
     } catch (e) {
-      $("buddyReplyText").textContent = "Couldn't reach Sarvam right now — please tap Ask again.";
-      $("askPrimaryCta").textContent = "Try asking Buddy again";
-      showToast("Error: " + e.message);
+      if (version !== answerVersion) return;
+      // A network failure must never leave a previous amount available for confirmation.
+      currentAsk = {...currentAsk, save_amount:0, spend_amount:0, spoken_audio_base64:"", decision_type:"needs_clarification"};
+      $("buddyReplyText").textContent = "Buddy couldn’t reply. Check your connection and send the question again.";
+      $("buddyImpactPill").textContent = "Nothing recorded";
+      $("askPrimaryCta").textContent = "No answer yet";
+      $("askTextInput").value ||= clean;
+      $("askTextForm").classList.remove("hidden");
     } finally {
+      if (version !== answerVersion) return;
       $("soundwave").classList.remove("active");
       setAskLoading(false);
+      $("askLockWishlistBtn").disabled = !(currentAsk.spend_amount > 0);
       const canRecord =
         Number(currentAsk.save_amount) > 0 &&
         currentAsk.decision_type !== "no_difference" &&
@@ -1311,8 +1329,11 @@
         const row = document.createElement("div");
         row.className = "entry-row";
         const label = document.createElement("span"), price = document.createElement("strong");
-        label.textContent = [entry.entry_date,entry.category,entry.entry_type].filter(Boolean).join(" · ").replaceAll("_"," ");
-        price.textContent = (entry.amount_paise / 100).toLocaleString("en-IN",{style:"currency",currency:"INR"});
+        const meta = document.createElement("small");
+        label.textContent = entry.category || "Entry";
+        meta.textContent = [entry.entry_date,entry.entry_type].filter(Boolean).join(" · ").replaceAll("_"," ");
+        label.append(meta);
+        price.textContent = (entry.amount_paise / 100).toLocaleString("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:entry.amount_paise % 100 ? 2 : 0});
         row.append(label,price);
         rows.append(row);
       }
@@ -1514,7 +1535,7 @@
           method: "POST",
           body: JSON.stringify({
             item: currentAsk.utterance,
-            amount_inr: currentAsk.spend_amount || 500,
+            amount_inr: currentAsk.spend_amount,
             persona: currentAsk.persona,
           }),
         });
@@ -1526,7 +1547,7 @@
     });
 
     $("askDecideLaterBtn").addEventListener("click", () => {
-      showToast("No rush — Buddy will remind you later 🐿️");
+      showToast("No decision recorded. Come back anytime.");
       switchTab("home");
     });
 

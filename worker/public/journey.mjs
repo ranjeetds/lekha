@@ -1,4 +1,4 @@
-import {setupCompanion} from './companion.mjs?v=17';
+import {setupCompanion} from './companion.mjs?v=18';
 import {outcome} from './intents.mjs?v=14';
 import {forecast,money,retention,detect,challengeFor,scenes} from './future.mjs';
 import {film} from './reel.mjs';

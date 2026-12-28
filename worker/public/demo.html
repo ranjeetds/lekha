@@ -13,8 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=9.0" />
   <link href="/journey.css?v=16" rel="stylesheet">
-  <link rel="stylesheet" href="/focus.css?v=17">
-  <script type="module" src="/journey.mjs?v=17"></script>
+  <link rel="stylesheet" href="/focus.css?v=18">
+  <script type="module" src="/journey.mjs?v=18"></script>
 </head>
 <body data-lekha-mode="demo">
   <div class="desktop-stage">
@@ -266,16 +266,17 @@
             <button type="button" class="btn-primary btn-full" id="askPrimaryCta">आज घर पर खाना बनाऊँगा</button>
             <div class="ask-secondary-row">
 
-              <button type="button" class="subtle-link" id="askLockWishlistBtn">Lock in 48h Wishlist</button>
+              <button type="button" class="subtle-link" id="askTime" data-journey="time" hidden>Time Machine</button>
+              <button type="button" class="subtle-link" id="askLockWishlistBtn">Pause 48h</button>
               <span class="dot-sep">·</span>
-              <button type="button" class="subtle-link" id="askDecideLaterBtn">Decide later</button>
+              <button type="button" class="subtle-link" id="askDecideLaterBtn">Later</button>
             </div>
           </div>
 
         </div>
         <div class="composer">
           <form class="ask-text-form hidden" id="askTextForm">
-            <input type="text" aria-label="Your question" id="askTextInput" placeholder="Ask in Hindi, Marathi, English… e.g. ₹600 pizza order karun?" autocomplete="off" />
+            <input type="text" aria-label="Your question" id="askTextInput" placeholder="Ask Buddy…" autocomplete="off" />
             <button type="submit" class="btn-primary btn-send">Ask</button>
           </form>
 
@@ -296,10 +297,10 @@
 
       <!-- SCREEN 3: MY ISLAND -->
       <section class="screen" id="screen-activity" aria-label="Activity">
-        <header class="app-header"><h1 class="brand-title">Activity</h1><button id="activityWeekly" type="button" class="mini-pill-btn">Weekly story</button></header>
+        <header class="app-header"><h1 class="brand-title">Activity</h1><button class="filmButton" aria-label="Film" data-journey="film"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l8 5-8 5z M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/></svg>Film</button><button id="activityWeekly" type="button" class="mini-pill-btn">Weekly story</button></header>
         <div class="screen-scroll">
           <div id="recentVoice" class="hidden section-block"><h3>Recent entries</h3><div id="recentRows" aria-live="polite"></div></div>
-          <button class="toolLink" data-journey="film"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l8 5-8 5z M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/></svg>Play my weekly film</button>
+          
           <!-- Searchable Savings History Ledger (Edit & Undo) -->
           <div class="section-block" id="savingsHistoryCard">
             <div class="section-head">
@@ -432,7 +433,7 @@
         <div class="screen-scroll">
           <div class="mission" id="missions" hidden>
             <button id="questPlan"><span id="questTitle">My money trail</span><b id="questCount"></b></button>
-            <div class="questMarks"><button data-money="talk">Log</button><button data-money="plan">Plan</button><button data-money="loan">Explore loan</button></div>
+            <div class="questMarks"><button data-money="talk">Log</button><button data-money="plan">Budget</button><button data-money="loan">Explore loan</button></div>
           </div>
           <h2 class="groupTitle">Money tools</h2>
           <div class="toolGroup">
@@ -498,7 +499,7 @@
             </div>
           </details>
 
-          <details class="tool"><summary>Savings detective</summary>
+          <details class="tool"><summary><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6M8 8h4m-4 4h2"/></svg>Savings detective</summary>
             <p class="hub-desc">Use sample lines with one ₹ amount per line. Review recurring costs and choose a seven-day challenge. Keep identifiers and real statements private.</p>
             <textarea id="statementInput" rows="3" class="warm-textarea" placeholder="Paste lines e.g.&#10;Swiggy Biryani ₹540&#10;Service Charge 10% ₹250&#10;OTT Bundle UPI Autopay ₹699"></textarea>
             <div class="scanner-btn-row">
@@ -511,7 +512,7 @@
           <h2 class="groupTitle">Challenges</h2>
           <div class="toolGroup">
           <details class="tool" id="moneyIqCard"><summary>Money IQ quiz<span class="score-badge" id="quizBestBadge">Best: —</span></summary>
-            <p class="hub-desc">5 crisp Indian personal-finance &amp; spending questions. Score 4/5+ to unlock the <strong>Money IQ Whiz</strong> squirrel stamp!</p>
+            <p class="hub-desc">Get four of five answers right to earn the <strong>Money IQ Whiz</strong> stamp.</p>
             <div id="quizBody">
               <button type="button" class="btn-primary btn-full" id="startQuizBtn">Start 5-Question Quiz</button>
             </div>
@@ -982,7 +983,7 @@
     </div>
   </div>
 
-  <script src="/app.js?v=17" defer></script>
+  <script src="/app.js?v=18" defer></script>
 
       <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Log an expense -->
       <div class="sheet-backdrop hidden" id="voiceEntryModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
@@ -1005,7 +1006,7 @@
             <button type="button" class="sa-pill-btn hidden" id="voiceRecCancelBtn">Cancel</button>
           </div>
           <div class="vl-rec-timer hidden" id="voiceRecTimer">● Recording · 0:20 left</div>
-          <textarea aria-label="Tell Buddy" id="voiceTypedInput" class="vl-typed-area" placeholder="For example, आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले..."></textarea>
+          <textarea aria-label="Tell Buddy" id="voiceTypedInput" class="vl-typed-area" placeholder="आज बसला ₹40 खर्च केले"></textarea>
           <div class="vl-controls-row">
             <button type="button" class="btn-primary" id="voiceParseBtn" style="flex:1;">Review draft</button>
             

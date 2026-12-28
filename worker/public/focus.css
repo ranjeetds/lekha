@@ -116,3 +116,35 @@
 #journey #listenPitch {background:#fffefaaa}
 #journey :is(#toPrices,#tryAgain,#fees,#costHold,#costSpeak) {background:transparent;border:1px solid #d9e1d6}
 #journey #fees {width:100%;margin-top:8px}
+
+/* A narrow ledger should still show the complete amount and comparison. */
+#screen-activity .app-header {flex-wrap:wrap;gap:8px}
+#screen-activity .brand-title {margin-right:auto}
+.filmButton {display:flex;align-items:center;gap:5px;color:var(--teal);background:none;border:none;min-height:44px;cursor:pointer;font-weight:700}
+#screen-activity h3 {font:700 20px/1.2 Georgia,serif;margin:0}
+#recentVoice {margin:6px 0 20px}
+.entry-row {flex-wrap:wrap;gap:6px 10px;padding:12px 0}
+.entry-row span {flex:1 1 120px;font-weight:700}
+.entry-row strong,.history-amt {white-space:nowrap;font-variant-numeric:tabular-nums;font-family:inherit;color:var(--ink);font-size:15px}
+.entry-row small,.history-meta {display:block;color:#557066;font-size:12px;font-weight:500;margin-top:4px}
+.history-search-input {min-height:44px;font-size:16px}
+.history-list {gap:0}
+.history-row {display:block;background:none;padding:0;border:0;border-bottom:1px solid var(--rule);border-radius:0}
+.history-row summary {display:flex;align-items:center;gap:9px;cursor:pointer;padding:14px 2px;list-style:none}
+.history-row summary::-webkit-details-marker {display:none}
+.history-row summary:after {content:'';height:7px;width:7px;flex:none;transform:rotate(45deg);border:solid #547365;border-width:0 1.6px 1.6px 0;margin:0 4px}
+.history-row[open] summary:after {transform:rotate(225deg)}
+.history-info {overflow-wrap:anywhere}
+.history-title {display:block;white-space:normal;line-height:1.4;font-size:14px}
+.history-right {padding:0 0 12px;justify-content:flex-end}
+.history-act-btn {min-width:74px;min-height:44px;font-size:13px}
+#homeOpenSetAsideBtn:not(.hidden)~.sa-action-row,#islandOpenSetAsideBtn:not(.hidden)~.sa-action-row #islandWeeklyReviewBtn {display:none}
+#missions .questMarks button,#missions .questMarks button.earned {background:transparent;color:var(--ink);font-size:13px;padding:5px 2px}
+#missions .questMarks button.earned:before {color:var(--teal)}
+#missions .questMarks {border-top:1px solid var(--rule);margin-top:3px}
+#missions {padding:6px 12px}
+.ask-secondary-row {flex-wrap:wrap;justify-content:center;gap:4px 12px}
+.ask-secondary-row button {font-size:13px}
+#askTime:not([hidden]) {color:var(--teal)}
+.tool .score-badge {box-shadow:none;border:none}
+#voiceEntryModal .vl-typed-area {min-height:72px;line-height:1.45}

@@ -154,7 +154,7 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
       const date=dateLabel(session.payday);
       put('decisionKicker',money(r.ceiling)+' available before payday');
       put('buyAnswer',({fits:'It fits today',wait:'Wait until '+date,reduce:'Try a lower price',protect:'Cover essentials first'})[r.verdict]);
-      put('costNote',r.short?'Even without this purchase you’re '+money(r.short)+' short.':r.gap?'Buying now would leave you '+money(r.gap)+' short before payday.':'This estimate covers bills, essentials, your goal and reserve.');
+      put('costNote',r.short?'Even without this purchase you’re '+money(r.short)+' short.':r.gap?'Buying now would leave you '+money(r.gap)+' short by '+dateLabel(indiaDay(Date.parse(session.payday)-86400000))+'.':'This estimate covers bills, essentials, your goal and reserve.');
       put('costMath',money(session.cash)+' cash − '+money(r.committed)+' protected = '+signed(r.free)+'. Includes '+r.days+' days × '+money(session.daily)+' for essentials. On payday add '+money(session.net)+'.');
     }
     $('practise').onclick=()=>pressure(current);

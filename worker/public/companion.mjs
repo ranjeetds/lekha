@@ -4,7 +4,7 @@ import {money} from './future.mjs';
 const $=id=>document.getElementById(id);
 const bridge=()=>window.__lekhaBridge;
 const state=()=>bridge()?.getState();
-import {setupChoices} from './decision.mjs?v=17';
+import {setupChoices} from './decision.mjs?v=18';
 const examples={
   afford:'Can I afford a ₹35,000 phone before my EMI?',
   fare:'₹320 cab vs ₹40 bus',
