@@ -1,0 +1,118 @@
+/* Keep one scroll surface between the header and the persistent navigation. */
+.app-frame {overflow:hidden; --rule:#163d3020; --wash:#edf3e7}
+.app-frame .bottom-nav {position:static;flex:none;width:100%;box-shadow:none}
+.screen-scroll {padding-bottom:26px;scrollbar-width:thin;scrollbar-color:#163d3026 transparent}
+.screen:focus {outline:none}
+.screen-scroll,.sheet-card,#journey {overscroll-behavior:contain}
+.nav-item.active {font-weight:800}
+.nav-item.active svg {stroke-width:2.4}
+.app-frame button:focus-visible,#journey button:focus-visible {outline-offset:-3px}
+@media(min-width:1024px){.app-frame{min-height:min(700px,92dvh)}}
+
+/* The illustration, a single conversation bar and the next decision. */
+.actionBar,.actionBar button,.storyInvite,.toolLink,#gardenOpen,.tool>summary,.samples>summary {
+ display:flex;align-items:center;gap:10px
+}
+.actionBar {gap:0;background:var(--teal);border-radius:17px;padding:4px;color:white}
+.actionBar button {justify-content:center;font-weight:700;background:none;border:none;color:inherit;padding:0 14px;min-height:46px;cursor:pointer;border-radius:13px;font-size:14px}
+.actionBar #openBuddy {flex:1;font-size:16px}
+.actionBar #typeBuddy {padding:0 12px}
+.actionBar button:hover {background:#ffffff17}
+.actionBar #typeBuddy,.actionBar #homeVoiceEntryCard {box-shadow:-1px 0 #ffffff40;border-radius:0}
+.actionBar button:focus-visible {outline-color:#ffd881}
+.toolLink,#affordOpen,.storyInvite,#gardenOpen,.tool>summary,.samples>summary {
+ cursor:pointer;width:100%;color:var(--ink);font-size:15px;line-height:1.35;font-weight:700;text-align:left;
+ background:transparent;border:none;min-height:54px;padding:9px 0;list-style:none
+}
+.toolLink:after,#gardenOpen:after,.tool>summary:after,.samples>summary:after {
+ content:'';width:7px;height:7px;flex:none;border:solid #547365;border-width:0 1.7px 1.7px 0;
+ margin:0 5px 0 auto;transform:rotate(-45deg)
+}
+.tool>summary:after,.samples>summary:after {transform:rotate(45deg)}
+.tool[open]>summary:after,.samples[open]>summary:after {transform:rotate(225deg)}
+.tool>summary::-webkit-details-marker,.samples>summary::-webkit-details-marker {display:none}
+#affordOpen,#gardenOpen,[data-journey=film].toolLink {background:var(--wash);border-radius:16px;padding:10px 16px;margin:10px 0 15px}
+#gardenOpen {background:#faf0d9}
+#affordOpen:has(+ .storyInvite){margin-bottom:0}
+.storyInvite {font-size:14px;color:#285745;padding:10px 15px;margin-bottom:8px}
+.storyInvite span {margin-left:auto;font-size:12px;font-weight:600}
+#homeSetAsidePanel {border-top:1px solid var(--rule);padding-top:16px}
+#homeSetAsidePanel .sa-metrics-grid {gap:0}
+#homeSetAsidePanel .sa-metric-card {background:none;border:none;padding:2px 8px;border-radius:0;box-shadow:none}
+#homeSetAsidePanel .sa-metric-card+.sa-metric-card {border-left:1px solid var(--rule);padding-left:15px}
+#homeSetAsidePanel .sa-metric-card :is(span,strong) {color:var(--ink)}
+#homeSetAsidePanel .sa-metric-card span {font-size:12px;font-weight:600;text-transform:none;letter-spacing:0}
+#keptCard {background:none;display:inline-flex;width:auto;padding:0 8px}
+#homeSetAsidePanel .sa-action-row {display:inline-flex}
+#homeWeeklyReviewBtn {background:transparent;color:var(--teal);border:none;padding:4px 8px}
+#challengeResume:has(button) {margin-top:12px}
+
+/* Ask. No shrinking or horizontal carousel when copy grows in translation. */
+.ask-scroll {padding:0 16px 4px}
+.ask-scroll>* {flex:none;max-width:100%;overflow-wrap:anywhere}
+.tone {display:flex;align-items:center;gap:8px;color:#466359;font-size:13px}
+.tone select {min-height:44px;border:none;color:var(--teal);background:transparent;cursor:pointer;font-size:14px;font-weight:700}
+.buddy-avatar-stage {margin:0}
+.buddy-headphones-img {height:clamp(76px,13dvh,126px);width:auto;aspect-ratio:1}
+.soundwave {transform:scale(.72);margin-top:-6px}
+.utterance-quote {font-size:22px}
+.prompt-pill {font-size:12px;min-height:36px;padding:6px 9px}
+.bubble-meta-row {flex-wrap:wrap}
+.bubble-meta-row .impact-pill {flex:1 1 150px}
+.bubble-meta-row .replay-voice-btn {min-height:40px}
+.ask-cta-stack {margin-bottom:0;gap:2px}
+.ask-secondary-row button {min-height:44px;text-decoration:none}
+.composer {flex:none;padding:9px 15px 11px;background:var(--cream);border-top:1px solid var(--rule)}
+.ask-text-form input {min-width:0}
+.ask-dock {grid-template-columns:1.6fr 1fr 1fr;gap:6px;margin:0}
+.ask-dock:has(#askVoiceEntryBtn.hidden) {grid-template-columns:1fr 1fr}
+.ask-dock .dock-btn {min-width:0;min-height:46px;padding:7px 4px;font-size:13px;color:var(--teal);gap:4px;border:1px solid #cddbd1;background:transparent;border-radius:14px}
+.ask-dock .dock-mic {background:#e4efe7}
+.ask-dock .recording {background:#a9470a;color:white}
+#voiceEntryModal .vl-privacy-note {background:none;padding:0;color:#496058;font-size:13px;border:none}
+.samples:has(#quickSamples[hidden]) {display:none}
+.samples summary {font-size:14px}
+@media(max-height:530px){
+ .app-frame:has(.composer input:focus) .bottom-nav {display:none}
+ .composer:has(input:focus) .ask-dock {display:none}
+ .ask-header {padding-block:5px}
+}
+/* Compact tool directory, with native disclosure for long forms. */
+.groupTitle {font:700 20px/1.3 Georgia,serif;letter-spacing:-.3px;margin:18px 2px 8px}
+.toolGroup,#screen-home .tool {border:1px solid var(--rule);border-radius:18px;background:#fffefb;padding:0 14px}
+.tool,.toolGroup .toolLink {margin:0;padding:0;background:none;border:none;border-radius:0;font-size:14px}
+.toolGroup>*+* {border-top:1px solid var(--rule)}
+.tool[open] {padding-bottom:16px}
+.tool>summary {font-size:14px;justify-content:flex-start;gap:9px}
+.tool>summary small,.tool>summary .score-badge {background:none;padding:0;color:#527064;font:600 12px/1.3 system-ui}
+.tool .garden-form {flex-wrap:wrap}
+.tool input,.tool .btn-ghost,.tool .btn-primary {min-width:0;overflow-wrap:anywhere}
+.tool .hub-desc {margin-top:0}
+#missions {background:#eaf2e5;border:0}
+#missions .questMarks button:not(.earned) {background:#fffefb}
+@media(max-width:365px){
+ .actionBar button {padding:0 9px;gap:5px}
+ .toolGroup {padding-inline:10px}
+ .tool>summary {gap:6px}
+ .ask-dock .dock-btn {font-size:12px}
+ .ask-dock svg {width:16px}
+}
+
+/* One verdict. Scenario buttons double as the comparison table. */
+#journey {scrollbar-width:thin}
+#journey .goalCaption {font-size:14px;font-weight:600;color:#466359}
+#journey #verdict {padding:13px 15px}
+#journey #costNote,#journey #cause {margin:6px 0 0;line-height:1.4}
+#journey #daily {margin:16px 0 0;background:none;padding:0}
+#journey .scenarioTitle {font-size:13px;font-weight:700}
+#journey .ways {margin-bottom:14px}
+#journey .ways button {flex-direction:column;gap:3px;border-radius:12px;min-height:57px;min-width:0;overflow-wrap:anywhere;font-weight:500}
+#journey .ways strong {font-size:14px;max-width:100%;font-variant-numeric:tabular-nums}
+#journey #low {font-size:20px}
+#journey #trace {margin-top:6px}
+#journey #daily summary {padding:10px 0}
+#journey #daily .axis {margin:0}
+#journey :is(#audioState,#holdNote,#response):empty {display:none}
+#journey #listenPitch {background:#fffefaaa}
+#journey :is(#toPrices,#tryAgain,#fees,#costHold,#costSpeak) {background:transparent;border:1px solid #d9e1d6}
+#journey #fees {width:100%;margin-top:8px}

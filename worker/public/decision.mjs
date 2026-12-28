@@ -1,5 +1,5 @@
 import {decide,indiaDay,dateLabel,buds} from './payday.mjs?v=16';
-import {plot} from './calendar.mjs?v=16';
+import {plot} from './calendar.mjs?v=17';
 import {money} from './future.mjs';
 import {negotiate,startDeal,lines} from './bargain.mjs?v=16';
 
@@ -101,9 +101,9 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
       }
     }
     show(example?'Practice · sample figures':'Personal · estimate in ₹','Can I afford it?',
-      '<div class="pScene"><img id="costArt" alt=""><span id="pTag"></span></div>'+
+      '<div class="goalCaption" id="pTag"></div>'+
       fx(field('price','Purchase price'),field('alternative','Cheaper option'))+
-      '<div class="panel" id="verdict" aria-live="polite"><small id="decisionKicker"></small><h3 id="buyAnswer"></h3><p id="costNote"></p><div id="costRows"></div></div>'+
+      '<div class="panel" id="verdict" aria-live="polite"><small id="decisionKicker"></small><h3 id="buyAnswer"></h3><p id="costNote"></p></div>'+
       '<div class="panel" id="daily"></div>'+
       '<button id="practise" class="primary">Try the seller challenge →</button>'+
       '<div class="row"><button id="costHold">Pause for 48h</button><button id="costSpeak">Ask by voice</button></div>'+
@@ -117,8 +117,7 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
       fx(field('second','Second bill amount'),'<label>Second due date<input type="date" id="cost_secondDate"></label>')+'</details>'+
       field('net',labels.net)+'<p>Use take-home pay after covering the next cycle’s bills, essentials and goal. Enter 0 if unsure. Assumes funds arrive on time.</p>'+
       '<div id="costMath"></div></details>'+
-      '<p id="covered"></p><p>Whole rupees · No bank connection. Changing an estimate never logs a transaction.</p>');
-    $('costArt').src=s.current_island?.image||$('homeHeroImg').src;
+      '<p id="covered"></p><p>Whole rupees · No bank connection or automatic entries.</p>');
     put('pTag',s.goal_name+' · '+money(s.saved_amount)+(example?' simulated':' logged'));
     $('cost_payday').min=indiaDay(Date.now()+86400000);
     $('cost_payday').max=indiaDay(Date.now()+366*86400000);
@@ -140,26 +139,22 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
       }
       const r=current=decide(session);
       $('daily').hidden=!r;
-      if(r)plot(session);
+      if(r)plot(session,r);
       $('practise').disabled=!r;
       const paused=held.has(session.price);
       $('costHold').textContent=paused?'Paused ✓':'Pause for 48h';
       $('costHold').disabled=paused||!r||session.price<50||session.price>500000;
       put('holdNote',!paused&&r&&$('costHold').disabled?'The 48-hour list accepts ₹50 to ₹5,00,000.':'');
-      $('costRows').replaceChildren();$('costMath').replaceChildren();
+      $('costMath').replaceChildren();
       $('verdict').classList.toggle('warm',!!r&&r.verdict!=='fits');
       if(!r){
         put('decisionKicker','Check your inputs');put('buyAnswer','A few details first');
         put('costNote','Enter a price and a lower alternative (0 to skip). Fill every cash amount and choose a future payday within a year.');return;
       }
       const date=dateLabel(session.payday);
-      put('decisionKicker',money(r.ceiling)+' available until '+date);
+      put('decisionKicker',money(r.ceiling)+' available before payday');
       put('buyAnswer',({fits:'It fits today',wait:'Wait until '+date,reduce:'Try a lower price',protect:'Cover essentials first'})[r.verdict]);
-      put('costNote',r.short?'The current plan is already short by '+money(r.short)+' before this purchase.':r.gap?'Buying today would use '+money(r.gap)+' of protected money or require borrowing.':'Your bills, essentials, goal and reserve are covered in this estimate.');
-      for(const [label,left] of [['Buy now',r.room],['Buy on payday',r.later],[session.alternative?'Choose '+money(session.alternative):'Skip this time',r.other]]){
-        const row=document.createElement('div');row.className='stat';
-        const b=document.createElement('b');b.textContent=signed(left);b.className=left<0?'negative':'positive';row.append(label,b);$('costRows').append(row);
-      }
+      put('costNote',r.short?'Even without this purchase you’re '+money(r.short)+' short.':r.gap?'Buying now would leave you '+money(r.gap)+' short before payday.':'This estimate covers bills, essentials, your goal and reserve.');
       put('costMath',money(session.cash)+' cash − '+money(r.committed)+' protected = '+signed(r.free)+'. Includes '+r.days+' days × '+money(session.daily)+' for essentials. On payday add '+money(session.net)+'.');
     }
     $('practise').onclick=()=>pressure(current);
@@ -179,9 +174,9 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
     quiet();const s=state();
     deal=response===undefined?startDeal(session.price,r.ceiling,session.alternative):negotiate(deal,response);
     const {limit,kind,asking,bid,turn,done,other}=deal;
-    const above=asking>limit?' · '+money(asking-limit)+' above your limit':' · within your limit';
+    const above=asking>limit?money(asking-limit)+' over budget.':'Within your budget.';
     const advice={
-      offer:'How would you respond?',
+      offer:'',
       fees:'The price includes delivery. Decide using the full amount.',
       push:'That offer is '+money(Math.max(0,(bid||0)-limit))+' over budget. Splitting a payment won’t lower its total.',
       high:'You offered more than the seller asked. Try a lower amount.',
@@ -194,7 +189,7 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
       cheaper:'The alternative fits with '+money(limit-asking)+' to spare. Check what you give up.'
     };
     show('Practice · '+(turn?'Reply '+turn:'No real purchase'),done?'How you handled it':'The offer ends today',
-      '<div class="pScene"><img id="sellerArt" alt=""><span id="pTag"></span></div>'+
+      '<div class="goalCaption" id="pTag"></div>'+
       '<div class="panel"><small>Shopkeeper · practice</small><h3 id="pitch"></h3><p id="limitLine"></p><button id="listenPitch">Hear the seller</button><p id="audioState" aria-live="polite"></p></div>'+
       '<p id="response" role="status"></p>'+
       (done?'<button class="primary" id="keepBloom">Collect a practice flower</button>':
@@ -202,10 +197,9 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
         (kind==='switch'?'<button id="swap">Try the '+money(other)+' alternative</button>':'')+
         '<button id="walk" class="primary">I’ll wait and decide later</button><button id="fees">What’s the total with all fees?</button>')+
       '<div class="row"><button id="tryAgain">Start over</button><button id="toPrices">Back to prices</button></div><p>Practice only. No seller is contacted. The flower adds no money or XP.</p>');
-    $('sellerArt').src=s.current_island?.image||$('homeHeroImg').src;
     put('pTag',money(asking)+' offer · '+money(limit)+' limit');
     put('pitch',lines[kind]);
-    put('limitLine',limit?'Total '+money(asking)+above:'There’s no room in this budget today. Practise saying no.');
+    put('limitLine',limit?above:'There’s no room in this budget today. Practise saying no.');
     put('response',advice[kind]);
     $('listenPitch').onclick=async e=>{
       const btn=e.currentTarget;btn.disabled=true;put('audioState','Preparing Buddy’s voice…');

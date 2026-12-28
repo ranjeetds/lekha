@@ -13,7 +13,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=9.0" />
   <link href="/journey.css?v=16" rel="stylesheet">
-  <script type="module" src="/journey.mjs?v=16"></script>
+  <link rel="stylesheet" href="/focus.css?v=17">
+  <script type="module" src="/journey.mjs?v=17"></script>
 </head>
 <body data-lekha-mode="app">
   <div class="desktop-stage">
@@ -100,28 +101,15 @@
             <div class="hero-stage-chip" id="homeStageChip">Stage 1 · Sandy Shore</div>
           </div>
 
-          <div class="choiceRow">
-            <button id="affordOpen">Can I afford it? <span aria-hidden="true">→</span></button>
-            <button id="gardenOpen"><span class="flowers" aria-hidden="true" id="budField"></span>Garden <b id="gardenCount"></b></button>
-          </div>
-          <div class="buddy-actions">
-            <button class="btn-primary" type="button" id="openBuddy">Ask Buddy</button>
-            <button class="text-link-btn" type="button" id="typeBuddy">Type a question</button>
-          </div>
-          <div class="journeyRow"><button data-journey="time">◷ &nbsp;Time Machine</button><button data-journey="film">▶ &nbsp;My week</button></div>
-          <!-- VOICE ENTRIES V1: Visible Mic on Home -->
-          <div class="vl-voice-card hidden" id="homeVoiceEntryCard">
-            <div>
-              <strong>Talk or type</strong>
-              <span>Expenses, budgets &amp; loans</span>
+          <div class="actionBar">
+            <button type="button" id="openBuddy"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h14q2 0 2 2v10q0 2-2 2h-9l-6 4v-4q-1 0-1-2V6q0-2 2-2z M8 11h.1M12 11h.1M16 11h.1"/></svg>Ask Buddy</button>
+            <button type="button" id="typeBuddy" aria-label="Type a question" title="Type a question"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16 16 4a2.8 2.8 0 0 1 4 4L8 20l-5 1z M14 6l4 4"/></svg></button>
+            <div class="hidden" id="homeVoiceEntryCard">
+              <button type="button" id="homeVoiceMicBtn" aria-label="Talk or type" title="Log an expense, budget or loan"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0z M5 10v1a7 7 0 0 0 14 0v-1 M12 18v4 M9 22h6"/></svg>Log</button>
             </div>
-            <button type="button" class="vl-mic-pill" id="homeVoiceMicBtn" aria-label="Talk or type">Start →</button>
           </div>
-
-          <div class="mission" id="missions" hidden>
-            <button id="questPlan"><span id="questTitle">My money trail</span><b id="questCount"></b></button>
-            <div class="questMarks"><button data-money="talk">Log</button><button data-money="plan">Plan</button><button data-money="loan">Explore loan</button></div>
-          </div>
+          <button class="toolLink" id="affordOpen"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l1 13H3L4 8z M8 10V6a4 4 0 0 1 8 0v4"/></svg>Can I afford it?</button>
+          
           <!-- SET ASIDE V2: Separate Spent Less vs Set Aside · reported by you -->
           <div class="sa-metrics-panel hidden" id="homeSetAsidePanel">
 
@@ -184,12 +172,7 @@
             <div id="pendingCommitmentsList" class="pending-commit-list"></div>
           </div>
 
-          <!-- Quick Impulse Swear Jar -->
-          <div class="section-block">
-            <div class="section-head">
-              <h3>Everyday choices</h3>
-              <span class="section-note">Review first</span>
-            </div>
+          <details class="tool"><summary>Everyday choices</summary>
             <div class="swear-grid">
               <button type="button" class="swear-chip" data-amount="200" data-source="Skipped ₹250 café coffee">
                 <span class="swear-ico">☕</span>
@@ -207,29 +190,8 @@
                 <span class="swear-amt">+₹299</span>
               </button>
             </div>
-          </div>
-
-          
-          <!-- Statement Scanner Banner -->
-          <button type="button" class="scanner-banner" id="homeJumpScannerBtn">
-            <div class="scanner-banner-left">
-              <span class="scanner-badge">Savings detective</span>
-              <strong>Review a sample bill</strong>
-              <span>Choose a seven-day challenge</span>
-            </div>
-            <span class="scanner-arrow" aria-hidden="true">→</span>
-          </button>
-
-          <!-- Weekly story Banner -->
-          <button data-journey="film" class="reelLink">▶ &nbsp; Play my weekly film</button>
-          <button type="button" class="wrapped-banner" id="homeOpenWrappedBtn">
-            <div class="scanner-banner-left">
-              <span class="wrapped-badge">Weekly story</span>
-              <strong>View your shareable savings story</strong>
-              <span>Illustrated achievements &amp; 1-tap PNG card download</span>
-            </div>
-            <span class="scanner-arrow" aria-hidden="true">✨</span>
-          </button>
+          </details>
+          <div id="challengeResume"></div>
         </div>
       </section>
 
@@ -256,14 +218,14 @@
         </header>
 
         <div class="screen-scroll ask-scroll">
-          <!-- Personality Mode Chips -->
-          <div class="persona-row" role="tablist" aria-label="Buddy personality mode">
-            <button type="button" class="persona-chip active" data-persona="hype">Hype Buddy 🎉</button>
-            <button type="button" class="persona-chip" data-persona="roast">Roast Mode 🔥</button>
-            <button type="button" class="persona-chip" data-persona="aai">Strict Aai</button>
-            <button type="button" class="persona-chip" data-persona="calm">Calm Coach</button>
-          </div>
-
+          <label class="tone">Buddy’s tone
+            <select id="toneSelect">
+              <option value="hype">Hype Buddy</option>
+              <option value="roast">Roast Mode</option>
+              <option value="aai">Strict Aai</option>
+              <option value="calm">Calm Coach</option>
+            </select>
+          </label>
           <!-- Squirrel Headphones Centerpiece -->
           <div class="buddy-avatar-stage">
             <img src="/assets/buddy/buddy-headphones.jpg" alt="Buddy wearing teal headphones with a sun emblem" class="buddy-headphones-img" id="buddyHeadphonesImg" />
@@ -299,16 +261,17 @@
             <div class="extra-cost-badge hidden" id="buddyExtraCostBadge" role="alert">⚠️ Extra spend (not a saving)</div>
             <button type="button" class="btn-primary btn-full" id="askPrimaryCta">आज घर पर खाना बनाऊँगा</button>
             <div class="ask-secondary-row">
-              <button type="button" class="subtle-link" data-journey="time">Time Machine</button>
+
               <button type="button" class="subtle-link" id="askLockWishlistBtn">Lock in 48h Wishlist</button>
               <span class="dot-sep">·</span>
               <button type="button" class="subtle-link" id="askDecideLaterBtn">Decide later</button>
             </div>
           </div>
 
-          <!-- Expandable Keyboard Input -->
+        </div>
+        <div class="composer">
           <form class="ask-text-form hidden" id="askTextForm">
-            <input type="text" id="askTextInput" placeholder="Ask in Hindi, Marathi, English… e.g. ₹600 pizza order karun?" autocomplete="off" />
+            <input type="text" aria-label="Your question" id="askTextInput" placeholder="Ask in Hindi, Marathi, English… e.g. ₹600 pizza order karun?" autocomplete="off" />
             <button type="submit" class="btn-primary btn-send">Ask</button>
           </form>
 
@@ -318,7 +281,7 @@
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
               <span id="askMicLabel">Tap to speak</span>
             </button>
-            <button type="button" class="dock-btn hidden" id="askVoiceEntryBtn" aria-label="Log voice entries" title="Voice Entry Review">🎙 Log</button>
+            <button type="button" class="dock-btn hidden" id="askVoiceEntryBtn" aria-label="Log voice entries" title="Voice Entry Review">Log</button>
             <button type="button" class="dock-btn dock-kbd" id="askKbdBtn" aria-label="Type your question">
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="6" y1="9" x2="6" y2="9"/><line x1="10" y1="9" x2="10" y2="9"/><line x1="14" y1="9" x2="14" y2="9"/><line x1="18" y1="9" x2="18" y2="9"/><line x1="7" y1="15" x2="17" y2="15"/></svg>
               <span>Type</span>
@@ -332,6 +295,7 @@
         <header class="app-header"><h1 class="brand-title">Activity</h1><button id="activityWeekly" type="button" class="mini-pill-btn">Weekly story</button></header>
         <div class="screen-scroll">
           <div id="recentVoice" class="hidden section-block"><h3>Recent entries</h3><div id="recentRows" aria-live="polite"></div></div>
+          <button class="toolLink" data-journey="film"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 7l8 5-8 5z M2 12a10 10 0 1 0 20 0 10 10 0 1 0-20 0"/></svg>Play my weekly film</button>
           <!-- Searchable Savings History Ledger (Edit & Undo) -->
           <div class="section-block" id="savingsHistoryCard">
             <div class="section-head">
@@ -386,6 +350,7 @@
           </div>
 
 
+          <button id="gardenOpen"><span class="flowers" aria-hidden="true" id="budField"></span>My habit garden <b id="gardenCount"></b></button>
           <!-- SET ASIDE V2: Goal World Dual Progress & Honest Labels -->
           <div class="sa-metrics-panel hidden" id="islandSetAsidePanel" style="margin:0 0 14px;">
             <div class="progress-track" style="height:10px;">
@@ -411,7 +376,7 @@
             </div>
           </div>
 
-          
+
           <!-- BUS-STOP SAPLING (Small game change: source-attributed progression) -->
           <div class="vl-sapling-card hidden" id="busStopSaplingCard">
             <div class="vl-sapling-row">
@@ -457,21 +422,21 @@
         <header class="app-header">
           <div class="brand-lockup">
             <span class="brand-title">Plan</span>
-            <span class="brand-sub">Tools &amp; challenges</span>
           </div>
-          <div class="header-actions">
-            <button type="button" class="mini-pill-btn" id="playOpenWrappedBtn">✨ Wrapped</button>
-          </div>
-        </header>
+                </header>
 
         <div class="screen-scroll">
-          <button class="reelLink" data-money="plan">My monthly plan →</button>
+          <div class="mission" id="missions" hidden>
+            <button id="questPlan"><span id="questTitle">My money trail</span><b id="questCount"></b></button>
+            <div class="questMarks"><button data-money="talk">Log</button><button data-money="plan">Plan</button><button data-money="loan">Explore loan</button></div>
+          </div>
+          <h2 class="groupTitle">Money tools</h2>
+          <div class="toolGroup">
+          <button class="toolLink" data-money="plan"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v17H4z M4 9h16 M8 2v4 M16 2v4 M8 13h3 M8 17h7"/></svg>My monthly plan</button>
+          <button class="toolLink" data-journey="time"><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6 M3 10a9 9 0 1 1 2 8 M12 7v5l3 2"/></svg>Time Machine</button>
           <!-- LOAN PAYOFF PREVIEW (LOAN_PREVIEW_V1): Collapsed accordion under Goals / My World -->
-          <details class="vl-loan-acc hidden" id="loanPayoffAccordion">
-            <summary>
-              <span>🏦 Loan payoff preview (estimate)</span>
-              <span class="section-note">Tap to expand ▾</span>
-            </summary>
+          <details class="tool vl-loan-acc hidden" id="loanPayoffAccordion">
+            <summary><svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h16l1 13H3L4 8z M8 10V6a4 4 0 0 1 8 0v4"/></svg>Loan payoff preview <small>Estimate</small></summary>
             <div style="margin-top:10px;">
               <div class="vl-sunrise-box">
                 <strong id="loanSunriseLabel">🌅 Debt-free sunrise · Add a loan to preview</strong>
@@ -529,29 +494,7 @@
             </div>
           </details>
 
-          <!-- Weekly Money IQ Quiz Card -->
-          <div class="hub-card peach-tint" id="moneyIqCard">
-            <div class="hub-card-head">
-              <div>
-                <span class="hub-eyebrow">WEEKLY MONEY IQ GAME</span>
-                <h2>🧠 Money IQ Quiz</h2>
-              </div>
-              <span class="score-badge" id="quizBestBadge">Best: —</span>
-            </div>
-            <p class="hub-desc">5 crisp Indian personal-finance &amp; spending questions. Score 4/5+ to unlock the <strong>Money IQ Whiz</strong> squirrel stamp!</p>
-            <div id="quizBody">
-              <button type="button" class="btn-primary btn-full" id="startQuizBtn">Start 5-Question Quiz</button>
-            </div>
-          </div>
-
-          <!-- Bill & Statement Leak Scanner -->
-          <div class="hub-card">
-            <div class="hub-card-head">
-              <div>
-                <span class="hub-eyebrow">ON-DEVICE REVIEW</span>
-                <h2>Savings detective</h2>
-              </div>
-            </div>
+          <details class="tool"><summary>Savings detective</summary>
             <p class="hub-desc">Use sample lines with one ₹ amount per line. Review recurring costs and choose a seven-day challenge. Keep identifiers and real statements private.</p>
             <textarea id="statementInput" rows="3" class="warm-textarea" placeholder="Paste lines e.g.&#10;Swiggy Biryani ₹540&#10;Service Charge 10% ₹250&#10;OTT Bundle UPI Autopay ₹699"></textarea>
             <div class="scanner-btn-row">
@@ -559,34 +502,37 @@
               <button type="button" class="btn-ghost" id="fillSampleBillBtn">Load Sample Bill</button>
             </div>
             <div id="scannerResult" class="scanner-result hidden"></div>
+          </details>
           </div>
-
-          <!-- Friends & Family Shared Savings Garden -->
-          <div class="hub-card mint-tint">
-            <div class="hub-card-head">
-              <div>
-                <span class="hub-eyebrow">SOCIAL ACCOUNTABILITY</span>
-                <h2>🌳 Shared Savings Garden</h2>
-              </div>
-              <span class="score-badge" id="gardenTotalBadge">₹0</span>
+          <h2 class="groupTitle">Challenges</h2>
+          <div class="toolGroup">
+          <details class="tool" id="moneyIqCard"><summary>Money IQ quiz<span class="score-badge" id="quizBestBadge">Best: —</span></summary>
+            <p class="hub-desc">5 crisp Indian personal-finance &amp; spending questions. Score 4/5+ to unlock the <strong>Money IQ Whiz</strong> squirrel stamp!</p>
+            <div id="quizBody">
+              <button type="button" class="btn-primary btn-full" id="startQuizBtn">Start 5-Question Quiz</button>
             </div>
+          </details>
+          <details class="tool"><summary>Shared savings garden<span class="score-badge" id="gardenTotalBadge">₹0</span></summary>
             <div id="gardenList" class="garden-list"></div>
             <form class="garden-form" id="gardenForm">
               <input type="text" id="gardenNameInput" placeholder="Crew name (e.g. Kabir)" required />
               <input type="number" id="gardenAmtInput" placeholder="₹500" min="50" max="500000" value="500" required />
               <button type="submit" class="btn-primary btn-sm">Plant 🌱</button>
             </form>
+          </details>
           </div>
-
-          <!-- Live Sarvam API Proof & Telemetry -->
-          <div class="hub-card" id="sarvamProofCard">
-            <div class="hub-card-head">
-              <div>
-                <span class="hub-eyebrow">LIVE VERIFIED TELEMETRY</span>
-                <h2>🔬 Live Sarvam API Proof</h2>
-              </div>
-              <span class="score-badge" id="proofStatusBadge">Ready</span>
+          <h2 class="groupTitle">Account &amp; tools</h2>
+          <div class="toolGroup">
+          <details class="tool"><summary>Account &amp; export</summary>
+            <p class="hub-desc" id="accountStatusLine">Private history requires sign-in.</p>
+            <div class="hub-action-grid">
+              <button type="button" class="btn-ghost" id="hubAccountBtn">Account settings</button>
+              <button class="text-link-btn scoped-export" type="button">Export CSV</button>
+              <a href="/mcp" target="_blank" rel="noopener" class="btn-ghost">Cowork MCP ↗</a>
+              <a href="/classic" class="btn-ghost">Classic Auditor</a>
             </div>
+          </details>
+          <details class="tool" id="sarvamProofCard"><summary>Live Sarvam API proof<span class="score-badge" id="proofStatusBadge">Ready</span></summary>
             <p class="hub-desc">Real timestamped Sarvam API calls made during this session — zero mocked badges.</p>
             <div class="sarvam-proof-grid" id="sarvamProofList">
               <div class="proof-row"><span>Sarvam 105B Chat</span><strong id="proofChatVal">Ask Buddy to verify</strong></div>
@@ -599,23 +545,7 @@
               <button type="button" class="btn-primary" id="pingMcpBtn">Ping Live Cowork MCP</button>
             </div>
             <pre id="mcpPingOutput" class="mcp-ping-pre hidden"></pre>
-          </div>
-
-          <!-- Account, CSV Export & Sarvam Cowork MCP -->
-          <div class="hub-card">
-            <div class="hub-card-head">
-              <div>
-                <span class="hub-eyebrow">ACCOUNT &amp; SARVAM COWORK</span>
-                <h2>⚙️ Sync, Export &amp; MCP</h2>
-              </div>
-            </div>
-            <p class="hub-desc" id="accountStatusLine">Private history requires sign-in.</p>
-            <div class="hub-action-grid">
-              <button type="button" class="btn-ghost" id="hubAccountBtn">Account settings</button>
-              <button class="text-link-btn scoped-export" type="button">Export CSV</button>
-              <a href="/mcp" target="_blank" rel="noopener" class="btn-ghost">Cowork MCP ↗</a>
-              <a href="/classic" class="btn-ghost">Classic Auditor</a>
-            </div>
+          </details>
           </div>
         </div>
       </section>
@@ -627,7 +557,7 @@
           <span>Today</span>
         </button>
         <button type="button" class="nav-item" data-tab="activity">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h.1 M4 12h.1 M4 18h.1 M9 6h11 M9 12h11 M9 18h9"/></svg>
           <span>Activity</span>
         </button>
         <button type="button" class="nav-item" data-tab="island">
@@ -635,7 +565,7 @@
           <span id="islandTabLabel">Goals</span>
         </button>
         <button type="button" class="nav-item" data-tab="play">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v17H4z M4 9h16 M8 2v4 M16 2v4 M8 13h3 M8 17h7"/></svg>
           <span>Plan</span>
         </button>
       </nav>
@@ -1048,8 +978,8 @@
     </div>
   </div>
 
-  <script src="/app.js?v=14" defer></script>
-  
+  <script src="/app.js?v=17" defer></script>
+
       <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Log an expense -->
       <div class="sheet-backdrop hidden" id="voiceEntryModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
         <div class="sheet-card">
@@ -1058,7 +988,7 @@
             <button type="button" class="sheet-close" id="voiceCloseBtn" aria-label="Close voice entry">✕</button>
           </div>
           <div class="vl-privacy-note">
-            <strong>Privacy before mic permission:</strong> Sarvam Saaras v4 processes your short clip on the server and discards audio immediately. Never dictate PINs, OTPs, CVVs, or login credentials.
+            Sarvam Saaras v4 processes your clip on the server and discards the audio immediately. Never say PINs, OTPs, CVVs or passwords.
           </div>
           <div class="vl-controls-row">
             <select id="voiceLangSelect" class="lang-select" aria-label="Spoken language">
@@ -1074,9 +1004,11 @@
           <textarea aria-label="Tell Buddy" id="voiceTypedInput" class="vl-typed-area" placeholder="For example, आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले..."></textarea>
           <div class="vl-controls-row">
             <button type="button" class="btn-primary" id="voiceParseBtn" style="flex:1;">Review draft</button>
-            <button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">मराठी sample</button>
+            
           </div>
+          <details class="samples"><summary>Try a sample entry</summary><button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">मराठी sample</button>
           <div class="moneySamples" id="quickSamples" hidden><button data-try="afford">Can I buy it?</button><button data-try="fare">Compare fares</button><button data-try="emi">EMI paid</button><button data-try="budget">Monthly plan</button><button data-try="loan">Loan what-if</button></div>
+          </details>
           <p class="section-note" id="voiceStatusNote" aria-live="polite" style="margin:4px 0 8px;"></p>
           <button type="button" id="voiceNextStep" hidden class="btn-primary btn-full">See my updated month →</button>
           <div id="voiceReviewContainer" class="hidden"></div>

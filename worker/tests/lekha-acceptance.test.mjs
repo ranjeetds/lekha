@@ -224,6 +224,14 @@ test("All mobile navigation destinations exist exactly once in both shells",()=>
     for(const id of [...tabs,"ask"]) assert.ok(ids.includes("screen-"+id));
     for(const id of ["openBuddy","typeBuddy","activityWeekly","retryLoad","wrappedShowAmountsChk"]) assert.ok(ids.includes(id));
     assert.equal(ids.includes("freshDemo"),file==="demo.html");
+    const screen = id => html.split('id="screen-'+id+'"')[1].split("</section>")[0];
+    assert.match(screen("ask"),/class="composer"[\s\S]*id="askKbdBtn"/);
+    assert.match(screen("home"),/id="challengeResume"/);
+    assert.doesNotMatch(screen("home"),/data-journey="(film|time)"|id="(gardenOpen|missions)"/);
+    assert.match(screen("island"),/id="gardenOpen"/);
+    assert.match(screen("play"),/id="missions"[\s\S]*id="loanPayoffAccordion"[\s\S]*id="statementInput"/);
+    assert.match(screen("activity"),/data-journey="film"/);
+    assert.equal(html.split('data-journey="film"').length,2);
   }
 });
 

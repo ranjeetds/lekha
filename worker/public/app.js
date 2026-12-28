@@ -1089,7 +1089,7 @@
     if (later) later.disabled = loading;
     if (langSel) langSel.disabled = loading;
     if (sendBtn) sendBtn.disabled = loading;
-    document.querySelectorAll(".persona-chip").forEach((b) => { b.disabled = loading; });
+    $("toneSelect").disabled = loading;
     if (loading) {
       if (cta) cta.textContent = "Buddy is calculating…";
       if ($("buddyExtraCostBadge")) $("buddyExtraCostBadge").classList.add("hidden");
@@ -1346,11 +1346,6 @@
     });
 
     $("askBackBtn").addEventListener("click", () => switchTab("home"));
-    $("homeJumpScannerBtn").addEventListener("click", () => {
-      switchTab("play");
-      $("statementInput").focus();
-    });
-
     // Home Mission (2-step confirmation!)
     $("takeChallengeBtn").addEventListener("click", async () => {
       const m = appState?.active_mission;
@@ -1426,8 +1421,6 @@
         if (appState) renderSavingsHistory(appState);
       });
     }
-    if ($("homeOpenWrappedBtn")) $("homeOpenWrappedBtn").addEventListener("click", openWrappedModal);
-    if ($("playOpenWrappedBtn")) $("playOpenWrappedBtn").addEventListener("click", openWrappedModal);
     if ($("sidebarWrappedBtn")) $("sidebarWrappedBtn").addEventListener("click", openWrappedModal);
     if ($("downloadWrappedBtn")) $("downloadWrappedBtn").addEventListener("click", downloadWrappedPng);
     if ($("sidebarHistoryBtn")) {
@@ -1467,13 +1460,9 @@
     });
 
     // Ask Buddy
-    document.querySelectorAll(".persona-chip").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        document.querySelectorAll(".persona-chip").forEach((c) => c.classList.remove("active"));
-        chip.classList.add("active");
-        currentAsk.persona = chip.dataset.persona;
-        askBuddy(currentAsk.utterance, false);
-      });
+    $("toneSelect").addEventListener("change", (e) => {
+      currentAsk.persona = e.target.value;
+      askBuddy(currentAsk.utterance, false);
     });
 
     $("askLangSelect").addEventListener("change", () => {
@@ -1677,7 +1666,6 @@
       }
     });
 
-    if ($("playResetDemoBtn")) $("playResetDemoBtn").addEventListener("click", resetDemo);
     const deskReset = $("desktopResetBtn");
     if (deskReset) deskReset.addEventListener("click", resetDemo);
 

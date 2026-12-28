@@ -1,4 +1,4 @@
-import {setupCompanion} from './companion.mjs?v=16';
+import {setupCompanion} from './companion.mjs?v=17';
 import {outcome} from './intents.mjs?v=14';
 import {forecast,money,retention,detect,challengeFor,scenes} from './future.mjs';
 import {film} from './reel.mjs';
@@ -173,7 +173,7 @@ function resume(){
     const plan=JSON.parse(localStorage.getItem('lekha-week-v1:'+state().user_key));
     if(!plan||Date.now()-plan.start>=604800000)return;
     const item=challengeFor(plan.title);if(!item)return;
-    $('resumeWeek')?.remove();const b=document.createElement('button');b.id='resumeWeek';b.className='reelLink';b.textContent=item.title+' · '+plan.done.length+'/7 →';b.onclick=()=>challenge(item);$('homeJumpScannerBtn').before(b);
+    $('resumeWeek')?.remove();const b=document.createElement('button');b.id='resumeWeek';b.className='reelLink';b.textContent=item.title+' · '+plan.done.length+'/7 →';b.onclick=()=>challenge(item);$('challengeResume').append(b);
   }catch{}
 }
 $('runScannerBtn').onclick=()=>{
