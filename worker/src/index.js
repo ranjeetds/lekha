@@ -1,3 +1,4 @@
+import {voiceSample} from "./voiceSample.js";
 import {storyVoice,practiceVoice} from "./story.js";
 import {
   identifyLanguage,
@@ -561,6 +562,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if(path==="/listen"||path==="/sample-studio")return voiceSample(request,env);
     const db = env.DB;
     if ((path.startsWith("/api/")||path==="/mcp") && writeFromOtherSite(request,url))
       return json({error:"Use Lekha on the same site."},403);
