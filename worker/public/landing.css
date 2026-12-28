@@ -1456,3 +1456,8 @@ button, input, select {
     padding: 22px;
   }
 }
+
+.goal-presets{display:flex;flex-wrap:wrap;gap:8px}
+.goal-presets button{min-height:44px}
+#calcIslandImg{object-fit:cover;border-radius:18px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}

@@ -868,9 +868,12 @@ export function computeWeeklyWrapped(allActiveSaves, savedAmount, goalTarget, no
     projectedDays = "Log your first confirmed saving to unlock your pace forecast";
   } else if (rem === 0) {
     projectedDays = "Goal 100% funded!";
+  } else if (weeklyActiveDays < 3) {
+    projectedDays = "Record savings on three days this week for a pace estimate";
   } else if (weeklyDecisions > 0 && weeklySaved > 0) {
     const avgDaily = Math.max(1, Math.round(weeklySaved / Math.max(1, weeklyActiveDays)));
-    projectedDays = `${Math.max(1, Math.ceil(rem / avgDaily))} days at this week's pace`;
+    const days = Math.max(1, Math.ceil(rem / avgDaily));
+    projectedDays = days + (days === 1 ? " saving day" : " saving days") + " at this week's pace";
   } else {
     projectedDays = "Log a saving this week to update your weekly pace";
   }
@@ -1105,6 +1108,7 @@ export async function seedBuddyForUser(db, userKey) {
 export async function updateBuddyGoal(db, userKey, body = {}, options = {}) {
   await ensureBuddyTables(db);
   if (body.reset_demo) {
+    if (!isDemoUserKey(userKey)) return {ok:false, status:403, error:"Only sample goals can be reset."};
     await db.prepare("DELETE FROM buddy_state WHERE user_key = ?").bind(userKey).run().catch(() => {});
     await db.prepare("DELETE FROM buddy_missions WHERE user_key = ?").bind(userKey).run().catch(() => {});
     await db.prepare("DELETE FROM buddy_wishlist WHERE user_key = ?").bind(userKey).run().catch(() => {});

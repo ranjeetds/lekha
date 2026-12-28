@@ -371,7 +371,7 @@
         '<button type="button" class="vl-remove-btn" data-remove-idx="' + idx + '" aria-label="Remove entry">✕</button>' +
         "</div>" +
         '<div class="vl-entry-edit">' +
-        '<input type="number" class="vl-amt-input" data-amt-idx="' + idx + '" value="' + Math.round((e.amount_paise || 0) / 100) + '" min="1" max="1000000" aria-label="Amount in INR" />' +
+        '<input type="number" class="vl-amt-input" data-amt-idx="' + idx + '" value="' + ((e.amount_paise || 0) / 100) + '" min="0.01" step="0.01" max="1000000" aria-label="Amount in INR" />' +
         '<input type="text" class="vl-cat-input" data-cat-idx="' + idx + '" value="' + escapeHtml(e.category || "General") + '" aria-label="Category" />' +
         '<span class="vl-date-pill">' + escapeHtml(e.date || "") + "</span>" +
         "</div>" +
@@ -413,6 +413,7 @@
         const i = Number(btn.getAttribute("data-remove-idx"));
         if (currentDraft && Array.isArray(currentDraft.entries)) {
           currentDraft.entries.splice(i, 1);
+          currentDraft.avoided_spend_summary = null;
           renderVoiceReviewSheet(currentDraft);
         }
       });
@@ -426,7 +427,7 @@
     if (openLoanBtn) {
       openLoanBtn.addEventListener("click", () => {
         closeVoiceModal();
-        const tab = document.querySelector('.nav-item[data-tab="island"]');
+        const tab = document.querySelector('.nav-item[data-tab="play"]');
         if (tab) tab.click();
         const acc = document.getElementById("loanPayoffAccordion");
         if (acc) {
@@ -446,7 +447,7 @@
       const chk = box?.querySelector('.vl-entry-chk[data-idx="' + idx + '"]');
       const amtEl = box?.querySelector('.vl-amt-input[data-amt-idx="' + idx + '"]');
       const catEl = box?.querySelector('.vl-cat-input[data-cat-idx="' + idx + '"]');
-      const inr = amtEl ? Number(amtEl.value || 0) : Math.round((e.amount_paise || 0) / 100);
+      const inr = amtEl ? Number(amtEl.value || 0) : ((e.amount_paise || 0) / 100);
       return {
         ...e,
         selected: chk ? chk.checked : true,
@@ -455,13 +456,18 @@
       };
     });
 
+    if (!updatedEntries.some(e => e.selected) || updatedEntries.some(e => e.selected && (!Number.isSafeInteger(e.amount_paise) || e.amount_paise <= 0))) {
+      if (statusEl) statusEl.textContent = "Select an entry with a positive amount to continue.";
+      return;
+    }
+    const changed = updatedEntries.some((e,i) => !e.selected || e.amount_paise !== currentDraft.entries[i].amount_paise);
     const resp = await fetch("/api/voice/commit", {
       method: "POST",
       headers: buddyHeaders(),
       body: JSON.stringify({
         batch_id: currentBatchId,
         entries: updatedEntries,
-        avoided_spend_paise: currentDraft.avoided_spend_summary?.amount_paise || 0,
+        avoided_spend_paise: changed ? 0 : currentDraft.avoided_spend_summary?.amount_paise || 0,
         allow_duplicate: Boolean(allowDuplicate),
       }),
     });
@@ -484,15 +490,17 @@
     }
 
     if (statusEl) {
-      statusEl.textContent = "Saved " + (data.committed_entries?.length || 0) + " entry(s) atomically (batch " + data.batch_id + ").";
+      statusEl.textContent = "Recorded. You can review these entries in Activity.";
     }
+    if (box) box.classList.add("hidden");
+    currentDraft = null;
     if (data.state) renderVoiceAndLoanState(data.state);
     await refreshState();
 
     // Offer "Set aside up to ₹280" after confirmation!
     const postBox = document.getElementById("voicePostConfirmBox");
     const postBtn = document.getElementById("voiceSetAsideNowBtn");
-    if (postBox && postBtn && Number(data.avoided_spend_paise || 0) > 0) {
+    if (postBox && postBtn && currentState?.set_aside_enabled && Number(data.avoided_spend_paise || 0) > 0) {
       const upToInr = Math.round(data.avoided_spend_paise / 100);
       postBtn.textContent = "Set aside up to ₹" + upToInr.toLocaleString("en-IN") + " →";
       postBtn.onclick = () => {
@@ -715,7 +723,7 @@
     const b = bridge();
     if (b.getState && b.getState()) {
       renderVoiceAndLoanState(b.getState());
-    } else {
+    } else if (!b.loadState) {
       fetch("/api/buddy/state", { headers: buddyHeaders() })
         .then((r) => (r.ok ? r.json() : null))
         .then((d) => d && renderVoiceAndLoanState(d))

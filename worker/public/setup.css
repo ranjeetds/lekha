@@ -1,0 +1,20 @@
+*{box-sizing:border-box}body{background:#edf2e9;color:#0b352d;font:16px/1.4 system-ui;margin:0}
+main{max-width:480px;margin:auto;min-height:100dvh;background:#fffcf6;padding:18px 22px 0}
+header,.summary{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:22px}
+.logo,h1{font:700 36px/1.03 Georgia,serif;letter-spacing:-1.5px;text-decoration:none;margin:14px 0 8px}
+.logo{font-size:29px;margin:0}.logo:before{content:"";display:inline-block;width:15px;height:19px;background:#eb7220;border-radius:55% 55% 70% 70%;margin-right:6px;transform:rotate(-22deg)}
+p{margin:6px 0 16px;color:#426259}a,button,select,input{color:inherit;font:inherit}
+button,select,summary{cursor:pointer}button,a,select,summary{min-height:44px}button{border:0;background:none;font-weight:650}
+button:disabled{opacity:.55}label{font-size:14px;font-weight:600}select,input{background:transparent;border:1px solid #b9c7bf;border-radius:12px;padding:8px;max-width:100%}
+header select{border:none;max-width:117px}.pill,.summary{background:#e3f0da;padding:5px 10px;border-radius:14px;font-size:14px;font-weight:600}
+#options button{width:100%;display:flex;gap:14px;align-items:center;text-align:left;padding:6px;border-radius:14px;margin:4px 0}
+#options button:after{content:"";margin-left:auto;width:18px;height:18px;border:1px solid #54756b;border-radius:50%;margin-right:8px}
+#options button[aria-pressed=true]{background:#e3f0da}#options button[aria-pressed=true]:after{background:#07573e;box-shadow:inset 0 0 0 4px #fff}
+#options img{width:74px;height:clamp(47px,7.4vh,70px);object-fit:cover;border-radius:10px}
+footer{position:sticky;bottom:0;text-align:center;background:#fffcf6;padding:14px 0 max(12px,env(safe-area-inset-bottom));font-size:14px}
+footer button{display:block;font-size:17px;background:#07573e;color:white;width:100%;border-radius:16px;min-height:54px;margin-bottom:8px}
+footer a{display:inline-grid;place-items:center;padding:0 8px}[hidden]{display:none!important}
+#scene{width:100%;height:clamp(130px,26vh,245px);object-fit:cover;border-radius:20px;margin:8px 0 14px}
+form input,form select{display:block;width:100%;margin:6px 0 14px;font-size:16px}#amount{font-size:26px;font-weight:700}
+.summary{padding:16px;font-size:16px}.summary strong{font-size:21px}#status{margin:6px 0}
+@media(min-width:650px){main{margin:3vh auto;min-height:94vh;border-radius:26px;padding:28px;box-shadow:0 20px 80px #13372712}}

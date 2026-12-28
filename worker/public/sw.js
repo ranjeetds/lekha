@@ -1,5 +1,5 @@
-const CACHE_NAME = "lekha-shell-v6";
-const SHELL_URLS = ["/", "/app", "/demo", "/onboarding", "/pricing", "/manifest.webmanifest", "/styles.css?v=6.0", "/landing.css?v=1.0"];
+const CACHE_NAME = "lekha-shell-v9";
+const SHELL_URLS = ["/", "/app", "/demo", "/onboarding", "/pricing", "/manifest.webmanifest", "/styles.css?v=9.0", "/landing.css?v=9","/goals.js?v=9","/setup.js?v=9","/setup.css?v=9"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -10,7 +10,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+      Promise.all(keys.filter((k) => k.startsWith("lekha-shell-") && k !== CACHE_NAME).map((k) => caches.delete(k)))
     ).then(() => self.clients.claim())
   );
 });

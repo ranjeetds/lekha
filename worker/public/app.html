@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=8.0" />
+  <link rel="stylesheet" href="/styles.css?v=9.0" />
 </head>
 <body data-lekha-mode="app">
   <div class="desktop-stage">
@@ -31,10 +31,10 @@
         <h3>Quick Navigation</h3>
         <div class="sidebar-quick-links">
           <a href="/onboarding" class="sidebar-link-item">🎯 Change Goal, Language or Persona</a>
-          <button type="button" class="sidebar-link-item" id="sidebarWrappedBtn">✨ Weekly Money Wrapped</button>
+          <button type="button" class="sidebar-link-item" id="sidebarWrappedBtn">✨ Weekly story</button>
           <button type="button" class="sidebar-link-item" id="sidebarHistoryBtn">📒 Savings History Ledger</button>
           <a href="/pricing" class="sidebar-link-item">💎 Explore Lekha Plus &amp; Family</a>
-          <a href="/api/buddy/export.csv" target="_blank" rel="noopener" class="sidebar-link-item">📥 Export Savings CSV ↗</a>
+          <button class="text-link-btn scoped-export" type="button">Export CSV</button>
         </div>
       </div>
 
@@ -52,12 +52,10 @@
     <div class="app-frame" id="appFrame">
       <!-- SCREEN 1: HOME -->
       <div class="demo-sim-banner hidden" id="demoSimulatedBanner" role="status">Demo · simulated money — no real bank transfers</div>
+      <div class="loading-state" role="status"><p id="loadNote">Opening your goal…</p><button class="btn-primary" id="retryLoad" type="button" hidden>Retry</button></div>
       <section class="screen active" id="screen-home" aria-label="Home">
         <header class="app-header">
-          <div class="brand-lockup"><a href="/" style="font-size:11px;font-weight:700;color:#0E6B5E;text-decoration:none;display:inline-flex;align-items:center;gap:3px;margin-bottom:1px;">← Lekha</a>
-            <span class="brand-title">Bachat Buddy</span>
-            <span class="brand-sub">by Lekha</span>
-          </div>
+          <div class="brand-lockup"><a class="wordmark" href="/">lekha</a></div>
           <div class="header-actions">
             <button type="button" class="streak-pill" id="streakPill" title="Current savings streak">
               <span class="flame-ico" aria-hidden="true">🔥</span>
@@ -70,21 +68,15 @@
         </header>
 
         <div class="screen-scroll">
-          <!-- Storybook Hero Card -->
-          <div class="hero-illustration-wrap">
-            <img id="homeHeroImg" src="/assets/buddy/hero-goa.jpg" alt="Buddy the squirrel sitting on a suitcase overlooking a sunny Goa beach" class="hero-illustration" />
-            <div class="hero-stage-chip" id="homeStageChip">Stage 1 · Sandy Shore</div>
-          </div>
-
           <!-- Goal Progress Block -->
           <div class="goal-block">
             <div class="goal-title-row">
-              <h1 class="goal-name" id="homeGoalName">Goa trip</h1>
+              <h1 class="goal-name" id="homeGoalName">Your goal</h1>
               <button type="button" class="edit-goal-btn" id="openGoalModalBtn" aria-label="Edit savings goal">Edit goal</button>
             </div>
             <div class="goal-numbers">
-              <span class="goal-saved" id="homeSavedAmt">₹4,750</span>
-              <span class="goal-target" id="homeTargetAmt">of ₹10,000</span>
+              <span class="goal-saved" id="homeSavedAmt">—</span>
+              <span class="goal-target" id="homeTargetAmt"></span>
             </div>
             <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="48">
               <div class="progress-preview-fill hidden" id="homePreviewProgressFill" style="width: 0%"></div>
@@ -92,10 +84,29 @@
             </div>
             <div class="goal-hint-row">
               <span id="homeNextUnlockHint">₹250 more to unlock <strong>Beach Hut</strong> 🏝️</span>
-              <span class="xp-tag" id="homeXpTag">450 XP</span>
+              <span class="xp-tag" id="homeXpTag"></span>
             </div>
           </div>
 
+
+          <!-- Storybook Hero Card -->
+          <div class="hero-illustration-wrap">
+            <img id="homeHeroImg" src="/assets/buddy/hero-goa.jpg" alt="Buddy the squirrel sitting on a suitcase overlooking a sunny Goa beach" class="hero-illustration" />
+            <div class="hero-stage-chip" id="homeStageChip">Stage 1 · Sandy Shore</div>
+          </div>
+
+          <div class="buddy-actions">
+            <button class="btn-primary" type="button" id="openBuddy">Ask Buddy</button>
+            <button class="text-link-btn" type="button" id="typeBuddy">Type a question</button>
+          </div>
+          <!-- VOICE ENTRIES V1: Visible Mic on Home -->
+          <div class="vl-voice-card hidden" id="homeVoiceEntryCard">
+            <div>
+              <strong>Log an expense</strong>
+              <span>Speak or type, then review</span>
+            </div>
+            <button type="button" class="vl-mic-pill" id="homeVoiceMicBtn" aria-label="Record voice entry">Add entry</button>
+          </div>
 
           <!-- SET ASIDE V2: Separate Spent Less vs Set Aside · reported by you -->
           <div class="sa-metrics-panel hidden" id="homeSetAsidePanel">
@@ -161,8 +172,8 @@
           <!-- Quick Impulse Swear Jar -->
           <div class="section-block">
             <div class="section-head">
-              <h3>Quick Swear Jar Wins</h3>
-              <span class="section-note">Tap to bank</span>
+              <h3>Everyday choices</h3>
+              <span class="section-note">Review first</span>
             </div>
             <div class="swear-grid">
               <button type="button" class="swear-chip" data-amount="200" data-source="Skipped ₹250 café coffee">
@@ -177,37 +188,13 @@
               </button>
               <button type="button" class="swear-chip" data-amount="299" data-source="Cancelled unused OTT sub">
                 <span class="swear-ico">📺</span>
-                <span class="swear-label">Kill OTT sub</span>
+                <span class="swear-label">Cancel streaming</span>
                 <span class="swear-amt">+₹299</span>
               </button>
             </div>
           </div>
 
           
-          <!-- VOICE ENTRIES V1: Visible Mic on Home -->
-          <div class="vl-voice-card hidden" id="homeVoiceEntryCard">
-            <div>
-              <strong>Speak once, review once</strong>
-              <span>Marathi, Hindi, English · Sarvam Saaras v4</span>
-            </div>
-            <button type="button" class="vl-mic-pill" id="homeVoiceMicBtn" aria-label="Record voice entry">🎙 Speak</button>
-          </div>
-
-          <!-- WEEKLY STORY: Honest weekly check-in (no public debt balances, no forced streaks) -->
-          <div class="vl-story-card hidden" id="weeklyStoryCard">
-            <div class="section-head" style="margin-bottom:4px;">
-              <strong>Weekly Story</strong>
-              <span class="section-note" id="weeklyStoryRange">This week</span>
-            </div>
-            <div class="vl-story-grid">
-              <div><span>Decisions</span><strong id="weeklyStoryDecisions">0 · ₹0</strong></div>
-              <div><span>Set aside</span><strong id="weeklyStorySetAside">₹0</strong></div>
-              <div><span>Still held</span><strong id="weeklyStoryHeld">Unknown</strong></div>
-            </div>
-            <p class="section-note" id="weeklyStoryNextAction" style="margin:4px 0 8px;"></p>
-            <button type="button" class="sa-pill-btn" id="weeklyStoryClaimBtn">Log weekly review (+25 XP · max 1/week)</button>
-          </div>
-
           <!-- Statement Scanner Banner -->
           <button type="button" class="scanner-banner" id="homeJumpScannerBtn">
             <div class="scanner-banner-left">
@@ -218,10 +205,10 @@
             <span class="scanner-arrow" aria-hidden="true">→</span>
           </button>
 
-          <!-- Weekly Money Wrapped Banner -->
+          <!-- Weekly story Banner -->
           <button type="button" class="wrapped-banner" id="homeOpenWrappedBtn">
             <div class="scanner-banner-left">
-              <span class="wrapped-badge">Weekly Money Wrapped</span>
+              <span class="wrapped-badge">Weekly story</span>
               <strong>View your shareable savings story</strong>
               <span>Illustrated achievements &amp; 1-tap PNG card download</span>
             </div>
@@ -324,6 +311,37 @@
       </section>
 
       <!-- SCREEN 3: MY ISLAND -->
+      <section class="screen" id="screen-activity" aria-label="Activity">
+        <header class="app-header"><h1 class="brand-title">Activity</h1><button id="activityWeekly" type="button" class="mini-pill-btn">Weekly story</button></header>
+        <div class="screen-scroll">
+          <div id="recentVoice" class="hidden section-block"><h3>Recent entries</h3><div id="recentRows" aria-live="polite"></div></div>
+          <!-- Searchable Savings History Ledger (Edit & Undo) -->
+          <div class="section-block" id="savingsHistoryCard">
+            <div class="section-head">
+              <h3>Goal activity</h3>
+              <span class="section-note" id="historyCountLabel">0 entries</span>
+            </div>
+            <input type="search" id="historySearchInput" class="history-search-input" placeholder="Filter by habit or note…" aria-label="Search savings history" />
+            <div class="history-list" id="savingsHistoryList"></div>
+          </div>
+
+          <!-- WEEKLY STORY: Honest weekly check-in (no public debt balances, no forced streaks) -->
+          <div class="vl-story-card hidden" id="weeklyStoryCard">
+            <div class="section-head" style="margin-bottom:4px;">
+              <strong>Weekly Story</strong>
+              <span class="section-note" id="weeklyStoryRange">This week</span>
+            </div>
+            <div class="vl-story-grid">
+              <div><span>Decisions</span><strong id="weeklyStoryDecisions">0 · ₹0</strong></div>
+              <div><span>Set aside</span><strong id="weeklyStorySetAside">₹0</strong></div>
+              <div><span>Still held</span><strong id="weeklyStoryHeld">Unknown</strong></div>
+            </div>
+            <p class="section-note" id="weeklyStoryNextAction" style="margin:4px 0 8px;"></p>
+            <button type="button" class="sa-pill-btn" id="weeklyStoryClaimBtn">Log weekly review (+25 XP · max 1/week)</button>
+          </div>
+
+          </div>
+      </section>
       <section class="screen" id="screen-island" aria-label="My Island">
         <header class="app-header">
           <div class="brand-lockup">
@@ -388,6 +406,48 @@
             </div>
           </div>
 
+          <!-- 5-Stage Evolution Track -->
+          <div class="section-block">
+            <div class="section-head">
+              <h3 id="islandTrackHeading">Island Evolution</h3>
+              <span class="section-note" id="islandPctLabel">0% funded</span>
+            </div>
+            <div class="milestone-track" id="milestoneTrack"></div>
+          </div>
+
+          <!-- KakaoBank-style Stamp Passport -->
+          <div class="section-block">
+            <div class="section-head">
+              <h3>Buddy Stamp Passport</h3>
+              <span class="section-note" id="stampCountLabel">2 / 8 collected</span>
+            </div>
+            <div class="stamp-grid" id="stampGrid"></div>
+          </div>
+
+          <!-- 48-Hour Impulse Wishlist Vault -->
+          <div class="section-block">
+            <div class="section-head">
+              <h3>48-Hour Wishlist Vault</h3>
+              <button type="button" class="mini-pill-btn" id="openWishlistModalBtn">+ Park Impulse</button>
+            </div>
+            <div class="wishlist-list" id="wishlistList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SCREEN 4: PLAY & HUB -->
+      <section class="screen" id="screen-play" aria-label="Plan">
+        <header class="app-header">
+          <div class="brand-lockup">
+            <span class="brand-title">Plan</span>
+            <span class="brand-sub">Tools &amp; challenges</span>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="mini-pill-btn" id="playOpenWrappedBtn">✨ Wrapped</button>
+          </div>
+        </header>
+
+        <div class="screen-scroll">
           <!-- LOAN PAYOFF PREVIEW (LOAN_PREVIEW_V1): Collapsed accordion under Goals / My World -->
           <details class="vl-loan-acc hidden" id="loanPayoffAccordion">
             <summary>
@@ -443,6 +503,7 @@
               <strong style="font-size:0.86rem;">Prepay vs build savings (educational)</strong>
               <div class="vl-loan-grid">
                 <label>Assumed after-tax return (%)<input type="number" id="loanUserReturnInput" value="6.0" step="0.5" /></label>
+                <label>Current emergency cash (₹)<input type="number" id="loanCurrentReserveInput" min="0" value="0" /></label>
                 <label>Protected emergency reserve (₹)<input type="number" id="loanEmergencyReserveInput" value="50000" min="0" /></label>
               </div>
               <button type="button" class="btn-ghost btn-full" id="loanRunCompareBtn">Compare prepay vs savings</button>
@@ -450,58 +511,6 @@
             </div>
           </details>
 
-          <!-- 5-Stage Evolution Track -->
-          <div class="section-block">
-            <div class="section-head">
-              <h3 id="islandTrackHeading">Island Evolution</h3>
-              <span class="section-note" id="islandPctLabel">0% funded</span>
-            </div>
-            <div class="milestone-track" id="milestoneTrack"></div>
-          </div>
-
-          <!-- Searchable Savings History Ledger (Edit & Undo) -->
-          <div class="section-block" id="savingsHistoryCard">
-            <div class="section-head">
-              <h3>Savings History</h3>
-              <span class="section-note" id="historyCountLabel">0 entries</span>
-            </div>
-            <input type="search" id="historySearchInput" class="history-search-input" placeholder="Filter by habit or note…" aria-label="Search savings history" />
-            <div class="history-list" id="savingsHistoryList"></div>
-          </div>
-
-          <!-- KakaoBank-style Stamp Passport -->
-          <div class="section-block">
-            <div class="section-head">
-              <h3>Buddy Stamp Passport</h3>
-              <span class="section-note" id="stampCountLabel">2 / 8 collected</span>
-            </div>
-            <div class="stamp-grid" id="stampGrid"></div>
-          </div>
-
-          <!-- 48-Hour Impulse Wishlist Vault -->
-          <div class="section-block">
-            <div class="section-head">
-              <h3>48-Hour Wishlist Vault</h3>
-              <button type="button" class="mini-pill-btn" id="openWishlistModalBtn">+ Park Impulse</button>
-            </div>
-            <div class="wishlist-list" id="wishlistList"></div>
-          </div>
-        </div>
-      </section>
-
-      <!-- SCREEN 4: PLAY & HUB -->
-      <section class="screen" id="screen-play" aria-label="Play and Hub">
-        <header class="app-header">
-          <div class="brand-lockup">
-            <span class="brand-title">Play &amp; Hub</span>
-            <span class="brand-sub">Quizzes, Scanner &amp; Crew</span>
-          </div>
-          <div class="header-actions">
-            <button type="button" class="mini-pill-btn" id="playOpenWrappedBtn">✨ Wrapped</button>
-          </div>
-        </header>
-
-        <div class="screen-scroll">
           <!-- Weekly Money IQ Quiz Card -->
           <div class="hub-card peach-tint" id="moneyIqCard">
             <div class="hub-card-head">
@@ -585,7 +594,7 @@
             <p class="hub-desc" id="accountStatusLine">Playing in instant cloud-synced guest mode (persisted in Cloudflare D1).</p>
             <div class="hub-action-grid">
               <button type="button" class="btn-ghost" id="hubAccountBtn">Sign In / Sign Up</button>
-              <a href="/api/buddy/export.csv" class="btn-ghost" download>Export CSV</a>
+              <button class="text-link-btn scoped-export" type="button">Export CSV</button>
               <a href="/mcp" target="_blank" rel="noopener" class="btn-ghost">Cowork MCP ↗</a>
               <a href="/classic" class="btn-ghost">Classic Auditor</a>
             </div>
@@ -597,19 +606,19 @@
       <nav class="bottom-nav" aria-label="Primary navigation">
         <button type="button" class="nav-item active" data-tab="home">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>
-          <span>Home</span>
+          <span>Today</span>
         </button>
-        <button type="button" class="nav-item" data-tab="ask">
+        <button type="button" class="nav-item" data-tab="activity">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
-          <span>Ask Buddy</span>
+          <span>Activity</span>
         </button>
         <button type="button" class="nav-item" data-tab="island">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35z"/><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/></svg>
-          <span id="islandTabLabel">My World</span>
+          <span id="islandTabLabel">Goals</span>
         </button>
         <button type="button" class="nav-item" data-tab="play">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-          <span>Play</span>
+          <span>Plan</span>
         </button>
       </nav>
 
@@ -712,7 +721,7 @@
               <button type="button" class="auth-tab" data-authmode="signup">Create Account</button>
             </div>
             <label id="authNameWrap" class="hidden">Your Name
-              <input type="text" id="authNameInput" placeholder="Ranjeet Dhumal" />
+              <input type="text" id="authNameInput" placeholder="Your name" />
             </label>
             <label>Email
               <input type="email" id="authEmailInput" placeholder="you@example.com" required />
@@ -789,7 +798,7 @@
       <div class="sheet-backdrop hidden" id="wrappedModal" role="dialog" aria-modal="true" aria-labelledby="wrappedTitle">
         <div class="sheet-card wrapped-sheet-card">
           <div class="sheet-head">
-            <h3 id="wrappedTitle">Weekly Money Wrapped</h3>
+            <h3 id="wrappedTitle">Weekly story</h3>
             <button type="button" class="sheet-close" data-close-modal="wrappedModal" aria-label="Close">✕</button>
           </div>
           <div class="wrapped-postcard" id="wrappedStoryPreview">
@@ -808,7 +817,7 @@
 
               <div class="wrapped-metrics-grid">
                 <div class="wrapped-metric">
-                  <span class="wrapped-metric-label">Saved this week</span>
+                  <span class="wrapped-metric-label">Recorded this week</span>
                   <strong class="wrapped-metric-val" id="wrappedTotalSaved">₹0</strong>
                 </div>
                 <div class="wrapped-metric">
@@ -835,11 +844,11 @@
               </div>
               <div class="wrapped-highlight-band">
                 <div class="wrapped-highlight-row">
-                  <span class="wrapped-hl-label">Top habit</span>
+                  <span class="wrapped-hl-label">Reflection</span>
                   <strong class="wrapped-hl-val" id="wrappedTopHabit">Start your first confirmed saving</strong>
                 </div>
                 <div class="wrapped-highlight-row">
-                  <span class="wrapped-hl-label">Pace forecast</span>
+                  <span class="wrapped-hl-label">Next step</span>
                   <strong class="wrapped-hl-val" id="wrappedProjectedDays">Log your first confirmed saving to unlock your pace forecast</strong>
                 </div>
               </div>
@@ -1038,13 +1047,13 @@
     </div>
   </div>
 
-  <script src="/app.js?v=8.0" defer></script>
+  <script src="/app.js?v=9.0" defer></script>
   
-      <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Speak once, review once -->
+      <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Log an expense -->
       <div class="sheet-backdrop hidden" id="voiceEntryModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
         <div class="sheet-card">
           <div class="sheet-head">
-            <h3 id="voiceModalTitle">🎙 Voice Entry · Speak once, review once</h3>
+            <h3 id="voiceModalTitle">Log an expense</h3>
             <button type="button" class="sheet-close" id="voiceCloseBtn" aria-label="Close voice entry">✕</button>
           </div>
           <div class="vl-privacy-note">
@@ -1061,7 +1070,7 @@
             <button type="button" class="sa-pill-btn hidden" id="voiceRecCancelBtn">Cancel</button>
           </div>
           <div class="vl-rec-timer hidden" id="voiceRecTimer">● Recording · 0:20 left</div>
-          <textarea id="voiceTypedInput" class="vl-typed-area" placeholder="Typed fallback: e.g. आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले..."></textarea>
+          <textarea id="voiceTypedInput" class="vl-typed-area" placeholder="For example, आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले..."></textarea>
           <div class="vl-controls-row">
             <button type="button" class="btn-primary" id="voiceParseBtn" style="flex:1;">Review draft</button>
             <button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">Demo Marathi utterance (demo data)</button>
@@ -1074,8 +1083,8 @@
         </div>
       </div>
 
-  <script src="/set-aside.js?v=8.0" defer></script>
-  <script src="/voice-loan.js?v=1.0" defer></script>
+  <script src="/set-aside.js?v=9.0" defer></script>
+  <script src="/voice-loan.js?v=9.0" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 </body>
 </html>

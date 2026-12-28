@@ -156,3 +156,73 @@ test('Cash reserve is protected from the risky return scenario',()=>{
   assert.ok(actual>=5000000,p+' has only ₹'+actual/100+' from a ring-fenced ₹50,000 reserve');
  }
 });
+
+import vm from "node:vm";
+import {computeWeeklyWrapped,computeNextMilestone} from "../src/buddy.js";
+const readUi = file => fs.readFileSync("public/" + file,"utf8");
+
+test("A reset request cannot remove a personal goal or its history",async()=>{
+  const env=makeEnv(createSqliteD1Adapter());
+  const call=body=>reqJson(env,"POST","/api/buddy/state",{body,buddyKey:"user:protected"});
+  assert.equal((await call({goal_name:"Home",goal_target:74000})).status,200);
+  assert.equal((await call({reset_demo:true})).status,403);
+  const {data}=await reqJson(env,"GET","/api/buddy/state",{buddyKey:"user:protected"});
+  assert.equal(data.goal_target,74000);
+  assert.equal(data.goal_name,"Home");
+});
+
+test("Five goal presets, custom target handoff and first thresholds match the server",()=>{
+  const window={};
+  vm.runInNewContext(readUi("goals.js"),{window});
+  const {items,read,art}=window.LekhaGoals;
+  assert.equal(items.length,5);
+  for(const item of items){
+    const params=new URLSearchParams({world:item.id,target:8400});
+    const value=read(params);
+    assert.equal(value.target,8400);
+    assert.equal(value.id,item.id);
+    assert.equal(computeNextMilestone(0,8400,value.id).threshold_inr,item.id==="goa"?4200:2100);
+    assert.notEqual(art(value.id),art(value.id,.5));
+  }
+  assert.equal(read(new URLSearchParams("goal=Emergency+Buffer&target=Infinity")).target,25000);
+  assert.equal(read(new URLSearchParams("world=phone")).target,35000);
+});
+
+test("One active day never creates a pace forecast and singular saving days read correctly",()=>{
+  const now=Date.parse("2026-12-24T10:00:00Z");
+  const rows=[21,22,23].map(d=>({created_at:"2026-12-"+d+"T09:00:00Z",amount_inr:200}));
+  assert.match(computeWeeklyWrapped(rows.slice(0,1),200,800,now).projected_days,/three days/);
+  assert.match(computeWeeklyWrapped(rows,600,800,now).projected_days,/1 saving day at/);
+});
+
+test("The private story preview and download mask rupees and exclude habit and goal names",()=>{
+  const code=readUi("app.js");
+  const scope={fmtInr:n=>"₹"+n};
+  vm.runInNewContext(code.slice(code.indexOf("  function computeWrappedStats"),code.indexOf("  function openWrappedModal")),scope);
+  const state={goal_name:"private goal",goal_target:12000,saved_amount:250,weekly_wrapped:{weekly_top_habit:"private purchase",weekly_saved_inr:280}};
+  for(const enabled of [true,false]){
+    state.set_aside_enabled=enabled;
+    state.set_aside={weekly:{moved_inr:250}};
+    const f=scope.storyFields(state,false);
+    assert.equal(f.weekAmount,"Hidden");
+    assert.equal(f.progress,"Hidden");
+    assert.doesNotMatch([f.heading,f.subtitle,f.pace,f.habit].join(" "),/private|₹/);
+    assert.equal(scope.storyFields(state,true).weekAmount,enabled?"₹250":"₹280");
+  }
+  const png=code.slice(code.indexOf("async function downloadWrappedPng"),code.indexOf("a.download ="));
+  assert.match(png,/storyFields/);
+  assert.doesNotMatch(png,/s\.goal_name|stats\.topHabit|fmtInr\(/);
+});
+
+test("All mobile navigation destinations exist exactly once in both shells",()=>{
+  for(const file of ["app.html","demo.html"]){
+    const html=readUi(file);
+    const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+    assert.deepEqual([...new Set(ids)],ids);
+    const tabs=[...html.matchAll(/data-tab="([^"]+)"/g)].map(m=>m[1]);
+    assert.deepEqual(tabs,["home","activity","island","play"]);
+    for(const id of [...tabs,"ask"]) assert.ok(ids.includes("screen-"+id));
+    for(const id of ["openBuddy","typeBuddy","activityWeekly","retryLoad","wrappedShowAmountsChk"]) assert.ok(ids.includes(id));
+    assert.equal(ids.includes("freshDemo"),file==="demo.html");
+  }
+});

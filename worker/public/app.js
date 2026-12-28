@@ -158,9 +158,17 @@
   function switchTab(tab) {
     document.querySelectorAll(".screen").forEach((s) => s.classList.remove("active"));
     const target = $("screen-" + tab);
-    if (target) target.classList.add("active");
+    if (target) {
+      target.classList.add("active");
+      target.querySelector(".screen-scroll")?.scrollTo(0,0);
+      target.tabIndex = -1;
+      target.focus({preventScroll:true});
+    }
+    if (tab === "activity") loadEntries();
     document.querySelectorAll(".nav-item").forEach((b) => {
       b.classList.toggle("active", b.dataset.tab === tab);
+      if (b.dataset.tab === tab) b.setAttribute("aria-current","page");
+      else b.removeAttribute("aria-current");
     });
     if (tab === "ask" && !currentAsk.has_live_response) {
       syncAskDefaultsForLanguage($("askLangSelect").value || "hi-IN");
@@ -242,6 +250,9 @@
     if (!s) return;
     appState = s;
 
+    document.body.classList.add("ready");
+    $("homeProgressFill").parentElement.setAttribute("aria-valuenow",String(Math.min(100,s.progress_pct)));
+    if ($("screen-activity").classList.contains("active")) loadEntries();
     // Header & Home
     $("streakCount").textContent = s.streak_days + (s.streak_days === 1 ? " day" : " days");
     $("homeGoalName").textContent = s.goal_name;
@@ -253,11 +264,12 @@
     const curStage = s.current_island || s.milestones?.[0];
     if (curStage) {
       $("homeHeroImg").src = curStage.image;
+      $("homeHeroImg").alt = curStage.title + " · " + s.goal_name;
       $("homeStageChip").textContent = "Stage " + curStage.stage + " · " + curStage.title;
     }
 
     if ($("islandTabLabel")) {
-      $("islandTabLabel").textContent = s.world_nav_label || "My World";
+      $("islandTabLabel").textContent = "Goals";
     }
     if ($("celebVisitIslandBtn")) {
       $("celebVisitIslandBtn").textContent = "Visit " + (s.world_nav_label || "My World").toLowerCase();
@@ -456,6 +468,7 @@
       $("authForm").classList.remove("hidden");
     }
     window.LekhaSetAside?.onStateRendered?.(s);
+    window.dispatchEvent(new CustomEvent("lekha:state-updated", {detail:s}));
   }
 
   function renderSavingsHistory(s) {
@@ -572,9 +585,7 @@
         ? "Log your first confirmed saving to unlock your pace forecast"
         : rem === 0
           ? "Goal 100% funded!"
-          : weeklyDecisions > 0 && weeklySaved > 0
-            ? Math.max(1, Math.ceil(rem / Math.max(1, Math.round(weeklySaved / Math.max(1, new Set(weekRows.map((r) => String(r.created_at || "").slice(0, 10))).size))))) + " days at this week's pace"
-            : "Log a saving this week to update your weekly pace";
+          : "Keep recording savings for a pace estimate";
     return {
       weekRangeLabel: weekStart + " – " + weekEnd,
       weeklySaved,
@@ -587,13 +598,33 @@
     };
   }
 
-  function openWrappedModal() {
-    const s = appState;
-    if (!s || !$("wrappedModal")) return;
+  // Use the same redacted fields for the modal and downloaded PNG.
+  function storyFields(s,show) {
     const stats = computeWrappedStats(s);
+    const week = s.set_aside_enabled && s.set_aside?.weekly;
+    const total = week ? week.all_time_set_aside_inr ?? s.saved_amount : stats.allTimeSaved;
+    const amount = week ? week.moved_inr : stats.weeklySaved;
+    const mask = n => show ? fmtInr(n) : "Hidden";
+    return { ...stats, weekAmount:mask(amount), progress:mask(total),
+      heading:s.is_demo ? "My demo week" : "My week with Lekha",
+      subtitle:show ? mask(total) + " of " + fmtInr(s.goal_target) : "Amounts hidden",
+      habit:"Everyday choices", pace:week ? "Review the money you still have set aside." : stats.projectedDays };
+  }
+
+  function openWrappedModal() {
+    if (!appState) return;
+    $("wrappedShowAmountsChk").checked = false;
+    renderStory();
+    $("wrappedModal").classList.remove("hidden");
+  }
+  function renderStory(){
+    const s = appState;
+    if (!s) return;
+    const show = $("wrappedShowAmountsChk").checked;
+    const stats = storyFields(s,show);
     const curStage = s.current_island || s.milestones?.[0];
-    const saOn = Boolean(s.set_aside_enabled && s.set_aside);
-    const showAmts = !saOn || Boolean(window.LekhaSetAside?.isWrappedAmountsVisible?.());
+    $("wrappedPrivacyToggleWrap").classList.remove("hidden");
+    window.LekhaSetAside?.enhanceWrappedModal?.(s,show);
     if ($("wrappedHeroImg") && curStage?.image) {
       $("wrappedHeroImg").src = curStage.image;
       $("wrappedHeroImg").alt = (s.world_label || "Savings World") + " illustration";
@@ -602,21 +633,14 @@
     if ($("wrappedEyebrow")) {
       $("wrappedEyebrow").textContent = "WEEKLY POSTCARD · " + stats.weekRangeLabel;
     }
-    if ($("wrappedPostcardTitle")) {
-      $("wrappedPostcardTitle").textContent = "Your " + s.goal_name + " Postcard";
-    }
-    $("wrappedTotalSaved").textContent = fmtInr(stats.weeklySaved);
-    if ($("wrappedProgressPct")) {
-      $("wrappedProgressPct").textContent = fmtInr(stats.allTimeSaved) + " (" + s.progress_pct + "%)";
-    }
-    $("wrappedGoalLine").textContent =
-      "All-time: " + fmtInr(stats.allTimeSaved) + " of " + fmtInr(s.goal_target) + " · " + (curStage?.title || "Stage 1");
+    $("wrappedPostcardTitle").textContent = stats.heading;
+    $("wrappedTotalSaved").textContent = stats.weekAmount;
+    $("wrappedProgressPct").textContent = stats.progress;
+    $("wrappedGoalLine").textContent = stats.subtitle;
     $("wrappedDecisionsCount").textContent = String(stats.weeklyDecisions);
     $("wrappedStreakVal").textContent = s.streak_days + (s.streak_days === 1 ? " day" : " days");
-    $("wrappedTopHabit").textContent = stats.topHabit;
-    $("wrappedProjectedDays").textContent = stats.projectedDays;
-    window.LekhaSetAside?.enhanceWrappedModal?.(s);
-    $("wrappedModal").classList.remove("hidden");
+    $("wrappedTopHabit").textContent = stats.habit;
+    $("wrappedProjectedDays").textContent = stats.pace;
   }
 
   function wrapCanvasText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
@@ -645,7 +669,7 @@
   async function downloadWrappedPng() {
     const s = appState;
     if (!s) return;
-    const stats = computeWrappedStats(s);
+    const stats = storyFields(s, $("wrappedShowAmountsChk").checked);
     const curStage = s.current_island || s.milestones?.[0];
     const canvas = document.createElement("canvas");
     canvas.width = 1080;
@@ -717,16 +741,16 @@
 
     ctx.fillStyle = "#0E6B5E";
     ctx.font = "bold 56px 'Fredoka', sans-serif";
-    ctx.fillText("Your " + String(s.goal_name || "Savings").slice(0, 24) + " Postcard", 96, 678);
+    ctx.fillText(stats.heading, 96, 678);
 
     ctx.fillStyle = "#496961";
     ctx.font = "600 28px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("All-time: " + fmtInr(stats.allTimeSaved) + " of " + fmtInr(s.goal_target) + " · " + (curStage?.title || "Stage 1"), 96, 728);
+    ctx.fillText(stats.subtitle, 96, 728);
 
     // 4 Editorial metrics
     const metrics = [
-      { label: "SAVED THIS WEEK", val: fmtInr(stats.weeklySaved) },
-      { label: "ALL-TIME PROGRESS", val: fmtInr(stats.allTimeSaved) + " (" + s.progress_pct + "%)" },
+      { label: "RECORDED THIS WEEK", val: stats.weekAmount },
+      { label: "ALL-TIME PROGRESS", val: stats.progress },
       { label: "DECISIONS THIS WEEK", val: String(stats.weeklyDecisions) },
       { label: "ACTIVE STREAK", val: s.streak_days + (s.streak_days === 1 ? " day" : " days") },
     ];
@@ -757,10 +781,10 @@
     ctx.fill();
     ctx.fillStyle = "#496961";
     ctx.font = "bold 20px 'Plus Jakarta Sans', sans-serif";
-    ctx.fillText("TOP HABIT & PACE FORECAST", 126, 1112);
+    ctx.fillText("WEEKLY REFLECTION", 126, 1112);
     ctx.fillStyle = "#0E6B5E";
     ctx.font = "bold 26px 'Plus Jakarta Sans', sans-serif";
-    wrapCanvasText(ctx, stats.topHabit + " · " + stats.projectedDays, 126, 1154, 828, 34, 2);
+    wrapCanvasText(ctx, stats.habit + " · " + stats.pace, 126, 1154, 828, 34, 2);
 
     ctx.fillStyle = "#5C7670";
     ctx.font = "600 22px 'Plus Jakarta Sans', sans-serif";
@@ -1214,23 +1238,59 @@
     }
   }
 
-  async function resetDemo() {
+  function resetDemo() {
+    if (!isDemoMode) return;
+    if (!confirm("Start a new sample at ₹4,750? This browser will leave the current demo. Your personal goal stays unchanged.")) return;
+    localStorage.setItem("lekha_demo_key","demo:" + crypto.randomUUID());
+    location.reload();
+  }
+
+  let entryRequest = 0;
+  async function loadEntries(){
+    const version = ++entryRequest;
+    const rows = $("recentRows");
+    $("recentVoice").classList.toggle("hidden",!appState?.voice_entries_enabled);
+    rows.replaceChildren();
+    if (!appState?.voice_entries_enabled) return;
+    rows.textContent = "Loading entries…";
     try {
-      const res = await api("/api/buddy/goal", {
-        method: "POST",
-        body: JSON.stringify({ reset_demo: true }),
-      });
-      selectedStagePreview = null;
-      currentAsk.has_live_response = false;
-      if (res.state) renderState(res.state);
-      switchTab("home");
-      showToast("Demo reset to ₹4,750 of ₹10,000!");
-    } catch (e) {
-      showToast(e.message);
-    }
+      const entries = appState.voice_entries ?? (await api("/api/voice/entries")).entries;
+      if (version !== entryRequest) return;
+      rows.textContent = entries.length ? "" : "Add your first entry from Today.";
+      for (const entry of entries){
+        const row = document.createElement("div");
+        row.className = "entry-row";
+        const label = document.createElement("span"), price = document.createElement("strong");
+        label.textContent = [entry.entry_date,entry.category,entry.entry_type].filter(Boolean).join(" · ").replaceAll("_"," ");
+        price.textContent = (entry.amount_paise / 100).toLocaleString("en-IN",{style:"currency",currency:"INR"});
+        row.append(label,price);
+        rows.append(row);
+      }
+    } catch { if (version === entryRequest) rows.textContent = "Couldn’t load recent entries. Tap Activity to retry."; }
   }
 
   function bindEvents() {
+    $("openBuddy").onclick = () => switchTab("ask");
+    $("typeBuddy").onclick = () => {
+      switchTab("ask");
+      $("askTextForm").classList.remove("hidden");
+      $("askTextInput").focus();
+    };
+    $("wrappedShowAmountsChk").onchange = renderStory;
+    $("activityWeekly").onclick = openWrappedModal;
+    $("freshDemo")?.addEventListener("click",resetDemo);
+    $("retryLoad").onclick = loadInitial;
+    for (const b of document.querySelectorAll(".scoped-export")) b.onclick = async () => {
+      try {
+        const r = await fetch("/api/buddy/export.csv",{headers:{"x-buddy-key":getGuestKey()},cache:"no-store"});
+        if (!r.ok || !r.headers.get("content-type")?.includes("csv")) throw Error();
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(await r.blob());
+        a.download = isDemoMode ? "lekha-demo.csv" : "lekha.csv";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href),3000);
+      } catch {showToast("Couldn’t export entries. Try again.");}
+    };
     document.querySelectorAll(".nav-item").forEach((b) => {
       b.addEventListener("click", () => switchTab(b.dataset.tab));
     });
@@ -1315,7 +1375,7 @@
     if ($("downloadWrappedBtn")) $("downloadWrappedBtn").addEventListener("click", downloadWrappedPng);
     if ($("sidebarHistoryBtn")) {
       $("sidebarHistoryBtn").addEventListener("click", () => {
-        switchTab("island");
+        switchTab("activity");
         setTimeout(() => $("savingsHistoryCard")?.scrollIntoView({ behavior: "smooth" }), 120);
       });
     }
@@ -1650,15 +1710,22 @@
   }
 
   async function loadInitial() {
+    $("loadNote").textContent = "Opening your goal…";
+    $("retryLoad").hidden = true;
     try {
       const s = await api("/api/buddy/state");
+      if (!s?.ok || Boolean(s.is_demo) !== isDemoMode) throw Error();
       renderState(s);
     } catch (e) {
+      $("loadNote").textContent = "Couldn’t open your goal. Check your connection.";
+      $("retryLoad").hidden = false;
       showToast("Offline mode — retry shortly");
     }
   }
 
   window.__lekhaBridge = {
+    getGuestKey,
+    loadState: loadInitial,
     getState: () => appState,
     setState: (s) => { appState = s; renderState(s); },
     api,

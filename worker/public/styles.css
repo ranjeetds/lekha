@@ -2644,3 +2644,33 @@ button, input, select, textarea {
 .vl-rbi-note { font-size:0.76rem; color:#475569; background:#f8fafc; border-radius:8px; padding:8px; margin:8px 0; line-height:1.4; }
 .vl-rate-rise-box { background:#fffbeb; border:1px solid #fde68a; border-radius:10px; padding:8px 10px; font-size:0.78rem; color:#78350f; margin:8px 0; }
 .vl-sunrise-box { background:#fefce8; border:1px solid #fef08a; border-radius:12px; padding:10px; margin:10px 0; font-size:0.8rem; }
+
+/* The Today, Activity, Goals and Plan views share one illustrated shell. */
+:root{--cream:#fffcf6;--ink:#0b352d;--teal:#07573e;--font-display:Georgia,serif}
+.loading-state{margin:auto;text-align:center;padding:24px}
+body.ready .loading-state,body:not(.ready) .screen,body:not(.ready) .bottom-nav,body[data-lekha-mode=demo] #demoSimulatedBanner{display:none!important}
+.sample-bar{background:#e4efda;display:flex;align-items:center;justify-content:space-between;padding:0 18px;font-size:13px;flex-shrink:0}
+.sample-bar button,.text-link-btn{border:0;background:none;color:#07573e;font-weight:700;min-height:44px;cursor:pointer}
+.wordmark,.goal-name,.brand-title{font:700 28px/1.1 Georgia,serif;text-decoration:none;letter-spacing:-.7px;color:var(--ink);overflow-wrap:anywhere}
+.wordmark:before{content:"";display:inline-block;background:#ea7423;width:15px;height:19px;border-radius:55% 55% 70% 70%;margin-right:7px;transform:rotate(-20deg)}
+.goal-block{padding:4px 0;margin-bottom:12px;border:0;box-shadow:none;background:transparent}
+.goal-numbers,.goal-hint-row,.goal-title-row{flex-wrap:wrap;gap:6px}
+.goal-saved{font-size:clamp(32px,9vw,44px);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.hero-illustration-wrap{border-radius:20px;margin:0 0 14px}
+.hero-illustration{height:clamp(150px,26dvh,246px);object-position:50% 52%}
+.buddy-actions{display:grid;text-align:center;margin-bottom:4px}
+.buddy-actions .btn-primary{width:100%;min-height:52px;background:#07573e;border-radius:16px}
+.entry-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:16px 0;border-bottom:1px solid #dfe7dc;overflow-wrap:anywhere;font-size:14px}
+.entry-row strong{font-variant-numeric:tabular-nums}
+#voiceEntryModal .sheet-card,.sheet-card{max-height:88dvh;overflow:auto;overscroll-behavior:contain}
+.vl-loan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.vl-loan-grid input,.vl-loan-grid select,.vl-loan-grid label{min-width:0;max-width:100%;width:100%}
+.vl-loan-grid input,.vl-loan-grid select,.vl-typed-area,.ask-text-form input{font-size:16px;min-height:44px}
+.vl-loan-table{table-layout:fixed;overflow-wrap:anywhere}
+.vl-voice-card,.vl-story-card,.vl-sapling-card,.vl-loan-acc{border-radius:18px;border-color:#dae4d6}
+.vl-mic-pill,.history-actions button,.edit-goal-btn,.sheet-close,.mini-pill-btn,.sa-pill-btn,.nav-item{min-height:44px}
+:focus-visible{outline:3px solid #b55517;outline-offset:2px}
+@media(max-width:360px){.vl-loan-grid{grid-template-columns:1fr}.vl-voice-card{flex-wrap:wrap}.goal-name{font-size:25px}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+@media(max-width:1023px){.app-frame{height:100dvh;min-height:0}}

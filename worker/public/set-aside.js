@@ -745,7 +745,8 @@
   }
 
   // ---- Honest Weekly Money Wrapped + Private-by-default Share Preview ----
-  function enhanceWrappedModal(s) {
+  function enhanceWrappedModal(s,visible) {
+    if (typeof visible === "boolean") flow.showWrappedAmounts = visible;
     if (!s?.set_aside_enabled || !s?.set_aside) return;
     const tr = t();
     const w = s.set_aside.weekly || {};
@@ -760,7 +761,7 @@
     if ($("wrappedProgressPct")) {
       $("wrappedProgressPct").textContent = show
         ? `${fmtInr(w.all_time_set_aside_inr || 0)} (${s.progress_pct}%)`
-        : `${s.progress_pct}% (${tr.privateHidden})`;
+        : tr.privateHidden;
     }
     if ($("wrappedSaBreakdown")) {
       $("wrappedSaBreakdown").classList.remove("hidden");

@@ -36,35 +36,19 @@
     return "₹" + Math.round(n).toLocaleString("en-IN");
   }
 
-  function getIslandStage(projected, target) {
-    const ratio = target > 0 ? projected / target : 0;
-    if (projected >= target || ratio >= 1) {
-      return {
-        src: "/assets/buddy/island-sailboat.jpg",
-        badge: "⛵ Goa Sailboat Funded!",
-        isCay: false,
-      };
-    }
-    if (ratio >= 0.7 || projected >= 7000) {
-      return {
-        src: "/assets/buddy/island-hammock.jpg",
-        badge: "🌅 Sunset Hammock Unlocked!",
-        isCay: false,
-      };
-    }
-    if (ratio >= 0.5 || projected >= 5000) {
-      return {
-        src: "/assets/buddy/island-hut.jpg",
-        badge: "🏡 Beach Hut Unlocked!",
-        isCay: false,
-      };
-    }
-    return {
-      src: "/assets/landing/island-cay.png",
-      badge: "🌴 Sandy Palm Cay",
-      isCay: true,
-    };
-  }
+  const previewKey = "demo:" + crypto.getRandomValues(new Uint32Array(4)).join("-");
+  const {items, art} = window.LekhaGoals;
+  let world = items[0];
+  const presets = document.querySelector(".goal-presets");
+  presets.replaceChildren(...items.map(g => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "pill-tab" + (g === world ? " active" : "");
+    b.setAttribute("aria-pressed", String(g === world));
+    b.dataset.goalName = g.name;
+    b.textContent = g.label + " · " + formatINR(g.target);
+    return b;
+  }));
 
   function renderCalculator() {
     const monthly = Object.values(state.habits).reduce((sum, h) => sum + h.count * h.rate, 0);
@@ -119,26 +103,25 @@
       annualEl.innerHTML = "Annual pace: <strong>" + formatINR(annual) + "/year</strong>";
     }
 
-    // Update evolving illustrated island
-    const stage = getIslandStage(projected, state.goalTarget);
+    const ratio = projected / state.goalTarget;
     const img = $("calcIslandImg");
     const badge = $("islandStageBadge");
     const frame = $("islandFrame");
-    if (img && img.getAttribute("src") !== stage.src) {
-      img.style.opacity = "0.25";
-      setTimeout(() => {
-        img.src = stage.src;
-        img.classList.toggle("stage-cay", stage.isCay);
-        img.style.opacity = "1";
-      }, 120);
+    const beach = world.id === "goa";
+    const stage = ratio >= 1 ? "Goa Sailboat" : ratio >= .85 ? "Coconut Café" : ratio >= .7 ? "Sunset Hammock" : ratio >= .5 ? "Beach Hut" : "Sandy Shore";
+    if (img) {
+      const src = art(world.id, ratio);
+      if (img.getAttribute("src") !== src) img.src = src;
+      img.classList.remove("stage-cay");
+      img.alt = world.name + " illustration";
     }
-    if (badge) badge.textContent = stage.badge;
-    if (frame) frame.classList.toggle("evolved", !stage.isCay);
+    if (badge) badge.textContent = beach ? stage : ratio >= 1 ? "Target reached" : world.label;
+    if (frame) frame.classList.toggle("evolved",ratio >= .5);
 
     // Update deep-link to onboarding
     const lockBtn = $("calcLockBtn");
     if (lockBtn) {
-      const q = new URLSearchParams({ goal: state.goalName, target: String(state.goalTarget) });
+      const q = new URLSearchParams({ world: world.id, goal: state.goalName, target: String(state.goalTarget) });
       lockBtn.setAttribute("href", "/onboarding?" + q.toString());
     }
   }
@@ -168,7 +151,9 @@
       document.querySelectorAll("[data-goal-name]").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.goalName = btn.getAttribute("data-goal-name") || "Goa trip";
-      state.goalTarget = Number(btn.getAttribute("data-goal-target") || 10000);
+      world = items.find(g => g.name === state.goalName);
+      state.goalTarget = world.target;
+      for (const b of presets.children) b.setAttribute("aria-pressed", String(b === btn));
       renderCalculator();
     });
   });
@@ -243,20 +228,21 @@
         method: "POST",
         headers: {
           "content-type": "application/json",
-          "x-buddy-key": localStorage.getItem("lekha_buddy_key") || "landing_preview_guest",
+          "x-buddy-key": previewKey,
         },
         body: JSON.stringify({ text, language: lang, persona: persona || "hype" }),
       });
+      if (!resp.ok) throw Error("Please try again.");
       const data = await resp.json();
       const ms = Math.round(performance.now() - t0);
 
       if (replyEl) replyEl.textContent = data.reply_text || "Buddy calculated your savings!";
       if (metaEl) {
-        const model = data.sarvam_model || "sarvam-105b-conversations";
+        const model = data.sarvam_live ? data.sarvam_model || "Sarvam 105B" : "Local estimate";
         metaEl.textContent = model + " · " + ms + "ms · " + (data.language || lang);
       }
-      if (saveEl) saveEl.textContent = "Save: " + formatINR(data.save_amount || 0);
-      if (totalEl) totalEl.textContent = "Goal total: " + formatINR(data.new_total ?? 0);
+      if (saveEl) saveEl.textContent = data.is_saving ? "Potential difference " + formatINR(data.save_amount) : "No saving recorded";
+      if (totalEl) totalEl.textContent = "Example only · No money moved";
       if (playBtn) {
         if (data.audio_base64) {
           lastAudioUrl = data.audio_base64.startsWith("data:") ? data.audio_base64 : "data:audio/wav;base64," + data.audio_base64;
@@ -294,7 +280,7 @@
       quote: '"Beta, ₹320 cab for a 20-minute ride? Take the ₹40 bus, save ₹280 for your Goa trip, and reach ₹5,030 today."',
       tag: "Strict Aai · Sample response on ₹320 cab vs ₹40 bus",
     },
-    friendly: {
+    calm: {
       desc: "Calm, practical daily companion that lays out the exact math with zero guilt.",
       quote: '"Switching to the ₹40 bus saves ₹280 today. Set it aside and your Goa fund moves from ₹4,750 to ₹5,030."',
       tag: "Friendly Buddy · Sample response on ₹320 cab vs ₹40 bus",
@@ -326,9 +312,10 @@
     try {
       const resp = await fetch("/api/buddy/ask", {
         method: "POST",
-        headers: { "content-type": "application/json", "x-buddy-key": "landing_persona_voice" },
+        headers: { "content-type": "application/json", "x-buddy-key": previewKey },
         body: JSON.stringify({ text: "₹320 cab versus ₹40 bus", language: "en-IN", persona: activePersona }),
       });
+      if (!resp.ok) throw Error("Please try again.");
       const data = await resp.json();
       if (data.reply_text && $("personaQuote")) $("personaQuote").textContent = '"' + data.reply_text + '"';
       if (data.audio_base64) playBase64Audio(data.audio_base64);
