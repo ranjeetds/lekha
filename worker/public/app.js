@@ -27,6 +27,10 @@
     }
     const resp = await fetch(path, { ...opts, headers, credentials: "same-origin" });
     const data = await resp.json().catch(() => ({}));
+    if(resp.status===401&&!isDemoMode){
+      location.replace('/login?next='+encodeURIComponent('/app'+location.hash));
+      throw new Error('Please sign in again');
+    }
     if (!resp.ok) throw new Error(data.error || "Request failed");
     return data;
   }
@@ -112,7 +116,7 @@
   let isRecording = false;
   let quizQuestions = [];
   let quizAnswers = [];
-  let authMode = "login";
+
 
   const telemetry = {
     chat: null,
@@ -479,15 +483,15 @@
       gList.appendChild(row);
     });
 
-    if (s.authenticated_user) {
+    if (!isDemoMode && s.authenticated_user) {
       $("accountStatusLine").textContent = "Signed in as " + s.authenticated_user.name + " (" + s.authenticated_user.email + ") · Synced in Cloudflare D1.";
       $("accountSignedInBox").classList.remove("hidden");
       $("accountSignedInText").textContent = "Signed in as " + s.authenticated_user.name + " (" + s.authenticated_user.email + ").";
-      $("authForm").classList.add("hidden");
-    } else {
-      $("accountStatusLine").textContent = "Playing in instant cloud-synced guest mode (persisted in Cloudflare D1).";
+
+    } else if(isDemoMode) {
+      $("accountStatusLine").textContent = "Practice with sample amounts. Your personal account stays separate.";
       $("accountSignedInBox").classList.add("hidden");
-      $("authForm").classList.remove("hidden");
+
     }
     window.LekhaSetAside?.onStateRendered?.(s);
     window.dispatchEvent(new CustomEvent("lekha:state-updated", {detail:s}));
@@ -1678,60 +1682,24 @@
     if (deskReset) deskReset.addEventListener("click", resetDemo);
 
     // Account Auth Modal
-    const openAcc = () => $("accountModal").classList.remove("hidden");
+    const openAcc = () => {
+      if(isDemoMode){location.assign('/signup');return}
+      $("accountModal").classList.remove("hidden");
+    };
     $("openAccountBtn").addEventListener("click", openAcc);
     $("hubAccountBtn").addEventListener("click", openAcc);
 
-    document.querySelectorAll(".auth-tab").forEach((t) => {
-      t.addEventListener("click", () => {
-        document.querySelectorAll(".auth-tab").forEach((x) => x.classList.remove("active"));
-        t.classList.add("active");
-        authMode = t.dataset.authmode;
-        $("authNameWrap").classList.toggle("hidden", authMode !== "signup");
-        $("authSubmitBtn").textContent = authMode === "signup" ? "Create Account" : "Sign In";
-      });
-    });
-
-    $("authForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      $("authErrorMsg").classList.add("hidden");
-      try {
-        const endpoint = authMode === "signup" ? "/api/auth/signup" : "/api/auth/login";
-        await api(endpoint, {
-          method: "POST",
-          body: JSON.stringify({
-            name: $("authNameInput").value.trim(),
-            email: $("authEmailInput").value.trim(),
-            password: $("authPassInput").value,
-          }),
-        });
-        $("accountModal").classList.add("hidden");
-        await loadInitial();
-        showToast("Signed in!");
-      } catch (err) {
-        $("authErrorMsg").textContent = err.message;
-        $("authErrorMsg").classList.remove("hidden");
-      }
-    });
-
-    $("demoLoginBtn").addEventListener("click", async () => {
-      try {
-        await api("/api/auth/demo", { method: "POST" });
-        $("accountModal").classList.add("hidden");
-        await loadInitial();
-        showToast("Signed into Demo Household!");
-      } catch (err) {
-        showToast(err.message);
-      }
-    });
-
     $("logoutBtn").addEventListener("click", async () => {
-      await api("/api/auth/logout", { method: "POST" }).catch(() => {});
-      $("accountModal").classList.add("hidden");
-      await loadInitial();
-      showToast("Signed out");
+      try{
+        await api("/api/auth/logout",{method:"POST"});
+        try{localStorage.setItem('lekha:signout',String(Date.now()))}catch{}
+        location.replace('/login');
+      }catch{showToast("Couldn’t confirm sign out. Please retry.");}
     });
-
+    if(!isDemoMode){
+      window.addEventListener('storage',e=>{if(e.key==='lekha:signout')location.replace('/login')});
+      window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
+    }
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {
       btn.addEventListener("click", () => $(btn.dataset.closeModal).classList.add("hidden"));
     });

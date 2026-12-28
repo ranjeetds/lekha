@@ -68,8 +68,8 @@ export async function getSessionUser(request, db) {
     )
     .bind(token)
     .first();
-  if (!row) return null;
-  if (new Date(row.expires_at).getTime() < Date.now()) {
+  if (!row || row.email==="demo@lekha.app") return null;
+  if (!(new Date(row.expires_at).getTime() > Date.now())) {
     await db.prepare("DELETE FROM sessions WHERE token = ?").bind(token).run();
     return null;
   }

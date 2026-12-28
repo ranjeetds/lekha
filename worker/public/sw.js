@@ -1,5 +1,5 @@
-const CACHE_NAME = "lekha-shell-v9";
-const SHELL_URLS = ["/", "/app", "/demo", "/onboarding", "/pricing", "/manifest.webmanifest", "/styles.css?v=9.0", "/landing.css?v=9","/goals.js?v=9","/setup.js?v=9","/setup.css?v=9"];
+const CACHE_NAME = "lekha-shell-v14";
+const SHELL_URLS = ["/", "/app", "/demo", "/onboarding", "/pricing", "/manifest.webmanifest", "/styles.css?v=9.0", "/landing.css?v=9","/goals.js?v=9","/setup.js?v=14","/setup.css?v=9"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

@@ -1,4 +1,4 @@
-import {storyVoice} from "./story.js";
+import {storyVoice,practiceVoice} from "./story.js";
 import {
   identifyLanguage,
   parseBillDocAI,
@@ -22,7 +22,7 @@ import {
   parseCookie,
   sessionCookieHeader,
   clearSessionCookieHeader,
-  seedStarterData,
+
 } from "./auth.js";
 import {
   createDictateJob,
@@ -53,11 +53,12 @@ import {
   computeRunwayStats,
   runVoiceLog,
 } from "./v3-recovery.js";
-import { LANDING_HTML, authPageHtml } from "./landing.js";
+import {accountPage,companionIdentity,limitAccountAttempts,writeFromOtherSite} from "./access.js";
+import { LANDING_HTML } from "./landing.js";
 import { SAAS_HTML } from "./ui.js";
 import {
   ensureBuddyTables,
-  getBuddyUserKey,
+
   getBuddyStatePayload,
   updateBuddyGoal,
   createPendingCommitment,
@@ -106,7 +107,7 @@ let extraTablesReady = false;
 function json(data, status = 200, extraHeaders = {}) {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "content-type": "application/json; charset=utf-8", ...extraHeaders },
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control":"no-store", ...extraHeaders },
   });
 }
 
@@ -561,6 +562,18 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     const db = env.DB;
+    if ((path.startsWith("/api/")||path==="/mcp") && writeFromOtherSite(request,url))
+      return json({error:"Use Lekha on the same site."},403);
+    let identity;
+    if(request.method!=="OPTIONS" && /^\/api\/(?:voice|loans|buddy|set-aside)(?:\/|$)/.test(path)){
+      identity=await companionIdentity(request,db).catch(()=>null);
+      if(!identity)return json({ok:false,error:"Sign in to access your personal goal."},401,{"cache-control":"no-store"});
+    }
+    if(path==="/api/auth/status"){
+      const u=await getSessionUser(request,db).catch(()=>null);
+      return json({signedIn:Boolean(u?.id&&u.email!=="demo@lekha.app")},200,{"cache-control":"no-store"});
+    }
+    if(path==="/api/auth/demo")return json({error:"Use the isolated sample at /demo."},410);
 
     // Sarvam Cowork MCP Discovery & OpenAPI 3.1 Custom API Spec
     if (request.method === "GET" && path === "/.well-known/mcp.json") {
@@ -860,8 +873,7 @@ export default {
       if (!isVoiceEntriesEnabled(env, request)) {
         return json({ ok: false, error: "Voice entries preview is not enabled." }, 404, corsHdr);
       }
-      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
-      const userKey = getBuddyUserKey(request, maybeUser);
+      const {maybeUser,userKey}=identity;
       const buddyOpts = {
         setAsideEnabled: isSetAsideV2Enabled(env, request),
         voiceEntriesEnabled: true,
@@ -965,8 +977,7 @@ export default {
       if (!isLoanPreviewEnabled(env, request)) {
         return json({ ok: false, error: "Loan payoff preview is not enabled." }, 404, corsHdr);
       }
-      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
-      const userKey = getBuddyUserKey(request, maybeUser);
+      const {maybeUser,userKey}=identity;
 
       if (request.method === "GET" && path === "/api/loans") {
         const loans = await listUserLoans(db, userKey);
@@ -1012,8 +1023,7 @@ export default {
       if (!setAsideEnabled) {
         return json({ ok: false, error: "Set Aside v2 preview feature flag is disabled." }, 404, corsHdr);
       }
-      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
-      const userKey = getBuddyUserKey(request, maybeUser);
+      const {maybeUser,userKey}=identity;
       const buddyOpts = {
         setAsideEnabled: true,
         voiceEntriesEnabled: isVoiceEntriesEnabled(env, request),
@@ -1094,7 +1104,7 @@ export default {
       return json({ ok: false, error: "Unknown set-aside endpoint" }, 404, corsHdr);
     }
 
-    // Bachat Buddy Consumer Savings Game APIs (D1-backed for both signed-in users & guests via x-buddy-key)
+    // Bachat Buddy Consumer Savings Game APIs (session-owned personal data or separate sample keys)
     if (request.method === "OPTIONS" && path.startsWith("/api/buddy/")) {
       return new Response(null, {
         status: 204,
@@ -1108,14 +1118,17 @@ export default {
 
     if (path.startsWith("/api/buddy/")) {
       const corsHdr = { "access-control-allow-origin": "*", "cache-control": "no-store" };
-      const maybeUser = await getAuthenticatedUser(request, db).catch(() => null);
-      const userKey = getBuddyUserKey(request, maybeUser);
+      const {maybeUser,userKey}=identity;
       const buddyOpts = {
         setAsideEnabled: isSetAsideV2Enabled(env, request),
         voiceEntriesEnabled: isVoiceEntriesEnabled(env, request),
         loanPreviewEnabled: isLoanPreviewEnabled(env, request),
       };
 
+      if (request.method === "POST" && path === "/api/buddy/practice-voice") {
+        const body = await request.json().catch(()=>({}));
+        return json(await practiceVoice(body||{},env.SARVAM_API_KEY),200,corsHdr);
+      }
       if (request.method === "POST" && path === "/api/buddy/story-voice") {
         const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         const body = await request.json().catch(()=>({}));
@@ -1327,7 +1340,7 @@ export default {
         return new Response(csv, {
           status: 200,
           headers: {
-            "content-type": "text/csv; charset=utf-8",
+            "content-type": "text/csv; charset=utf-8", "cache-control":"no-store",
             "content-disposition": 'attachment; filename="lekha-bachat-buddy.csv"',
             "access-control-allow-origin": "*",
           },
@@ -1383,10 +1396,10 @@ export default {
       return new Response(null, { status: 204 });
     }
     if (request.method === "GET" && path === "/login") {
-      return new Response(authPageHtml("login"), { headers: { "content-type": "text/html; charset=utf-8" } });
+      return new Response(accountPage(false), { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (request.method === "GET" && path === "/signup") {
-      return new Response(authPageHtml("signup"), { headers: { "content-type": "text/html; charset=utf-8" } });
+      return new Response(accountPage(true), { headers: { "content-type": "text/html; charset=utf-8" } });
     }
     if (request.method === "GET" && path === "/classic") {
       return new Response(SAAS_HTML, { headers: { "content-type": "text/html; charset=utf-8" } });
@@ -1450,14 +1463,17 @@ export default {
       }
 
       // Auth endpoints
+      if(request.method==="POST" && ["/api/auth/signup","/api/auth/login"].includes(path)){
+        if(await limitAccountAttempts(request,db))return json({error:"Too many attempts. Try again in 10 minutes."},429);
+      }
       if (request.method === "POST" && path === "/api/auth/signup") {
         const body = await request.json();
         const name = String(body.name || "").trim();
         const email = String(body.email || "").trim().toLowerCase();
         const password = String(body.password || "");
         const lang = String(body.preferred_lang || "hi-IN");
-        if (!name || !email || password.length < 6) {
-          return json({ error: "Name, valid email, and password (6+ chars) are required." }, 400);
+        if (!name || name.length>70 || email.length>254 || email==="demo@lekha.app" || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || password.length<12 || password.length>256) {
+          return json({ error: "Name, valid email, and password (12+ chars) are required." }, 400);
         }
         const exists = await db.prepare("SELECT id FROM users WHERE email = ?").bind(email).first();
         if (exists) return json({ error: "An account with this email already exists." }, 409);
@@ -1468,8 +1484,7 @@ export default {
           .prepare("INSERT INTO users (id, name, email, password_hash, password_salt, preferred_lang) VALUES (?, ?, ?, ?, ?, ?)")
           .bind(userId, name, email, hash, salt, lang)
           .run();
-        await seedStarterData(db, userId);
-        await ensureUserDefaults(db, { id: userId, email });
+        // Never seed a new personal account with sample bills or transactions.
         const token = await createSession(db, userId);
         return json({ ok: true }, 200, { "set-cookie": sessionCookieHeader(token) });
       }
@@ -1479,27 +1494,9 @@ export default {
         const email = String(body.email || "").trim().toLowerCase();
         const password = String(body.password || "");
         const user = await db.prepare("SELECT * FROM users WHERE email = ?").bind(email).first();
-        if (!user || !(await verifyPassword(password, user.password_hash, user.password_salt))) {
+        if (!user || email==="demo@lekha.app" || password.length>256 || !(await verifyPassword(password, user.password_hash, user.password_salt))) {
           return json({ error: "Invalid email or password." }, 401);
         }
-        const token = await createSession(db, user.id);
-        return json({ ok: true }, 200, { "set-cookie": sessionCookieHeader(token) });
-      }
-
-      if (request.method === "POST" && path === "/api/auth/demo") {
-        const demoEmail = "demo@lekha.app";
-        let user = await db.prepare("SELECT id, email FROM users WHERE email = ?").bind(demoEmail).first();
-        if (!user) {
-          const userId = randomId("usr");
-          const { hash, salt } = await hashPassword("lekha-demo-2026");
-          await db
-            .prepare("INSERT INTO users (id, name, email, password_hash, password_salt, preferred_lang, plan) VALUES (?, ?, ?, ?, ?, 'hi-IN', 'Family Pro')")
-            .bind(userId, "Demo Household", demoEmail, hash, salt)
-            .run();
-          await seedStarterData(db, userId);
-          user = { id: userId, email: demoEmail };
-        }
-        await ensureUserDefaults(db, user);
         const token = await createSession(db, user.id);
         return json({ ok: true }, 200, { "set-cookie": sessionCookieHeader(token) });
       }
@@ -1622,7 +1619,7 @@ export default {
         return new Response(csv, {
           status: 200,
           headers: {
-            "content-type": "text/csv; charset=utf-8",
+            "content-type": "text/csv; charset=utf-8", "cache-control":"no-store",
             "content-disposition": 'attachment; filename="lekha-ledger.csv"',
           },
         });

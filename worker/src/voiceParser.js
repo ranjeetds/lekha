@@ -3,6 +3,7 @@
 // Deterministic multilingual amount-word & span validator: NEVER trusts LLM arithmetic.
 // Privacy invariant: NEVER persists raw audio, full transcripts, PINs, OTPs, or identifiers.
 
+import {intent as classifyRequest} from '../public/intents.mjs';
 import { SARVAM_BASE } from "./sarvam.js";
 import {
   serverProvenanceForUser,
@@ -197,7 +198,7 @@ export function extractMonetarySpans(rawText) {
     }
   }
 
-  const wordSingleRe = /(दीडशे|सव्वाशे|अडीचशे|शंभर|दोनशे|तीनशे|चारशे|पाचशे|सहाशे|सातशे|आठशे|नऊशे|चाळीस|चालीस|पन्नास|पचास|वीस|बीस|तीस|साठ|सत्तर|ऐंशी|अस्सी|नव्वद|पंधरा|दहा|पाच|पाँच)(?:\s*(?:रुपये|रुपए|रुपया|rs\.?|₹))?/gi;
+  const wordSingleRe = /(?<![\p{L}\p{M}])(दीडशे|सव्वाशे|अडीचशे|शंभर|दोनशे|तीनशे|चारशे|पाचशे|सहाशे|सातशे|आठशे|नऊशे|चाळीस|चालीस|पन्नास|पचास|वीस|बीस|तीस|साठ|सत्तर|ऐंशी|अस्सी|नव्वद|पंधरा|दहा|पाच|पाँच)(?![\p{L}\p{M}])(?:\s*(?:रुपये|रुपए|रुपया|rs\.?|₹))?/giu;
   while ((m = wordSingleRe.exec(text)) !== null) {
     const val = WORD_UNITS.get(m[1]);
     if (val !== undefined && val > 0) {
@@ -287,7 +288,7 @@ function inferCategory(clause) {
 
 function inferGoalRef(clause, defaultGoalId = "goal_goa") {
   const s = String(clause || "").toLowerCase();
-  if (/goa|गोवा/i.test(s)) return "goal_goa";
+  if (/goa|गोवा|गोव्या/i.test(s)) return "goal_goa";
   if (/emergency|buffer|इमर्जन्सी|आणीबाणी/i.test(s)) return "goal_emergency";
   if (/home|house|घर/i.test(s)) return "goal_home";
   if (/phone|laptop|फोन/i.test(s)) return "goal_phone";
@@ -342,6 +343,14 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
     };
   }
 
+  const request=classifyRequest(text);
+  const ambiguous=/\b(?:saved|saving)\b|बचाए|वाचवले/i.test(text)&&!/(?:instead of|set aside|moved|transferred|put .*aside|बाजूला|अलग रख)/i.test(text);
+  if(request.kind==='afford'||ambiguous){
+    return {ok:true,needs_clarification:true,can_commit:false,entries:[],hypothetical_alternatives:[],
+      clarification_reason:ambiguous?'ambiguous_saving':'affordability',
+      clarification_question:ambiguous?'Did you spend less or put money aside? Say “I put ₹250 aside for Goa” with the amount you actually moved.':'Open Can I afford it? to compare this purchase before recording anything.',
+      summary:{total_spent_paise:0,total_income_paise:0,amount_moved_paise:0,avoided_spend_paise:0}};
+  }
   const dateInfo = resolveDateFromText(text, nowMs);
   const allSpans = extractMonetarySpans(text);
 
@@ -600,11 +609,11 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
       } else if (/(\bemi\b|हप्ता|किस्त|loan\s+installment)/i.test(clause)) {
         type = "emi_payment";
         cashFlow = "outflow";
-      } else if (/(withdrew|withdrawal|took\s+back|काढले|निकाले)/i.test(clause) && /(goal|goa|emergency|buffer|savings|pot)/i.test(clause)) {
+      } else if (/(withdrew|withdrawal|took(?:\s+.{0,28}?)?\s+back|काढले|निकाले|वापस लिए)/i.test(clause) && (/took.*back/i.test(clause) || /(goal|goa|गोवा|गोव्या|emergency|buffer|savings|pot|लक्ष्य|बचत|घर|फोन|शिक्षण|education|phone|home)/i.test(clause))) {
         type = "goal_withdrawal";
         cashFlow = "inflow";
         goalRef = inferGoalRef(clause, defaultGoalId);
-      } else if (/(moved|set\s*aside|transferred|shifted|put|बाजूला\s*ठेवले|टाकले)/i.test(clause) && /(goal|goa|गोवा|emergency|buffer|home|phone|education|savings|pot)/i.test(clause)) {
+      } else if (/(moved|set\s*aside|transferred|shifted|put|बाजूला\s*ठेवले|अलग\s*रख[ेाी]|टाकले)/i.test(clause) && /(goal|goa|गोवा|गोव्या|emergency|buffer|home|phone|education|savings|pot|लक्ष्य|बचत|घर|फोन|शिक्षण)/i.test(clause)) {
         type = "goal_contribution";
         cashFlow = "transfer";
         goalRef = inferGoalRef(clause, defaultGoalId);
@@ -835,7 +844,7 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
       return { ok: false, status: 400, error: "Unsupported or non-committable entry type: " + type };
     }
     const factualStatus = String(e.factual_status || "completed");
-    if (factualStatus === "hypothetical" && type !== "avoided_spend") {
+    if (factualStatus !== "completed" && !(factualStatus === "hypothetical" && type === "avoided_spend")) {
       return { ok: false, status: 400, error: "Hypothetical entries cannot be committed as completed transactions." };
     }
     const amountPaise = Math.round(Number(e.amount_paise ?? (Number(e.amount_inr || 0) * 100)));

@@ -22,8 +22,15 @@ export function narration(s,show){
   return a.join(' ');
 }
 export async function storyVoice(s,body,key){
+  return speak(narration(s,body.show===true),body,key);
+}
+export async function practiceVoice(body,key){
+  const scripts={offer:'Last one at this price. Shall I pack it?',fees:'I’ll put every charge in writing.',push:'What if we split it into instalments?'};
+  return speak(scripts[Object.hasOwn(scripts,body.kind)?body.kind:'offer'],body,key);
+}
+async function speak(original,body,key){
   const lang=Object.hasOwn(LANGUAGES,body.language)&&!['ur-IN','as-IN'].includes(body.language)?body.language:'en-IN';
-  const original=narration(s,body.show===true);
+
   const fallback={ok:true,live:false,script:original,language:'en-IN'};
   if(!key)return fallback;
   try{

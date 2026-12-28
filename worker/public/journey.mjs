@@ -1,5 +1,5 @@
-import {setupCompanion} from './companion.mjs?v=12';
-import {outcome} from './intents.mjs?v=12';
+import {setupCompanion} from './companion.mjs?v=14';
+import {outcome} from './intents.mjs?v=14';
 import {forecast,money,retention,detect,challengeFor,scenes} from './future.mjs';
 import {film} from './reel.mjs';
 const $=id=>document.getElementById(id);
@@ -115,7 +115,7 @@ function guide(){
       ${i===1||i===2?'<label>'+(i===1?'Set aside':'Use tomorrow')+' <output id="stepAmount"></output><input id="stepSlide" type="range" min="0" max="'+(i===1?280:aside)+'" value="'+(i===1?aside:back)+'"></label><p id="stepLeft"></p>':''}</div>
       <button class="primary" id="stepNext">${action} →</button>
       <div class="row"><button id="stepBefore">${i?'Back':'Take the cab'}</button><button data-journey="time">Time Machine</button></div>
-      ${i===0?'<button data-money="fare">Speak or type your own fares →</button>':i===3?'<div class="row"><button data-money="plan">Plan my month</button><button data-money="loan">Explore a loan</button></div>':''}
+      ${i===0?'<button data-money="fare">Speak or type your own fares →</button>':i===3?'<button data-money="afford">Can I afford a new phone? →</button><div class="row"><button data-money="plan">Plan my month</button><button data-money="loan">Explore a loan</button></div>':''}
       <p>Sample timeline. No changes to your records.</p>`);
     if($('stepSlide')){
       $('stepSlide').oninput=()=>{

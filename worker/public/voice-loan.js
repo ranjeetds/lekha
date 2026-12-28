@@ -375,6 +375,9 @@
     html += '<div><span>Reported diff</span><strong>' + fmtInr(sum.avoided_spend_paise) + "</strong></div>";
     html += "</div>";
 
+    if (!currentState?.set_aside_enabled && entries.some(e=>['goal_contribution','goal_withdrawal'].includes(e.type))) {
+      html += '<p class="vl-note-banner">Recorded in Activity only. Personal goal progress is tracked separately.</p>';
+    }
     if (draft.factual_note) {
       html += '<p class="vl-note-banner">' + escapeHtml(draft.factual_note) + "</p>";
     }

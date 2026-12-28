@@ -2,7 +2,7 @@ import { normalizeIndicNumerals, detectUtteranceLanguage } from "../src/buddy.js
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import worker from "../src/index.js";
+import worker from "./fixture-worker.mjs";
 import { LANGUAGES, SARVAM_BASE } from "../src/sarvam.js";
 import {
   COWORK_MCP_TOOLS,
@@ -509,7 +509,8 @@ test("Authenticated cooloff_vault seeding, parking (POST /api/vault), and resolu
   const demoUser = {
     id: "usr_demo",
     name: "Demo Household",
-    email: "demo@lekha.app",
+    email: "vault-fixture@example.org",
+    expires_at:"2099-01-01T00:00:00Z",
     preferred_lang: "hi-IN",
     monthly_savings_goal: 15000,
     plan: "free",

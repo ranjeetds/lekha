@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=9.0" />
-  <link href="/journey.css?v=10" rel="stylesheet">
-  <script type="module" src="/journey.mjs?v=12"></script>
+  <link href="/journey.css?v=14" rel="stylesheet">
+  <script type="module" src="/journey.mjs?v=14"></script>
 </head>
 <body data-lekha-mode="app">
   <div class="desktop-stage">
@@ -100,6 +100,10 @@
             <div class="hero-stage-chip" id="homeStageChip">Stage 1 · Sandy Shore</div>
           </div>
 
+          <div class="choiceRow">
+            <button id="affordOpen">Can I afford it? <span aria-hidden="true">→</span></button>
+            <button id="gardenOpen"><span class="flowers" aria-hidden="true" id="budField"></span>Garden <b id="gardenCount"></b></button>
+          </div>
           <div class="buddy-actions">
             <button class="btn-primary" type="button" id="openBuddy">Ask Buddy</button>
             <button class="text-link-btn" type="button" id="typeBuddy">Type a question</button>
@@ -605,9 +609,9 @@
                 <h2>⚙️ Sync, Export &amp; MCP</h2>
               </div>
             </div>
-            <p class="hub-desc" id="accountStatusLine">Playing in instant cloud-synced guest mode (persisted in Cloudflare D1).</p>
+            <p class="hub-desc" id="accountStatusLine">Private history requires sign-in.</p>
             <div class="hub-action-grid">
-              <button type="button" class="btn-ghost" id="hubAccountBtn">Sign In / Sign Up</button>
+              <button type="button" class="btn-ghost" id="hubAccountBtn">Account settings</button>
               <button class="text-link-btn scoped-export" type="button">Export CSV</button>
               <a href="/mcp" target="_blank" rel="noopener" class="btn-ghost">Cowork MCP ↗</a>
               <a href="/classic" class="btn-ghost">Classic Auditor</a>
@@ -729,24 +733,7 @@
             <p class="hub-desc" id="accountSignedInText"></p>
             <button type="button" class="btn-ghost btn-full" id="logoutBtn">Sign Out</button>
           </div>
-          <form id="authForm" class="sheet-form">
-            <div class="auth-mode-tabs">
-              <button type="button" class="auth-tab active" data-authmode="login">Sign In</button>
-              <button type="button" class="auth-tab" data-authmode="signup">Create Account</button>
-            </div>
-            <label id="authNameWrap" class="hidden">Your Name
-              <input type="text" id="authNameInput" placeholder="Your name" />
-            </label>
-            <label>Email
-              <input type="email" id="authEmailInput" placeholder="you@example.com" required />
-            </label>
-            <label>Password
-              <input type="password" id="authPassInput" placeholder="6+ characters" minlength="6" required />
-            </label>
-            <div id="authErrorMsg" class="form-error hidden"></div>
-            <button type="submit" class="btn-primary btn-full" id="authSubmitBtn">Sign In</button>
-            <button type="button" class="btn-ghost btn-full" id="demoLoginBtn">1-Tap Demo Household Account</button>
-          </form>
+
         </div>
       </div>
 
@@ -1061,7 +1048,7 @@
     </div>
   </div>
 
-  <script src="/app.js?v=10" defer></script>
+  <script src="/app.js?v=14" defer></script>
   
       <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Log an expense -->
       <div class="sheet-backdrop hidden" id="voiceEntryModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
@@ -1089,7 +1076,7 @@
             <button type="button" class="btn-primary" id="voiceParseBtn" style="flex:1;">Review draft</button>
             <button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">मराठी sample</button>
           </div>
-          <div class="moneySamples" id="quickSamples" hidden><button data-try="fare">Compare fares</button><button data-try="emi">EMI paid</button><button data-try="budget">Monthly plan</button><button data-try="loan">Loan what-if</button></div>
+          <div class="moneySamples" id="quickSamples" hidden><button data-try="afford">Can I buy it?</button><button data-try="fare">Compare fares</button><button data-try="emi">EMI paid</button><button data-try="budget">Monthly plan</button><button data-try="loan">Loan what-if</button></div>
           <p class="section-note" id="voiceStatusNote" aria-live="polite" style="margin:4px 0 8px;"></p>
           <button type="button" id="voiceNextStep" hidden class="btn-primary btn-full">See my updated month →</button>
           <div id="voiceReviewContainer" class="hidden"></div>
@@ -1100,7 +1087,7 @@
       </div>
 
   <script src="/set-aside.js?v=9.1" defer></script>
-  <script src="/voice-loan.js?v=12" defer></script>
+  <script src="/voice-loan.js?v=14" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 <dialog id="journey" aria-labelledby="jTitle"><header><div><small id="jKicker"></small><h2 id="jTitle"></h2></div><button id="jClose" aria-label="Close story">×</button></header><div id="jBody"></div></dialog>
 </body>

@@ -929,21 +929,6 @@ export function computeNextMilestone(savedAmount, goalTarget, worldTheme = "goa"
   return null;
 }
 
-export function getBuddyUserKey(request, user) {
-  const hdr = request.headers.get("x-buddy-key");
-  const cleanHdr = hdr && /^[a-zA-Z0-9_:-]{4,80}$/.test(hdr.trim()) ? hdr.trim() : null;
-  // Always honour explicit demo: keys so /demo is strictly isolated even if the user is signed in
-  if (cleanHdr && cleanHdr.startsWith("demo:")) return cleanHdr;
-  if (user?.id) return `user:${String(user.id)}`;
-  if (cleanHdr) return cleanHdr;
-  try {
-    const url = new URL(request.url);
-    const qk = url.searchParams.get("key");
-    if (qk && /^[a-zA-Z0-9_:-]{4,80}$/.test(qk.trim())) return qk.trim();
-  } catch {}
-  return "demo:default";
-}
-
 export async function seedBuddyForUser(db, userKey) {
   await ensureBuddyTables(db);
   const existing = await db

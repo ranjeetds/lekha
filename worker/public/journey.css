@@ -62,3 +62,29 @@
 #voiceTypedInput{font-size:16px}#loanPayoffAccordion input{min-width:0}#loanPayoffAccordion label{min-width:0}
 
 #voiceNextStep[hidden]{display:none!important}
+.choiceRow{display:grid;grid-template-columns:1.14fr 1fr;gap:8px;margin:12px 0 10px}
+.choiceRow button{min-width:0;border:0;border-radius:16px;font:700 13px/1.25 system-ui;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px 5px;min-height:46px}
+#affordOpen{background:#194d42;color:#fff9e8}
+#affordOpen span{color:#ffce7d;font-size:18px}
+#gardenOpen{background:#f9e9c7;color:#603619;flex-wrap:wrap}
+#gardenCount{font-variant-numeric:tabular-nums;white-space:nowrap}
+.flowers{display:inline-flex;align-items:end;gap:6px;height:22px;padding:0 4px}
+.flowers .bud{position:relative;display:inline-block;width:2px;height:calc(6px + var(--i)*1px);background:#417457;transform:rotate(-8deg)}
+.flowers .bud:nth-child(2n){transform:rotate(11deg);height:7px}
+.flowers .bud:before,.flowers .bud:after{content:"";position:absolute;bottom:90%;left:-3px;background:#759547;width:5px;height:5px;border-radius:1px 5px}
+.flowers .bud:after{left:0;transform:scaleX(-1)}
+.flowers .bud.open:before{left:-1px;border-radius:50%;width:4px;height:4px;background:#ffda75;box-shadow:0 -3px #ef7956,3px 0 #dc5633,0 3px #ef7544,-3px 0 #d94e46;z-index:1}
+#journey .pScene{position:relative;margin-bottom:12px}
+#journey .pScene img{display:block;width:100%;height:clamp(80px,14dvh,128px);border-radius:18px;object-fit:cover;object-position:50% 56%}
+.pScene #pTag,.pScene .flowers{position:absolute;left:10px;bottom:9px;max-width:92%;background:#fff9eaeF;color:#174533;padding:6px 11px;border-radius:18px;font:bold 12px/1.45 system-ui}
+.pScene .flowers{height:30px;transform-origin:left bottom;transform:scale(1.75)}
+#journey #gardenActions button{width:100%;text-align:left;justify-content:flex-start;margin:7px 0}
+#journey #gardenActions button:nth-child(even){background:#ffebcd;color:#6d3b12}
+#journey .negative{color:#933d1a}#journey .positive{color:#116049}
+#journey #costInputs{padding:13px 0;margin:6px 0;border-block:1px solid #194d4220}
+#journey #costInputs summary{font-weight:700;cursor:pointer}
+#costMath,#covered,#cashContext,#audioState{font-size:13px;overflow-wrap:anywhere}
+#journey #costInputs label,#journey .row>*{min-width:0}
+#journey button:disabled{opacity:.55;cursor:default}
+#journey #cost_payday{-webkit-appearance:none;min-height:44px;min-width:0;max-width:100%}
+@media(max-width:370px){.choiceRow .flowers{display:none}}

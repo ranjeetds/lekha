@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import worker from "../src/index.js";
+import worker from "./fixture-worker.mjs";
 import { parseVoiceUtteranceDeterministic } from "../src/voiceParser.js";
 import {
   simulateLoanSchedule,

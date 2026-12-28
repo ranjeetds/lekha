@@ -3,6 +3,12 @@
   const {items,read,art,money} = window.LekhaGoals;
   const params = new URLSearchParams(location.search);
   let goal = read(params);
+  const authTarget=()=>'/login?next='+encodeURIComponent('/onboarding'+location.search);
+  if(typeof window.fetch==='function'){
+    window.fetch('/api/auth/status',{cache:'no-store'}).then(r=>r.json()).then(s=>{
+      if(!s.signedIn) location.replace(authTarget());
+    }).catch(()=>{});
+  }
   let key;
   try { key = localStorage.getItem("lekha_app_key"); } catch {}
   $("resume").hidden = !key?.startsWith("user:");
@@ -58,10 +64,11 @@
       const id = old?.startsWith("user:") ? old : "user:" + crypto.randomUUID();
       const headers = {"x-buddy-key":id,"content-type":"application/json"};
       const previous = await fetch("/api/buddy/state",{headers,cache:"no-store"});
+      if(previous.status===401){location.replace(authTarget());return}
       if (!previous.ok) throw Error();
       const state = await previous.json();
       if (state.is_demo !== false) throw Error();
-      if (old?.startsWith("user:") || state.authenticated_user || state.saved_amount > 0){
+      if (old?.startsWith("user:") || state.saved_amount > 0 || state.voice_entries?.length){
         if (!confirm("Update your existing goal? Changing the goal type can change which amounts appear. Cancel to leave it unchanged.")) {
           $("status").textContent = "Your existing goal is unchanged."; $("resume").hidden = false; return;
         }

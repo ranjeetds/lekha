@@ -38,9 +38,13 @@ The monthly trail marks confirmed entries, a saved plan and a successful loan pr
 - **[Money Time Machine](https://lekha.ranjeetrdhumal.workers.dev/demo#time)** Enter ₹5,000 and compare a ₹2,000 alternative at ₹200/day. With a goal still in progress, a purchase from that budget delays the date by 25 days versus 10. The calendar uses IST, a constant pace from tomorrow, whole days and no interest. Pausing an item adds a 48-hour wishlist entry, never a saving.
 - **[Weekly film](https://lekha.ranjeetrdhumal.workers.dev/demo#film)** Play a private recap. Narrate requests voice synthesis for aggregate copy only. Save film records one playback in supported browsers. Amounts start hidden, even in the voice script. A skipped check-in is unknown. The check-in percentage refers to the whole goal at the time of the check, while the weekly net change covers Monday to Sunday.
 
+## Before a purchase
+
+[Try the seller challenge](https://lekha.ranjeetrdhumal.workers.dev/demo#afford). Ask “Can I afford a ₹35,000 phone before my EMI?” Start with cash on hand and subtract only unpaid bills, remaining goal contributions, daily essentials until payday and a separate reserve. The editable example leaves ₹15,000 today and adds ₹22,000 of disposable cash on payday. A ₹12,000 alternative leaves ₹3,000 today. Compare, pause for 48 hours or practise replying to the seller. Fixed prompts use optional Bulbul audio. The reply uses local rules after transcription. A practice flower adds neither XP nor rupees.
+
 ## Evidence and limits
 
-Run `cd worker && npm test` on Node 24. The suite has 94 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
+Run `cd worker && npm test` on Node 24. The suite has 103 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
 
 These controlled templates exercise numeral handling, reversed order, equal and zero fares, mixed-language trip totals and hypothetical amounts. They do not measure open-ended speech recognition, real-world savings or independent user completion. A device pilot should record only aggregate consented data, including unaided task completion, time, device, language and where participants got stuck. No bank data is needed.
 
@@ -51,7 +55,7 @@ These controlled templates exercise numeral handling, reversed order, equal and 
 - **Goals** distinguishes spending less from amounts reported as set aside. Editing a comparison cannot reverse money already recorded in the separate ledger. A later check-in asks what remains. The weekly share card hides amounts by default. Explore previews the five milestones for the active goal.
 - **Plan** also offers Savings Detective. Load the sample bill and choose a seven-day challenge. This browser-only matcher groups known charges and makes no prediction of savings. Only the checklist is retained locally. The loan calculator compares repayment scenarios, including a one-time extra payment or monthly extras. Loan estimates assume the dates, fees and rates entered. Scenarios do not change your actual ledger or unlock rewards.
 
-No bank connection is required. Lekha cannot move money or verify a bank balance. Even a personal contribution is self-reported. Use sample information for this hackathon build. Guest history is associated with a browser key and can become inaccessible after clearing site data. Avoid entering account numbers, passwords, PINs or real statements.
+No bank connection is required. Lekha cannot move money or verify a bank balance. Even a personal contribution is self-reported. Use sample information for this hackathon build. The open demo uses a separate browser key. Personal goals require sign-in. The server derives the owner from a seven-day session. Older guest records remain separate and cannot be claimed with a browser key. Email ownership verification and password recovery are pending. Monthly plans and practice progress live in the browser. Avoid entering account numbers, passwords, PINs or real statements.
 
 ## How Sarvam fits
 
@@ -76,7 +80,7 @@ npm run check:safety
 npm test
 ```
 
-For a local preview with an isolated D1 database, use Wrangler 4. The core guest flow creates its Buddy tables on demand. The preview configuration enables the separate ledger, voice entries and loan estimates. Leave out the optional key for local deterministic tests. For live AI requests, put a development key in an untracked worker/.dev.vars file under SARVAM_API_KEY. Never commit it.
+For a local preview with an isolated D1 database, use Wrangler 4. The core demo flow creates its Buddy tables on demand. The preview configuration enables the separate ledger, voice entries and loan estimates. Leave out the optional key for local deterministic tests. For live AI requests, put a development key in an untracked worker/.dev.vars file under SARVAM_API_KEY. Never commit it.
 
 ```sh
 npx wrangler@4 d1 migrations apply lekha-preview-db --local --config wrangler.preview.toml

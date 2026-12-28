@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import worker from "../src/index.js";
+import worker from "./fixture-worker.mjs";
 import { parseVoiceUtteranceDeterministic } from "../src/voiceParser.js";
 import {
   simulateLoanSchedule,
@@ -504,4 +504,53 @@ test('Live model cannot turn an undecided fare comparison into an extra spend',a
  }
  const {data:extra}=await reqJson(env,'POST','/api/buddy/ask',{body:{text:'How much extra for ₹320 cab vs ₹40 bus?'}});
  assert.equal(extra.decision_type,'extra_cost');
+});
+
+import actualWorker from "../src/index.js";
+function authHarness(){
+  const db=createSqliteD1Adapter(),env=makeEnv(db,{SET_ASIDE_V2:"demo"});
+  const call=(path,payload,cookie='',extra={})=>actualWorker.fetch(new Request('https://preview.test'+path,{
+    headers:{'x-buddy-key':'user:old-guest',...(cookie?{cookie}:{}),'Content-Type':'application/json',...extra},
+    method:payload?'POST':'GET',body:payload?JSON.stringify(payload):undefined
+  }),env);
+  return {call,db};
+}
+const accountInfo={email:'synthetic@example.test',password:'local-only-fixture',name:'Sample'};
+const sessionCookie=r=>r.headers.get('set-cookie').split(';')[0];
+test('Unauthenticated browser identifiers cannot claim personal companion, export, voice, loan or set-aside data',async()=>{
+ const {call}=authHarness();
+ for(const path of ['/api/buddy/state','/api/buddy/export.csv','/api/voice/entries','/api/loans','/api/set-aside/metrics'])assert.equal((await call(path)).status,401,path);
+ assert.equal((await call('/api/auth/demo',{})).status,410);
+ const sample=await (await call('/api/buddy/state',null,'',{'x-buddy-key':'demo:synthetic'})).json();
+ assert.equal(sample.saved_amount,4750);assert.equal(sample.authenticated_user,null);
+});
+test('Actual Worker and SQL isolate owners, reject cross-site writes, keep the sample free, and revoke expired and logged-out sessions',async()=>{
+ const {call,db}=authHarness();
+ const signup=await call('/api/auth/signup',accountInfo);
+ assert.equal(signup.status,200);assert.match(signup.headers.get('set-cookie'),/HttpOnly; Secure; SameSite=Lax/);
+ const a=sessionCookie(signup),b=sessionCookie(await call('/api/auth/signup',{...accountInfo,email:'second@example.test'}));
+ const state=async(cookie,key)=> (await call('/api/buddy/state',null,cookie,{'x-buddy-key':key})).json();
+ const first=await state(a,'user:other');
+ assert.equal(first.authenticated_user?.email,accountInfo.email);assert.equal(first.saved_amount,0);
+ assert.equal(first.user_key,'user:'+first.authenticated_user.id);
+ const wish={item:'Sample phone',amount_inr:35000};
+ assert.equal((await call('/api/buddy/wishlist',wish,a,{origin:'https://different.test'})).status,403);
+ const saved=await (await call('/api/buddy/wishlist',wish,a)).json();
+ assert.equal(saved.state.wishlist[0].amount_inr,35000);assert.equal(saved.state.saved_amount,0);
+ const second=await state(b,first.user_key);
+ assert.notEqual(second.user_key,first.user_key);assert.equal(second.wishlist.length,0);
+ const sample=await state(a,'demo:synthetic');assert.equal(sample.authenticated_user,null);assert.equal(sample.saved_amount,4750);
+ assert.equal((await call('/api/auth/logout',{},a)).status,200);
+ assert.equal((await call('/api/buddy/state',null,a)).status,401);
+ const fresh=sessionCookie(await call('/api/auth/login',accountInfo));
+ assert.equal((await state(fresh,'user:ignored')).wishlist.length,1);
+ db.sqlite.exec("UPDATE sessions SET expires_at='2001-01-01T00:00:00Z'");
+ assert.equal((await call('/api/buddy/state',null,fresh)).status,401);
+});
+test('Account endpoints reject short passwords and apply the Cloudflare IP limit',async()=>{
+ const {call}=authHarness();
+ for(let i=0;i<19;i++){
+ const r=await call('/api/auth/signup',{...accountInfo,password:'short'},'',{'CF-Connecting-IP':'192.0.2.22'});
+ assert.equal(r.status,i<18?400:429);
+ }
 });

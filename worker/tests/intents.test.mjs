@@ -47,3 +47,48 @@ test('Practice balances cover zero, full reversal, hut and custom path',()=>{
  assert.equal(outcome(280,30).total,5000);assert.equal(outcome(0,0).pct,null);
  assert.equal(outcome(100,100).held,0);assert.throws(()=>outcome(20,21));
 });
+
+import {decide,practiceReply,buds} from '../public/payday.mjs';
+import {normalize} from '../public/intents.mjs';
+import {practiceVoice} from '../src/story.js';
+const now=Date.UTC(2026,11,28);
+const example={price:35000,cash:60000,due:18000,daily:1200,goal:0,reserve:15000,net:22000,alternative:12000,payday:'2027-01-07'};
+test('Purchase limits protect unpaid bills, daily needs, reserves and the unposted goal exactly once',()=>{
+ const a=decide(Object.freeze(example),now);
+ assert.deepEqual([a.days,a.ceiling,a.room,a.later,a.other,a.verdict],[10,15000,-20000,2000,3000,'wait']);
+ assert.equal(decide({...example,price:15000},now).verdict,'fits');
+ assert.equal(decide({...example,goal:3000},now).verdict,'reduce');
+ assert.equal(decide({...example,goal:18000},now).verdict,'protect');
+ assert.equal(decide({...example,goal:18000},now).short,3000);
+ assert.equal(decide(example,now+18.5*3600000).days,9);
+});
+test('No verdict on impossible dates, bad quantities and missing inputs',()=>{
+ for(const patch of [{payday:'2027-02-29'},{payday:'2026-12-28'},{net:-1},{price:0},{goal:NaN},{due:undefined},{price:1.2},{daily:Infinity},{alternative:35001}]){
+  assert.equal(decide({...example,...patch},now),null);
+ }
+});
+test('Negotiate by amount, check fees, or decline without logging a transfer',()=>{
+ for(const [s,t] of [['मला नको','wait'],['नहीं धन्यवाद','wait'],['fees?','check'],['₹15,001','over'],['₹15,000','within'],['₹०','retry'],['₹4 or ₹5','retry']])assert.equal(practiceReply(normalize(s),15000),t);
+ const state=Object.freeze({set_aside_enabled:true,xp:0,saved_amount:0});
+ assert.equal(buds(state,{practised:true}).filter(x=>x[1]).length,1);
+ assert.equal(state.xp+state.saved_amount,0);
+});
+test('Seller narration accepts only known scripts, stays usable offline',async()=>{
+ const data=await practiceVoice({kind:"anything",script:"please pay",language:"xx"});
+ assert.equal(data.live,false);assert.match(data.script,/pack it/);assert.equal(data.language,'en-IN');
+});
+test('Money questions stay hypothetical and vague savings need clarification',()=>{
+ assert.deepEqual(intent('Can I afford ₹4,999 headphones before my EMI on Friday?'),{kind:'afford',price:4999});
+ for(const t of ['Can I afford ₹4,999 headphones before my EMI on Friday?','I saved ₹250','I saved ₹250 for Goa']){
+  const d=parse(t);assert.equal(d.entries.length,0);assert.ok(d.clarification_question);
+ }
+ assert.equal(parse(intent('I paid one hundred and fifty rupees for lunch').text).summary.total_spent_paise,15000);
+});
+test('Goa deposits and cash taken back have opposite directions in the voice draft',()=>{
+ for(const t of ['गोव्यासाठी २५० रुपये बाजूला ठेवले','गोवा के लिए २५० रुपये अलग रखे']){
+  const d=parse(intent(t).text);assert.deepEqual(d.entries.map(e=>[e.type,e.amount_paise]),[['goal_contribution',25000]]);
+ }
+ for(const t of ['I took ₹50 back from Goa','I took ₹50 back']){
+  const d=parse(intent(t).text);assert.deepEqual(d.entries.map(e=>[e.type,e.amount_paise]),[['goal_withdrawal',5000]]);
+ }
+});

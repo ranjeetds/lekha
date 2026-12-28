@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
-import worker from "../src/index.js";
+import worker from "./fixture-worker.mjs";
 import { getBuddyStatePayload } from "../src/buddy.js";
 import { computePilotOutcomeMetrics, computeSetAsideWeeklySummary } from "../src/setAside.js";
 
