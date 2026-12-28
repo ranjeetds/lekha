@@ -25,16 +25,20 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
       const engine=window.speechSynthesis;
       if(!engine||!window.SpeechSynthesisUtterance)return unavailable();
       quiet();
+      if(!engine.getVoices().length)return unavailable();
       const u=speaking=new SpeechSynthesisUtterance(line);
       const local=engine.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));
       u.voice=local.find(v=>v.lang==='en-IN')||local[0]||null;
       u.lang=u.voice?.lang||'en-IN';
       put('audioState','Trying device voice…');
-      u.onstart=()=>{if(speaking===u)put('audioState','Device voice · English')};
-      u.onend=()=>{if(speaking===u)speaking=null};
-      u.onerror=()=>{if(speaking===u){speaking=null;unavailable()}};
+      const timeout=setTimeout(()=>{
+        if(speaking===u){quiet();unavailable()}
+      },4000);
+      u.onstart=()=>{clearTimeout(timeout);if(speaking===u)put('audioState','Device voice · English')};
+      u.onend=()=>{clearTimeout(timeout);if(speaking===u){speaking=null;put('audioState','Device voice · English')}};
+      u.onerror=()=>{clearTimeout(timeout);if(speaking===u){speaking=null;unavailable()}};
       engine.speak(u);
-    }catch{unavailable()}
+    }catch{quiet();unavailable()}
   }
   function refresh(){
     const s=state();if(!s)return;
