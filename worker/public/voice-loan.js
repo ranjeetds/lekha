@@ -202,7 +202,11 @@
     }
 
     try {
-      mediaStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      resetReview();
+      const request=revision;
+      const stream=await navigator.mediaDevices.getUserMedia({ audio: true });
+      if(request!==revision){stream.getTracks().forEach(track=>track.stop());return}
+      mediaStream=stream;
       const mime = detectSupportedAudioMime();
       audioChunks = [];
       mediaRecorder = mime ? new MediaRecorder(mediaStream, { mimeType: mime }) : new MediaRecorder(mediaStream);
@@ -214,7 +218,7 @@
         const blob = new Blob(audioChunks, { type: mime || "audio/webm" });
         audioChunks = [];
         cleanupStream();
-        if (blob.size === 0) return;
+        if (blob.size === 0 || request!==revision) return;
         await sendAudioToSaaras(blob, elapsed);
       };
       recordStartedAt = Date.now();
@@ -286,7 +290,7 @@
     if (statusEl) statusEl.textContent = "Transcribing with Sarvam Saaras v4 (audio discarded immediately)…";
     try {
       const fd = new FormData();
-      fd.append("audio", blob, "clip.webm");
+      fd.append("audio", blob, blob.type.includes("mp4") ? "clip.m4a" : "clip.webm");
       fd.append("language_code", lang);
       fd.append("duration_sec", String(durationSec.toFixed(1)));
       const hdrs = buddyHeaders();
@@ -604,6 +608,7 @@
       body: JSON.stringify(payload),
     });
     const data = await resp.json();
+    if(JSON.stringify(payload)!==JSON.stringify(readLoanFormInputs()))return;
     if (!resp.ok || !data.ok) {
       out.innerHTML =
         '<div class="vl-clarify-box"><strong>Cannot simulate this loan</strong><p>' +
@@ -631,7 +636,9 @@
     };
 
     let html =
-      '<div class="vl-estimate-badge">Estimate only · Integer-paise schedule · Zero balance changed</div>' +
+      '<div class="vl-estimate-badge">Estimate only · No balance changed</div>' +
+      '<p><strong>Current payoff · '+escapeHtml(data.baseline.payoff_date)+'</strong></p>' +
+      [data.one_off,data.recurring].filter(s=>s?.ok&&s.total_extra_paid_paise>0).map(s=>'<p>'+escapeHtml(s.label)+' → '+escapeHtml(s.payoff_date)+' · '+s.months_saved+' months earlier</p>').join('') +
       '<table class="vl-loan-table"><thead><tr><th>Scenario</th><th>Payoff</th><th>Total interest</th><th>Interest avoided</th></tr></thead><tbody>' +
       rowHtml(data.baseline) +
       rowHtml(data.one_off) +
@@ -764,12 +771,16 @@
       await refreshState();
     });
 
-    document.getElementById("loanRunPreviewBtn")?.addEventListener("click", () => {
+    function validTerms(){
       const missing=['loanPrincipalInput','loanRateInput','loanEmiInput','loanNextDateInput'].map(id=>document.getElementById(id)).find(el=>!el.value||!el.checkValidity());
-      if(missing){missing.required=true;missing.reportValidity();return;}
+      if(missing){missing.required=true;missing.reportValidity();return false}
+      return true;
+    }
+    document.getElementById("loanRunPreviewBtn")?.addEventListener("click", () => {
+      if(!validTerms())return;
       runLoanPreview().catch(()=>bridge().showToast("Estimate unavailable. Try again.")).finally(()=>document.getElementById("loanPreviewOutput").scrollIntoView({block:"nearest"}));
     });
-    document.getElementById("loanRunCompareBtn")?.addEventListener("click", runPrepayVsSavings);
+    document.getElementById("loanRunCompareBtn")?.addEventListener("click", ()=>{if(validTerms())runPrepayVsSavings().catch(()=>bridge().showToast("Comparison unavailable. Try again."))});
 
     // Initial state hydrate if already loaded
     const b = bridge();

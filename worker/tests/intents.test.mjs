@@ -20,6 +20,13 @@ test('Paid loans log an outflow, questions and spending comparisons cannot post 
  }
  assert.equal(intent('What if I paid EMI 10000').kind,'loan');
  assert.equal(intent('₹320 cab vs ₹40 bus').kind,'compare');
+ assert.equal(intent('I want to save 5000 a month').kind,'plan');
+ assert.equal(intent('My salary is 60k').kind,'plan');
+ assert.equal(intent('I paid extra principal of ₹3000').kind,'entry');
+ assert.equal(intent('EMI payment failed ₹2000').kind,'negated');
+ assert.equal(intent('What if I spent ₹1000').kind,'future');
+ assert.equal(intent('I will spend 5000 tomorrow').kind,'future');
+ assert.equal(parse(intent('Spent forty rupees on bus and one hundred fifty rupees on lunch').text).summary.total_spent_paise,19000);
  assert.equal(intent('received salary of ₹60,000').kind,'entry');
 });
 test('Do not route secrets, unsupported currencies or conflicting values into a new entry',()=>{
