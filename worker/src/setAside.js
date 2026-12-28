@@ -372,7 +372,7 @@ export async function getSetAsideSummary(db, userKey, goalId, activeDecisions = 
       .all()
       .catch(() => ({ results: [] })),
     db
-      .prepare("SELECT * FROM retention_checkins WHERE user_key = ? AND goal_id = ? ORDER BY checked_at DESC")
+      .prepare("SELECT * FROM retention_checkins WHERE user_key = ? AND goal_id = ? ORDER BY checked_at DESC, rowid DESC")
       .bind(userKey, goalId)
       .all()
       .catch(() => ({ results: [] })),

@@ -1319,7 +1319,7 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
   const day7Checkins = setAsidePayload
     ? (setAsidePayload.retention?.checkins || []).filter((c) => Number(c.milestone_day) === 7 && c.status !== "skip")
     : [];
-  const day7RetainedPaise = day7Checkins.reduce((acc, c) => acc + Math.max(0, Number(c.reported_remaining_paise || 0)), 0);
+  const day7RetainedPaise = Number(day7Checkins[0]?.reported_remaining_paise || 0);
   const saplingStage = day7RetainedPaise > 0 ? 3 : (hasReportedContribution ? 2 : (hasConfirmedDecision ? 1 : 0));
   const saplingSource =
     saplingStage === 3
@@ -1351,21 +1351,22 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
     .first()
     .catch(() => null);
   const allCheckins = setAsidePayload?.retention?.checkins || [];
-  const answeredCheckins = allCheckins.filter((c) => c.status !== "skip");
-  const retentionReported = answeredCheckins.length > 0;
+  // Check-ins are snapshots of one balance, never additive transactions.
+  const latest = allCheckins[0];
+  const retentionReported = latest?.reported_remaining_paise != null && latest.status !== "skip";
   const reportedHeldInr = retentionReported
-    ? Math.round(answeredCheckins.reduce((acc, c) => acc + Math.max(0, Number(c.reported_remaining_paise || 0)), 0) / 100)
+    ? Number(latest.reported_remaining_paise) / 100
     : null;
   const openSetAsideInr = setAsidePayload?.open_to_set_aside_inr || 0;
   const weeklyStory = {
     week_start_ist: weekBoundsForStory.week_start_date,
     week_range_label: weeklyWrapped.week_range_label,
-    decisions_this_week: weeklyWrapped.weekly_decisions_count || 0,
+    decisions_this_week: weeklyWrapped.weekly_decisions_count ?? weeklyWrapped.weekly_decisions ?? 0,
     spent_less_this_week_inr: setAsidePayload ? setAsidePayload.weekly.spent_less_inr : weeklyWrapped.weekly_saved_inr,
     money_set_aside_this_week_inr: setAsidePayload ? setAsidePayload.weekly.moved_inr : 0,
     money_still_reported_held_inr: reportedHeldInr,
     retention_status: retentionReported ? "reported" : "unknown",
-    retention_label: retentionReported ? "₹" + reportedHeldInr.toLocaleString("en-IN") + " reported held" : "Unknown (not checked yet)",
+    retention_label: retentionReported ? "₹" + reportedHeldInr.toLocaleString("en-IN") + " at last check" : "Unknown (not checked yet)",
     next_voluntary_action:
       openSetAsideInr > 0
         ? "Optional: review ₹" + openSetAsideInr.toLocaleString("en-IN") + " still open to set aside"
@@ -2384,11 +2385,11 @@ export async function generateStatementMissions(db, userKey, statementText = "",
   const state = await getBuddyStatePayload(db, userKey, options);
   const text = normalizeIndicNumerals(String(statementText || "").trim());
   const annotated = annotateReceiptLines(
-    text || "Swiggy Food Delivery ₹540\nService Charge 10% ₹250\nOTT Bundle UPI Autopay ₹699\nUber Surge Cab ₹320",
+    text,
   );
 
   const generated = [];
-  if (/swiggy|zomato|delivery|biryani|pizza|restaurant/i.test(text) || generated.length === 0) {
+  if (/swiggy|zomato|delivery|biryani|pizza|restaurant/i.test(text) ) {
     generated.push({
       title: "Swap 2 food deliveries for dabba",
       description: `Save ₹250 tonight towards ${state.goal_name}.`,
@@ -2404,7 +2405,7 @@ export async function generateStatementMissions(db, userKey, statementText = "",
       category: "Subscriptions",
     });
   }
-  if (/uber|ola|cab|rapido|cafe|starbucks|coffee/i.test(text) || generated.length < 3) {
+  if (/uber|ola|cab|rapido|cafe|starbucks|coffee/i.test(text) ) {
     generated.push({
       title: "Skip café / cab surge once",
       description: `Bank ₹200 straight into your ${state.goal_name} fund.`,
@@ -2431,7 +2432,7 @@ export async function generateStatementMissions(db, userKey, statementText = "",
     flagged_lines: annotated.lines.filter((l) => l.severity !== "ok"),
     summary: annotated.summary,
     generated_missions: finalMissions,
-    monthly_savings_potential_inr: finalMissions.reduce((a, m) => a + m.save_amount * 4, 0),
+    monthly_savings_potential_inr: null,
     state: await getBuddyStatePayload(db, userKey, options),
   };
 }

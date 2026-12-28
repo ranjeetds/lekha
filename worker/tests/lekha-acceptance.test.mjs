@@ -325,3 +325,21 @@ test("Decision prompts localise the actual cheaper price, including free fares",
   ask({save_amount:0,decision_type:"no_difference"});
   assert.equal(els.askPrimaryCta.disabled,true);
 });
+
+test('Repeated check-ins never add balance snapshots and a skipped check stays unknown',async()=>{
+ const env=makeEnv(createSqliteD1Adapter()),buddyKey='demo:check-series';
+ const post=(path,body)=>reqJson(env,'POST','/api/'+path,{buddyKey,body});
+ const start=await reqJson(env,'GET','/api/buddy/state',{buddyKey});
+ const eligible=start.data.saved_amount;
+ assert.ok(eligible>0);
+ for(const [i,status] of ['all','some','all','skip'].entries()){
+   const r=await post('set-aside/retention-checkin',{status,milestone_day:7,remaining_inr:eligible-50,idempotency_key:'ck'+i});
+   assert.equal(r.status,200);
+   const s=r.data.state;
+   assert.equal(s.saved_amount,i===0?eligible:eligible-50);
+   assert.equal(s.weekly_story.money_still_reported_held_inr,i===3?null:s.saved_amount);
+ }
+ const reply=await post('buddy/story-voice',{show:false,language:'hi-IN'});
+ assert.equal(reply.data.live,false);
+ assert.doesNotMatch(reply.data.script,/rupees/);
+});

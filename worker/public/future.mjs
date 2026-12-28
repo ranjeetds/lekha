@@ -29,13 +29,17 @@ export function scenes(s,show){
     ]:[['Logged this week',value(s.weekly_wrapped?.weekly_saved_inr??0),'Your own records, without bank verification.']]),
     ['Next chapter',s.next_milestone?(show?money(s.next_milestone.remaining_inr)+' to go':'Keep growing'):'Goal reached',s.next_milestone?'Choose one small step for tomorrow.':'Take a moment to celebrate.']];
 }
-export function detect(text){
-  const rules=[
+const rules=[
     [/\b(delivery|swiggy|zomato|biryani|takeout|pizza)\b|डिलिवरी/i,'Try one home meal','Compare the ingredients with your delivery total.'],
     [/\b(ott|autopay|subscription|netflix|spotify)\b/i,'Review a renewal','Check the next renewal date and whether you still use it.'],
     [/\b(cab|uber|ola|rapido|taxi)\b|कैब|कॅब/i,'Compare one commute','Check the fare and travel time for a safe alternative.'],
     [/service charge|convenience fee/i,'Check the fee','Ask what the fee covers before paying.'],
     [/coffee|café|cafe/i,'Try a homemade drink','Include ingredients in your comparison.']];
+export function challengeFor(name){
+  const match=rules.find(r=>r[1]===name);
+  return match?{title:match[1],tip:match[2]}:null;
+}
+export function detect(text){
   const found=new Map();
   for(const line of text.split(/\r?\n/)){
     if(/refund|reversed|cashback|\bcredit\b|\bGST\b/i.test(line))continue;

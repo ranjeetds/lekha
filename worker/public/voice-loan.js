@@ -370,6 +370,7 @@
         '<span class="vl-flow-pill ' + flowClass + '">' + escapeHtml(e.cash_flow_effect) + "</span>" +
         '<button type="button" class="vl-remove-btn" data-remove-idx="' + idx + '" aria-label="Remove entry">✕</button>' +
         "</div>" +
+        (e.supporting_span ? '<q class="entry-source">' + escapeHtml(e.supporting_span) + '</q>' : '') +
         '<div class="vl-entry-edit">' +
         '<input type="number" class="vl-amt-input" data-amt-idx="' + idx + '" value="' + ((e.amount_paise || 0) / 100) + '" min="0.01" step="0.01" max="1000000" aria-label="Amount in INR" />' +
         '<input type="text" class="vl-cat-input" data-cat-idx="' + idx + '" value="' + escapeHtml(e.category || "General") + '" aria-label="Category" />' +
@@ -407,11 +408,41 @@
 
     box.innerHTML = html;
 
+    // Keep totals aligned with the review selection. An edited comparison needs a new draft.
+    const refreshReview = () => {
+      let spent = 0, moved = 0, edited = false;
+      box.querySelectorAll('.vl-entry-row').forEach((row,i) => {
+        const entry = entries[i], checked = row.querySelector('.vl-entry-chk').checked;
+        const amount = Math.round(Number(row.querySelector('.vl-amt-input').value) * 100);
+        if (!checked || entry.amount_paise !== amount) edited = true;
+        if (!checked || entry.factual_status !== 'completed' || !(amount > 0)) return;
+        if (['expense','emi_payment','extra_principal_payment'].includes(entry.type)) spent += amount;
+        if (['goal_contribution','own_account_transfer'].includes(entry.type)) moved += amount;
+      });
+      const strip = box.querySelectorAll('.vl-summary-strip strong');
+      strip[0].textContent = fmtInr(spent);
+      strip[1].textContent = fmtInr(moved);
+      if (alts.length) {
+        const valid = !edited && draft.avoided_spend_summary;
+        strip[2].textContent = valid ? fmtInr(valid.amount_paise) : '—';
+        box.querySelectorAll('.vl-alt-card p').forEach((p,i)=>{
+          p.textContent = alts[i].label + ' · ' + fmtInr(alts[i].amount_paise) + (valid ? ' · Difference ' + fmtInr(valid.amount_paise) : ' · No matched difference');
+        });
+      }
+    };
+    box.oninput = refreshReview;
+    refreshReview();
     // Bind edit / remove / commit handlers
     box.querySelectorAll(".vl-remove-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const i = Number(btn.getAttribute("data-remove-idx"));
         if (currentDraft && Array.isArray(currentDraft.entries)) {
+          box.querySelectorAll('.vl-entry-row').forEach((row,j) => {
+            const entry=currentDraft.entries[j];
+            entry.selected=row.querySelector('.vl-entry-chk').checked;
+            entry.amount_paise=Math.round(Number(row.querySelector('.vl-amt-input').value)*100);
+            entry.category=row.querySelector('.vl-cat-input').value;
+          });
           currentDraft.entries.splice(i, 1);
           currentDraft.avoided_spend_summary = null;
           renderVoiceReviewSheet(currentDraft);

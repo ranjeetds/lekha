@@ -2,7 +2,7 @@
 
 **Sarvam Year-End Hackathon 2026 · Save More Money**
 
-[Try the demo](https://lekha.ranjeetrdhumal.workers.dev/demo) · [Set a goal](https://lekha.ranjeetrdhumal.workers.dev/onboarding) · [Watch the earlier iPhone walkthrough](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)
+[60-second story](https://lekha.ranjeetrdhumal.workers.dev/demo#guide) · [Try the demo](https://lekha.ranjeetrdhumal.workers.dev/demo) · [Set a goal](https://lekha.ranjeetrdhumal.workers.dev/onboarding) · [Watch the earlier iPhone walkthrough](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)
 
 Would you take a ₹320 cab or a ₹40 bus? The bus leaves ₹280 in your pocket. By evening you might have spent it. Lekha helps you compare the choice, decide how much to keep, and check later whether you still have it.
 
@@ -24,12 +24,24 @@ The illustrated goal changes as you make progress. Bachat Buddy can answer in yo
 
 The images and recording capture earlier builds. The code below describes the current repository. The public Worker is deployed separately. The production configuration enables the new ledger, voice entry review and loan estimator for explicit demo sessions. Personal profiles retain their original accounting until a separate migration. In the preview Worker all three features are enabled.
 
-## What to test in the preview
+## Three things to try
+
+- **[Where did ₹280 go?](https://lekha.ranjeetrdhumal.workers.dev/demo#guide)** Choose the bus. Set aside ₹250, take ₹50 back and see ₹200 left. This is a separate illustrated rehearsal that never touches your account. Switch to Ask Buddy at the end to try your own numbers.
+- **[Money Time Machine](https://lekha.ranjeetrdhumal.workers.dev/demo#time)** Enter ₹5,000 and compare a ₹2,000 alternative at ₹200/day. With a goal still in progress, a purchase from that budget delays the date by 25 days versus 10. The calendar uses IST, a constant pace from tomorrow, whole days and no interest. Pausing an item adds a 48-hour wishlist entry, never a saving.
+- **[Weekly film](https://lekha.ranjeetrdhumal.workers.dev/demo#film)** Play a private recap. Narrate requests voice synthesis for aggregate copy only. Save film records one playback in supported browsers. Amounts start hidden, even in the voice script. A skipped check-in is unknown. The check-in percentage refers to the whole goal at the time of the check, while the weekly net change covers Monday to Sunday.
+
+## Evidence and limits
+
+Run `cd worker && npm test` on Node 24. The suite has 80 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
+
+These controlled templates exercise numeral handling, reversed order, equal and zero fares, mixed-language trip totals and hypothetical amounts. They do not measure open-ended speech recognition, real-world savings or independent user completion. A device pilot should record only aggregate consented data, including unaided task completion, time, device, language and where participants got stuck. No bank data is needed.
+
+## What to test
 
 - **Today** puts your goal, the next milestone and Ask Buddy first. The calculator passes the selected target to a two-step setup. The language setting controls Buddy’s responses. The interface is primarily English.
 - **Activity** shows goal history and recent confirmed entries. For an example in Marathi, try “आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले. कॅब घेतली असती तर तीनशे वीस रुपये लागले असते.” Review the ₹40 bus and ₹150 lunch. Only ₹190 was spent. The cab is hypothetical.
-- **Goals** distinguishes spending less from amounts reported as set aside. Editing a comparison cannot reverse money already recorded in the separate ledger. A later check-in asks what remains. The weekly share card hides amounts by default.
-- **Plan** compares repayment scenarios, including a one-time extra payment or monthly extras. Loan estimates assume the dates, fees and rates entered. Scenarios do not change your actual ledger or unlock rewards.
+- **Goals** distinguishes spending less from amounts reported as set aside. Editing a comparison cannot reverse money already recorded in the separate ledger. A later check-in asks what remains. The weekly share card hides amounts by default. Explore previews the five milestones for the active goal.
+- **Plan** also offers Savings Detective. Load the sample bill and choose a seven-day challenge. This browser-only matcher groups known charges and makes no prediction of savings. Only the checklist is retained locally. The loan calculator compares repayment scenarios, including a one-time extra payment or monthly extras. Loan estimates assume the dates, fees and rates entered. Scenarios do not change your actual ledger or unlock rewards.
 
 No bank connection is required. Lekha cannot move money or verify a bank balance. Even a personal contribution is self-reported. Use sample information for this hackathon build. Guest history is associated with a browser key and can become inaccessible after clearing site data. Avoid entering account numbers, passwords, PINs or real statements.
 

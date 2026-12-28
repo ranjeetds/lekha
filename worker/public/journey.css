@@ -31,3 +31,6 @@
 #journey .amount{font:700 36px Georgia;margin:8px 0}
 .loading-state [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.sparkField{display:none}}
+.entry-source{display:block;font-size:14px;line-height:1.5;color:#365e4a;overflow-wrap:anywhere;margin:4px 0 9px}
+.vl-entry-row:focus-within .entry-source{background:#fff0c7;color:#5a4010}
+#journey #leavePlan{margin:0 auto}

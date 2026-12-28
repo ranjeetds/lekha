@@ -660,7 +660,7 @@
     $("saRetNoneBtn").textContent = tr.noneBtn;
     $("saRetSkipBtn").textContent = tr.skipBtn;
     $("saRetSomeWrap").classList.add("hidden");
-    $("saRetRemainingInput").value = String(Math.max(0, net - 80));
+    $("saRetRemainingInput").value = "";
     $("saRetRemainingInput").max = String(net);
     openModal("saRetentionModal");
   }
@@ -676,7 +676,13 @@
       goal_id: s?.goal_id,
     };
     if (status === "some") {
-      payload.remaining_inr = Math.max(0, Math.round(Number($("saRetRemainingInput").value || 0)));
+      const field = $("saRetRemainingInput");
+      if (!field.value || !field.checkValidity() || field.valueAsNumber <= 0 || field.valueAsNumber >= Number(field.max)) {
+        field.focus();
+        bridge().showToast?.("Enter a remaining balance between zero and your current amount.");
+        return;
+      }
+      payload.remaining_inr = field.valueAsNumber;
     }
     flow.submitting = true;
     try {

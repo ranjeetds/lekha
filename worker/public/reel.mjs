@@ -5,7 +5,7 @@ export function film(root,s,bridge){
     <div class="playState" role="status"></div><div id="download"></div>
     <label><input type="checkbox" id="filmVisible"> Include amounts in captions and voice</label>
     <label>Voice language <select id="filmLang"></select></label>
-    <p>Play works offline once loaded. Narrate sends a weekly summary to Sarvam. Save film records one playback, with sound if narration is ready. Notes stay private.</p>
+    <p>Play uses captions. Narrate sends a weekly summary to Sarvam. Save film records one playback, with sound if narration is ready. Notes stay private.</p>
     <details><summary>Read the story</summary><p id="captions"></p></details>`;
   const get=id=>root.querySelector('#'+id),canvas=root.querySelector('canvas'),ctx=canvas.getContext('2d');
   const status=x=>root.querySelector('.playState').textContent=x;
@@ -69,7 +69,7 @@ export function film(root,s,bridge){
       if(ac)await ac.resume();
       if(id!==token||!running)return;
       if(save){
-        if(!canvas.captureStream||!window.MediaRecorder)throw Error();
+        if(!canvas.captureStream||!window.MediaRecorder||(voice&&!output))throw Error();
         media=canvas.captureStream(24);
         if(voice&&output)media.addTrack(output.stream.getAudioTracks()[0]);
         const codec=['video/webm;codecs=vp8,opus','video/webm','video/mp4'].find(x=>MediaRecorder.isTypeSupported(x));

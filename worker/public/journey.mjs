@@ -1,4 +1,4 @@
-import {forecast,money,retention,detect,scenes} from './future.mjs';
+import {forecast,money,retention,detect,challengeFor,scenes} from './future.mjs';
 import {film} from './reel.mjs';
 const $=id=>document.getElementById(id);
 const bridge=()=>window.__lekhaBridge;
@@ -159,7 +159,7 @@ function resume(){
   try{
     const plan=JSON.parse(localStorage.getItem('lekha-week-v1:'+bridge().getGuestKey()));
     if(!plan||Date.now()-plan.start>=604800000)return;
-    const item=detect('delivery ₹1\nOTT ₹1\ncab ₹1\nservice charge ₹1\ncoffee ₹1').find(x=>x.title===plan.title);if(!item)return;
+    const item=challengeFor(plan.title);if(!item)return;
     $('resumeWeek')?.remove();const b=document.createElement('button');b.id='resumeWeek';b.className='reelLink';b.textContent=item.title+' · '+plan.done.length+'/7 →';b.onclick=()=>challenge(item);$('homeJumpScannerBtn').before(b);
   }catch{}
 }
