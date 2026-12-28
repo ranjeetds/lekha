@@ -249,6 +249,7 @@
   function renderState(s) {
     if (!s) return;
     appState = s;
+    document.dispatchEvent(new CustomEvent("lekha:state"));
 
     document.body.classList.add("ready");
     $("homeProgressFill").parentElement.setAttribute("aria-valuenow",String(Math.min(100,s.progress_pct)));
@@ -1595,35 +1596,6 @@
       $("statementInput").value =
         "Bawarchi Bistro Biryani ₹680\nService Charge 10% ₹250\nGST on Service Charge 18% ₹45\nOTT Bundle UPI Autopay ₹699\nUber Surge Cab ₹320";
     });
-    $("runScannerBtn").addEventListener("click", async () => {
-      const txt = $("statementInput").value.trim();
-      $("runScannerBtn").textContent = "Scanning…";
-      try {
-        const res = await api("/api/buddy/statement-missions", {
-          method: "POST",
-          body: JSON.stringify({ text: txt }),
-        });
-        if (res.state) renderState(res.state);
-        telemetry.doc = "✓ " + (res.flagged_lines?.length || 0) + " leaks (" + (res.latency_ms || 0) + "ms)";
-        renderTelemetry();
-        const box = $("scannerResult");
-        box.classList.remove("hidden");
-        const flagged = res.flagged_lines || [];
-        const missions = res.generated_missions || [];
-        box.innerHTML =
-          "<strong>Found " + flagged.length + " bill leaks (₹" + Math.round(res.summary?.estimated_recoverable_inr || 0) + " recoverable)</strong>" +
-          "<div style='margin-top:6px;color:#0E6B5E;font-weight:700'>Added " + missions.length + " personalized missions (potential " + fmtInr(res.monthly_savings_potential_inr) + "/mo):</div>" +
-          "<ul style='margin:6px 0 0;padding-left:18px'>" +
-          missions.map((m) => "<li>" + escapeHtml(m.title) + " (" + fmtInr(m.save_amount) + ")</li>").join("") +
-          "</ul>";
-        showToast("3 personalized missions added!");
-      } catch (e) {
-        showToast(e.message);
-      } finally {
-        $("runScannerBtn").textContent = "Scan & Create Missions";
-      }
-    });
-
     // Live Cowork MCP Ping
     $("pingMcpBtn").addEventListener("click", async () => {
       $("pingMcpBtn").textContent = "Pinging /mcp…";
@@ -1759,6 +1731,7 @@
     api,
     showToast,
     switchTab,
+    askBuddy,
     fmtInr,
     getCurrentAsk: () => currentAsk,
     openLegacyConfirm: openConfirmSaveModal,

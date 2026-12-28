@@ -12,6 +12,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=9.0" />
+  <link href="/journey.css?v=1" rel="stylesheet">
+  <script type="module" src="/journey.mjs?v=1"></script>
 </head>
 <body data-lekha-mode="app">
   <div class="desktop-stage">
@@ -92,6 +94,8 @@
           <!-- Storybook Hero Card -->
           <div class="hero-illustration-wrap">
             <img id="homeHeroImg" src="/assets/buddy/hero-goa.jpg" alt="Buddy the squirrel sitting on a suitcase overlooking a sunny Goa beach" class="hero-illustration" />
+            <div class="sparkField" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <button type="button" class="worldPeek" data-journey="world">Explore ↗</button>
             <div class="hero-stage-chip" id="homeStageChip">Stage 1 · Sandy Shore</div>
           </div>
 
@@ -99,6 +103,7 @@
             <button class="btn-primary" type="button" id="openBuddy">Ask Buddy</button>
             <button class="text-link-btn" type="button" id="typeBuddy">Type a question</button>
           </div>
+          <div class="journeyRow"><button data-journey="time">◷ &nbsp;Time Machine</button><button data-journey="film">▶ &nbsp;My week</button></div>
           <!-- VOICE ENTRIES V1: Visible Mic on Home -->
           <div class="vl-voice-card hidden" id="homeVoiceEntryCard">
             <div>
@@ -139,6 +144,7 @@
                 </div>
               </div>
             </div>
+            <button id="keptCard" data-journey="kept">What did I keep? →</button>
             <div class="sa-action-row">
               <button type="button" class="sa-pill-btn" id="homeWeeklyReviewBtn">Weekly review</button>
             </div>
@@ -198,14 +204,15 @@
           <!-- Statement Scanner Banner -->
           <button type="button" class="scanner-banner" id="homeJumpScannerBtn">
             <div class="scanner-banner-left">
-              <span class="scanner-badge">Sarvam Document AI</span>
-              <strong>Scan a bill or UPI statement</strong>
-              <span>Find hidden service-charge leaks &amp; build custom missions</span>
+              <span class="scanner-badge">Savings detective</span>
+              <strong>Review a sample bill</strong>
+              <span>Choose a seven-day challenge</span>
             </div>
             <span class="scanner-arrow" aria-hidden="true">→</span>
           </button>
 
           <!-- Weekly story Banner -->
+          <button data-journey="film" class="reelLink">▶ &nbsp; Play my weekly film</button>
           <button type="button" class="wrapped-banner" id="homeOpenWrappedBtn">
             <div class="scanner-banner-left">
               <span class="wrapped-badge">Weekly story</span>
@@ -283,6 +290,7 @@
             <div class="extra-cost-badge hidden" id="buddyExtraCostBadge" role="alert">⚠️ Extra spend (not a saving)</div>
             <button type="button" class="btn-primary btn-full" id="askPrimaryCta">आज घर पर खाना बनाऊँगा</button>
             <div class="ask-secondary-row">
+              <button type="button" class="subtle-link" data-journey="time">Time Machine</button>
               <button type="button" class="subtle-link" id="askLockWishlistBtn">Lock in 48h Wishlist</button>
               <span class="dot-sep">·</span>
               <button type="button" class="subtle-link" id="askDecideLaterBtn">Decide later</button>
@@ -530,14 +538,14 @@
           <div class="hub-card">
             <div class="hub-card-head">
               <div>
-                <span class="hub-eyebrow">SARVAM DOCUMENT AI + 105B</span>
-                <h2>🧾 Statement Mission Generator</h2>
+                <span class="hub-eyebrow">ON-DEVICE REVIEW</span>
+                <h2>Savings detective</h2>
               </div>
             </div>
-            <p class="hub-desc">Paste a restaurant bill or UPI statement lines to catch illegal service charges &amp; auto-generate 3 personal savings missions.</p>
+            <p class="hub-desc">Use sample lines with one ₹ amount per line. Review recurring costs and choose a seven-day challenge. Keep identifiers and real statements private.</p>
             <textarea id="statementInput" rows="3" class="warm-textarea" placeholder="Paste lines e.g.&#10;Swiggy Biryani ₹540&#10;Service Charge 10% ₹250&#10;OTT Bundle UPI Autopay ₹699"></textarea>
             <div class="scanner-btn-row">
-              <button type="button" class="btn-primary" id="runScannerBtn">Scan &amp; Create Missions</button>
+              <button type="button" class="btn-primary" id="runScannerBtn">Find opportunities</button>
               <button type="button" class="btn-ghost" id="fillSampleBillBtn">Load Sample Bill</button>
             </div>
             <div id="scannerResult" class="scanner-result hidden"></div>
@@ -1086,5 +1094,6 @@
   <script src="/set-aside.js?v=9.0" defer></script>
   <script src="/voice-loan.js?v=9.0" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
+<dialog id="journey" aria-labelledby="jTitle"><header><div><small id="jKicker"></small><h2 id="jTitle"></h2></div><button id="jClose" aria-label="Close story">×</button></header><div id="jBody"></div></dialog>
 </body>
 </html>

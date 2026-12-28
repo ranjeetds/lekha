@@ -1,3 +1,4 @@
+import {storyVoice} from "./story.js";
 import {
   identifyLanguage,
   parseBillDocAI,
@@ -1115,6 +1116,11 @@ export default {
         loanPreviewEnabled: isLoanPreviewEnabled(env, request),
       };
 
+      if (request.method === "POST" && path === "/api/buddy/story-voice") {
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
+        const body = await request.json().catch(()=>({}));
+        return json(await storyVoice(state, body || {}, env.SARVAM_API_KEY), 200, corsHdr);
+      }
       if (request.method === "POST" && path === "/api/buddy/weekly-review-claim") {
         const res = await claimWeeklyStoryReview(db, userKey, Date.now(), buddyOpts);
         return json(res, 200, corsHdr);

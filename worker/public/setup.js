@@ -8,7 +8,17 @@
   $("resume").hidden = !key?.startsWith("user:");
   if ([...$("voice").options].some(o => o.value === params.get("lang"))) $("voice").value = params.get("lang");
   if (["hype","aai","roast","calm"].includes(params.get("persona"))) $("tone").value = params.get("persona");
+  function future(){
+    const target=$("amount").valueAsNumber,base=Number($("monthly").value),boost=Number($("boost").value);
+    if(!target||!Number.isFinite(base+boost)||!$("monthly").validity.valid)return;
+    $("extraLabel").textContent=money(boost);
+    $("futureText").textContent="At this pace: "+money(base*12)+" → "+money((base+boost)*12)+" with fewer "+String($("habit").value||"purchases").toLowerCase()+". "+money(boost*12)+" extra over a year.";
+    $("scene").src=art(goal.id,$("futurePlan").open?(base+boost)*12/target:0);
+  }
+  for(const k of ["habit","monthly","boost"])$(k).oninput=future;
+  $("futurePlan").ontoggle=future;
   function milestone(){
+    future();
     const n = $("amount").valueAsNumber;
     $("milestone").textContent = $("amount").validity.valid ? money(Math.round(n * (goal.id === "goa" ? .5 : .25))) : "—";
   }

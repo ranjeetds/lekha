@@ -1,0 +1,33 @@
+.journeyRow{display:grid;grid-template-columns:1.2fr 1fr;gap:8px;margin:0 0 10px}
+.journeyRow button,.journeyStart,.reelLink,#keptCard,.worldPeek,#journey button,#journey a{border:0;font:700 13px/1.35 system-ui;min-height:44px;padding:10px 12px;color:#124d3d;border-radius:15px;background:#e5efde;cursor:pointer;display:flex;align-items:center;justify-content:center;text-decoration:none}
+.journeyRow button+button,.reelLink{background:#ffe5c0;color:#733a13}
+.journeyStart,.reelLink,#keptCard{width:100%;margin:0 0 12px}.journeyStart{background:transparent;margin-top:-8px;text-decoration:underline;text-underline-offset:4px}
+#keptCard{margin:10px 0 2px;background:#fffaf0;color:#184637;text-align:left;justify-content:space-between}
+.worldPeek{position:absolute;top:7px;right:8px;background:#fffcf1ed;min-height:40px}
+.sparkField,.sparkField i{position:absolute;pointer-events:none;inset:0}
+.sparkField i{width:9px;height:9px;left:12%;top:40%;background:#fff8c0;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);animation:floatUp 6s infinite ease-in-out}
+.sparkField i:nth-child(2){left:79%;top:52%;animation-delay:-2s}.sparkField i:nth-child(3){left:66%;top:81%;animation-delay:-3s}.sparkField i:nth-child(4){left:38%;top:28%;animation-delay:-5s}
+@keyframes floatUp{0%,100%{opacity:0;transform:translateY(12px)}50%{opacity:1;transform:translateY(-15px) rotate(90deg)}}
+#journey{margin:auto;border:0;background:#fffcf5;color:#123b31;border-radius:26px;box-shadow:0 25px 120px #072c2644;width:min(94vw,440px);max-height:93dvh;overflow:auto;padding:0;overscroll-behavior:contain;text-align:left;font:15px/1.45 system-ui}
+#journey::backdrop{background:#04271ece;backdrop-filter:blur(5px)}
+#journey header{padding:16px 19px 12px;display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:0;background:#fffcf5;z-index:2}
+#journey h2,#journey h3{font:700 28px/1.08 Georgia,serif;letter-spacing:-.9px;margin:4px 0;overflow-wrap:anywhere}
+#journey h3{font-size:23px}#journey small{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:1.3px;color:#9a4c22}
+#journey #jClose{width:44px;flex:none;border-radius:50%;font-size:22px}#jBody{padding:0 19px 22px}
+#journey p{margin:10px 0;color:#466359;font-size:14px}#journey button:disabled{opacity:.55;cursor:default}
+#journey .primary,#journey a{background:#07573e;color:white;width:100%;font-size:15px;margin:10px 0 0;min-height:49px}
+#journey .row{display:flex;gap:8px;margin:10px 0}#journey .row>*{flex:1;min-width:0}
+#journey label{display:block;font-size:13px;font-weight:bold;margin-top:6px}
+#journey input:not([type=checkbox]),#journey select{display:block;width:100%;margin:5px 0;border-radius:12px;background:#fff;border:1px solid #afc5b8;font:600 16px system-ui;min-height:42px;padding:7px;color:inherit}
+#journey input[type=range]{padding:0;margin:0;accent-color:#0b6c4c}#journey input[type=checkbox]{width:19px;height:19px;vertical-align:middle;accent-color:#07573e}
+#journey .panel{padding:16px;border-radius:18px;background:#edf3e6;margin:10px 0}
+#journey .warm{background:#ffead1}#journey .stat{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid #16473220;font-size:14px;font-variant-numeric:tabular-nums}
+#journey .stat b{text-align:right}#journey .photo{width:100%;height:clamp(120px,23dvh,215px);object-fit:cover;border-radius:17px;display:block}
+#journey .track{height:7px;background:#eee3cd;border-radius:12px;overflow:hidden;margin:6px 0 12px}#journey .track i{display:block;height:100%;background:#228465;border-radius:12px;transition:width .25s}
+#journey canvas{display:block;width:100%;max-height:49dvh;object-fit:contain;border-radius:18px}
+#journey [hidden]{display:none!important}#journey .path{display:flex;gap:6px;margin:10px 0}#journey .path button{flex:1;padding:6px;min-width:0}#journey [aria-pressed=true]{background:#135640;color:white}
+#journey .playState{font-size:13px;min-height:18px}#journey .month{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13px}
+#journey .month strong{font:700 24px Georgia}#journey .month b{font-size:21px}
+#journey .amount{font:700 36px Georgia;margin:8px 0}
+.loading-state [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.sparkField{display:none}}

@@ -18,3 +18,7 @@ footer a{display:inline-grid;place-items:center;padding:0 8px}[hidden]{display:n
 form input,form select{display:block;width:100%;margin:6px 0 14px;font-size:16px}#amount{font-size:26px;font-weight:700}
 .summary{padding:16px;font-size:16px}.summary strong{font-size:21px}#status{margin:6px 0}
 @media(min-width:650px){main{margin:3vh auto;min-height:94vh;border-radius:26px;padding:28px;box-shadow:0 20px 80px #13372712}}
+#futurePlan{background:#f5ebd8;padding:12px 15px;border-radius:15px;margin-bottom:12px}
+#futurePlan summary{display:flex;align-items:center;justify-content:space-between;font-weight:700}
+#futurePlan summary:after{content:"+"}#futurePlan[open] summary:after{content:"−"}
+#futureText{font-weight:700;margin:8px 0}#boost{accent-color:#176040}

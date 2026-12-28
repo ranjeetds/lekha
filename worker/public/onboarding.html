@@ -24,6 +24,12 @@
 <img id="scene" alt="">
 <label>Target amount in rupees<input type="number" inputmode="numeric" min="500" max="10000000" step="1" id="amount" required></label>
 <div class="summary">First milestone <strong id="milestone"></strong></div>
+<details id="futurePlan"><summary>Meet your future self</summary>
+<label>What could you change?<select id="habit"><option>Delivery orders</option><option>Cab rides</option><option>Subscriptions</option><option>Other purchases</option></select></label>
+<label>Current monthly saving ₹<input type="number" id="monthly" min="0" max="1000000" value="1000"></label>
+<label>Comfortable extra per month <strong id="extraLabel"></strong><input type="range" id="boost" min="0" max="10000" value="500" step="100"></label>
+<div id="futureText" aria-live="polite"></div>
+<small>Illustration from zero over 12 months. No interest. Your actual progress stays unchanged.</small></details>
 <details><summary>Personalise your goal</summary>
 <label>Goal name<input type="text" id="name" maxlength="60"></label>
 <label>Buddy’s tone<select id="tone"><option value="calm">Calm coach</option><option value="hype">Hype buddy</option><option value="aai">Strict Aai</option><option value="roast">Playful roast</option></select></label></details>

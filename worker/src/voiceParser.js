@@ -275,8 +275,8 @@ export function resolveDateFromText(rawText, nowMs = Date.now()) {
 
 function inferCategory(clause) {
   const s = String(clause || "").toLowerCase();
-  if (/(बस|bus|कॅब|cab|taxi|auto|metro|rickshaw|uber|ola|train|petrol|fuel|transport|trip|commute|walk)/i.test(s)) return "Transport";
-  if (/(जेवण|lunch|dinner|breakfast|food|tea|चाय|coffee|cafe|swiggy|zomato|tiffin|snack|pizza|meal)/i.test(s)) return "Food & Dining";
+  if (/(बस|bus|कॅब|कैब|टैक्सी|cab|taxi|auto|metro|rickshaw|uber|ola|train|petrol|fuel|transport|trip|commute|walk)/i.test(s)) return "Transport";
+  if (/(जेवण|खाने|खाना|भोजन|lunch|dinner|breakfast|food|tea|चाय|coffee|cafe|swiggy|zomato|tiffin|snack|pizza|meal)/i.test(s)) return "Food & Dining";
   if (/(salary|पगार|वेतन|bonus|freelance|income|dividend)/i.test(s)) return "Income";
   if (/(refund|cashback|returned|reversal|परतावा)/i.test(s)) return "Refund";
   if (/(emi|loan|mortgage|home\s*loan|car\s*loan|principal|prepay|prepayment)/i.test(s)) return "Loan & EMI";
@@ -548,7 +548,7 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
     const altSpans = extractMonetarySpans(altTail);
     for (const asp of altSpans) {
       hypotheticalAlternatives.push({
-        label: /कॅब|cab|taxi|uber|ola/i.test(altTail) ? "Cab alternative" : "Alternative option",
+        label: /कॅब|कैब|टैक्सी|cab|taxi|uber|ola/i.test(altTail) ? "Cab alternative" : "Alternative option",
         amount_paise: asp.amount_paise,
         factual_status: "hypothetical",
         category: inferCategory(altTail),
@@ -571,7 +571,7 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
     const isHypotheticalAlt = /(असती\s*तर|असते\s*तर|लागले\s*असते|होता\s*तो|लगते|would\s+have\s+cost|would['’]?ve\s+cost|if\s+i\s+had\s+taken|instead\s+of\s+taking)/i.test(clause);
     if (isHypotheticalAlt) {
       hypotheticalAlternatives.push({
-        label: /कॅब|cab|taxi/i.test(clause) ? "Cab alternative" : "Alternative option",
+        label: /कॅब|कैब|टैक्सी|cab|taxi/i.test(clause) ? "Cab alternative" : "Alternative option",
         amount_paise: spans[0].amount_paise,
         factual_status: "hypothetical",
         category: inferCategory(clause),
@@ -638,11 +638,10 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
   let avoidedSpendSummary = null;
   if (hypotheticalAlternatives.length > 0) {
     const alt = hypotheticalAlternatives[0];
-    const matchingExpense =
-      entries.find((e) => e.type === "expense" && e.category === alt.category) ||
-      entries.find((e) => e.type === "expense");
-    const actualPaise = matchingExpense ? matchingExpense.amount_paise : 0;
-    const diffPaise = Math.max(0, alt.amount_paise - actualPaise);
+    // A lunch cannot substitute for an unknown cab fare. Never invent a zero actual.
+    const matches = entries.filter(e => e.type === "expense" && e.factual_status === "completed" && e.category === alt.category);
+    const actualPaise = matches.length === 1 ? matches[0].amount_paise : null;
+    const diffPaise = actualPaise === null || hypotheticalAlternatives.length !== 1 ? 0 : Math.max(0, alt.amount_paise - actualPaise);
     if (diffPaise > 0) {
       avoidedSpendSummary = {
         amount_paise: diffPaise,
