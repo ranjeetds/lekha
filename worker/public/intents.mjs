@@ -64,7 +64,7 @@ export function intent(raw){
  const comparison=/\b(?:vs\.?|versus|compare|or|instead of|cheaper)\b|(?:^|\s)या |बनाम|की जगह|ऐवजी/.test(t);
  if((loan||plan||income)&&/[$€£]|\b(?:usd|eur|gbp|dollars?)\b|(?:^|\s)-\s*₹?\d|crore|करोड़|कोटी/.test(t))return {kind:'clarify'};
  if(!comparison&&/(?:can i (?:afford|spend|buy|get|order|purchase|pay for)|can we (?:buy|afford)|should i (?:buy|order|get)|enough (?:money|cash)|safe to spend|okay to spend|worth buying|buy now|affordable|खरीद सक|ले सकता|ले सकती|घेऊ का|परवड|खरेदी करू|ले लूँ|खरीदूँ|खरीदूं|लेना चाहिए)/.test(t)){
-   if(/[$€£]|\b(?:usd|eur|gbp|dollars?)\b|crore|करोड़|कोटी/.test(t))return {kind:'clarify'};
+   if(/[$€£]|(?:^|\s)[−-]\s*₹?\d|₹\s*[−-]|\b(?:usd|eur|gbp|dollars?)\b|crore|करोड़|कोटी/.test(t))return {kind:'clarify'};
    const amounts=[...t.matchAll(/\d+(?:\.\d+)?/g)];
    const n=amounts.length===1&& !/(?:days?|months?|weeks?|%|tickets?|items?)\b/.test(t.slice(amounts[0].index+amounts[0][0].length).trim().split(' ')[0])?Number(amounts[0][0]):undefined;
    return {kind:'afford',price:Number.isSafeInteger(n)&&n>0?n:undefined};

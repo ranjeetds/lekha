@@ -147,7 +147,7 @@ function refresh(){
   const s=state();if(!s)return;
   paint(s);
   if(first){
-    first=false;
+    first=false;resume();
     const key=location.hash.slice(1);
     if(['time','film','world','kept','guide'].includes(key))open(key);
   }
@@ -156,10 +156,10 @@ document.addEventListener('lekha:state',refresh);
 refresh();
 function challenge(item){
   const steps=[item.tip,'Pick a comfortable limit before you spend.','Compare two real prices.','Try the alternative if it fits your day.','Record only what you actually spent.','Review any money you set aside.','Check what remains and choose one habit to repeat.'];
-  const key='lekha-week-v1:'+bridge().getGuestKey();
+  const key='lekha-week-v1:'+state().user_key;
   let done=[];
   try{const v=JSON.parse(localStorage.getItem(key));if(v?.title===item.title&&Date.now()-v.start<604800000)done=v.done}catch{}
-  show('Seven-day challenge',item.title,steps.map((x,i)=>'<label class="stat"><span>Day '+(i+1)+' · '+x+'</span><input aria-label="Day '+(i+1)+' complete" type="checkbox" '+(done.includes(i)?'checked':'')+'></label>').join('')+'<p id="planStatus">One plan per browser profile. Only task completion is stored on this device. This never changes savings or XP.</p><button class="primary" id="acceptWeek">Keep this plan</button>');
+  show('Seven-day challenge',item.title,steps.map((x,i)=>'<label class="stat"><span>Day '+(i+1)+' · '+x+'</span><input aria-label="Day '+(i+1)+' complete" type="checkbox" '+(done.includes(i)?'checked':'')+'></label>').join('')+'<p id="planStatus">One weekly challenge per account on this device. Only task completion is stored on this device. This never changes savings or XP.</p><button class="primary" id="acceptWeek">Keep this plan</button>');
   $('acceptWeek').onclick=()=>{
     try{const prev=JSON.parse(localStorage.getItem(key));
       const start=prev?.title===item.title&&Date.now()-prev.start<604800000?prev.start:Date.now();
@@ -170,13 +170,12 @@ function challenge(item){
 }
 function resume(){
   try{
-    const plan=JSON.parse(localStorage.getItem('lekha-week-v1:'+bridge().getGuestKey()));
+    const plan=JSON.parse(localStorage.getItem('lekha-week-v1:'+state().user_key));
     if(!plan||Date.now()-plan.start>=604800000)return;
     const item=challengeFor(plan.title);if(!item)return;
     $('resumeWeek')?.remove();const b=document.createElement('button');b.id='resumeWeek';b.className='reelLink';b.textContent=item.title+' · '+plan.done.length+'/7 →';b.onclick=()=>challenge(item);$('homeJumpScannerBtn').before(b);
   }catch{}
 }
-resume();
 $('runScannerBtn').onclick=()=>{
   const items=detect($('statementInput').value);
   const box=$('scannerResult');box.classList.remove('hidden');

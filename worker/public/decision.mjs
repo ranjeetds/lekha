@@ -12,7 +12,30 @@ const fx=(a,b)=>'<div class="row">'+a+b+'</div>';
 const skillKeys=['plan','afford','talk','weekly','kept'];
 export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,plan}){
   let session=null,recordingReply=false,playing=null;
-  function quiet(){if(playing)playing.pause();playing=null}
+  let speaking=null;
+  function quiet(){
+    if(playing)playing.pause();
+    playing=null;
+    if(speaking){speaking=null;window.speechSynthesis?.cancel()}
+  }
+  function deviceVoice(){
+    const line=$('pitch').textContent;
+    const unavailable=()=>put('audioState','Audio unavailable. Continue with the text above.');
+    try{
+      const engine=window.speechSynthesis;
+      if(!engine||!window.SpeechSynthesisUtterance)return unavailable();
+      quiet();
+      const u=speaking=new SpeechSynthesisUtterance(line);
+      const local=engine.getVoices().filter(v=>v.localService&&/^en[-_]/i.test(v.lang));
+      u.voice=local.find(v=>v.lang==='en-IN')||local[0]||null;
+      u.lang=u.voice?.lang||'en-IN';
+      put('audioState','Trying device voice…');
+      u.onstart=()=>{if(speaking===u)put('audioState','Device voice · English')};
+      u.onend=()=>{if(speaking===u)speaking=null};
+      u.onerror=()=>{if(speaking===u){speaking=null;unavailable()}};
+      engine.speak(u);
+    }catch{unavailable()}
+  }
   function refresh(){
     const s=state();if(!s)return;
     const items=buds(s,read()),count=items.filter(x=>x[1]).length;
@@ -72,7 +95,7 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
     $('costInputs').open=!example||!!session.linked;
     if(!example)$('practise').parentElement.insertBefore($('costInputs'),$('verdict'));
     $('costSpeak').onclick=()=>talk(example?'Can I afford a ₹35,000 phone before my EMI?':'');
-    const held=new Set();
+    const held=new Set((s.wishlist||[]).filter(w=>w.status==='cooling'&&w.item.startsWith('Purchase check · ')&&Date.parse(w.expires_at)>Date.now()).map(w=>w.amount_inr));
     let current;
     function draw(){
       for(const k of ids){const el=$('cost_'+k);session[k]=k==='payday'?el.value:el.valueAsNumber}
@@ -134,12 +157,12 @@ export function setupChoices({show,close,state,bridge,read,save,talk,closeVoice,
     $('listenPitch').onclick=async e=>{
       const btn=e.currentTarget;btn.disabled=true;put('audioState','Preparing Buddy’s voice…');
       try{
-        const reply=await bridge().api('/api/buddy/practice-voice',{method:'POST',body:JSON.stringify({kind,language:s.language})});
+        const reply=await bridge().api('/api/buddy/practice-voice',{method:'POST',body:JSON.stringify({kind,language:s.language}),signal:AbortSignal.timeout(12000)});
         if(!btn.isConnected||!$('journey').open)return;
-        if(!reply.live)throw Error();
+        if(!reply.live||!reply.audio)throw Error();
         quiet();playing=new Audio('data:audio/wav;base64,'+reply.audio);await playing.play();
-        put('audioState','Bulbul · '+reply.language+' · '+reply.script);
-      }catch{if(btn.isConnected)put('audioState','Audio unavailable. Continue with the text above.')}
+        if(btn.isConnected&&$('journey').open)put('audioState','Bulbul · '+reply.language+' · '+reply.script);
+      }catch{if(btn.isConnected&&$('journey').open)deviceVoice()}
       finally{btn.disabled=false}
     };
     if(done)$('keepBloom').onclick=()=>{

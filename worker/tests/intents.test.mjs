@@ -68,7 +68,7 @@ test('No verdict on impossible dates, bad quantities and missing inputs',()=>{
  }
 });
 test('Negotiate by amount, check fees, or decline without logging a transfer',()=>{
- for(const [s,t] of [['मला नको','wait'],['नहीं धन्यवाद','wait'],['fees?','check'],['₹15,001','over'],['₹15,000','within'],['₹०','retry'],['₹4 or ₹5','retry']])assert.equal(practiceReply(normalize(s),15000),t);
+ for(const [s,t] of [['मला नको','wait'],['नहीं धन्यवाद','wait'],['fees?','check'],['₹15,001','over'],['₹15,000','within'],['₹०','retry'],['₹500 per month','retry'],['-₹250','retry'],['₹4 or ₹5','retry']])assert.equal(practiceReply(normalize(s),15000),t);
  const state=Object.freeze({set_aside_enabled:true,xp:0,saved_amount:0});
  assert.equal(buds(state,{practised:true}).filter(x=>x[1]).length,1);
  assert.equal(state.xp+state.saved_amount,0);

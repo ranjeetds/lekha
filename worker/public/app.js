@@ -484,7 +484,7 @@
     });
 
     if (!isDemoMode && s.authenticated_user) {
-      $("accountStatusLine").textContent = "Signed in as " + s.authenticated_user.name + " (" + s.authenticated_user.email + ") · Synced in Cloudflare D1.";
+      $("accountStatusLine").textContent = "Signed in as " + s.authenticated_user.name + " (" + s.authenticated_user.email + ") · Entries sync. Plans and saved loan terms stay in this browser.";
       $("accountSignedInBox").classList.remove("hidden");
       $("accountSignedInText").textContent = "Signed in as " + s.authenticated_user.name + " (" + s.authenticated_user.email + ").";
 
@@ -1697,7 +1697,7 @@
       }catch{showToast("Couldn’t confirm sign out. Please retry.");}
     });
     if(!isDemoMode){
-      window.addEventListener('storage',e=>{if(e.key==='lekha:signout')location.replace('/login')});
+      window.addEventListener('storage',e=>{if(e.key==='lekha:signout')location.replace('/login');else if(e.key==='lekha:account-change')location.reload()});
       window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
     }
     document.querySelectorAll("[data-close-modal]").forEach((btn) => {

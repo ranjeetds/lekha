@@ -28,8 +28,9 @@ export function practiceReply(raw,limit){
   const s=raw.toLowerCase().trim();
   if(/\b(?:wait|later|no|decline|pass|pause|tomorrow|think|leave|walk away)\b|नहीं|नको|थांब|नंतर|बाद में|कल /.test(s))return 'wait';
   if(/\b(?:fees?|total|written|breakdown|charges?|bill|inclusive|all.in)\b|कुल|एकूण|लेखी|लिखित|फीस|शुल्क/.test(s))return 'check';
+  if(/(?:^|\s)[−-]\s*₹?\d|₹\s*[-−]|[%$€£]|\b(?:per month|monthly|instalments?|emi|each)\b/.test(s))return 'retry';
   const numbers=s.match(/\d+(?:\.\d+)?/g)||[];
-  if(numbers.length===1&&Number(numbers[0])>0)return Number(numbers[0])<=limit?'within':'over';
+  if(numbers.length===1&&Number.isSafeInteger(Number(numbers[0]))&&Number(numbers[0])>0)return Number(numbers[0])<=limit?'within':'over';
   return 'retry';
 }
 export function buds(s,trail){
