@@ -12,9 +12,8 @@
       checkStatus: "Check status",
       couldSpendLess: (amt) => `You could spend ${amt} less.`,
       didYouTake: (label) => `Did you choose ${label}?`,
-      didYouTakeBus: "Did you take the bus?",
+      optionLabel: amt => amt ? "the " + amt + " option" : "the cheaper option",
       yesITook: (label) => `Yes, I chose ${label}`,
-      yesITookBus: "Yes, I took the bus",
       confirmHeader: (amt) => `${amt} spent less`,
       confirmQuestion: (goal) => `How much would you like to set aside for your ${goal}?`,
       essentialsHint: "Choose an amount that leaves enough for essentials.",
@@ -64,9 +63,8 @@
       checkStatus: "स्थिति देखें",
       couldSpendLess: (amt) => `आप ${amt} कम खर्च कर सकते हैं।`,
       didYouTake: (label) => `क्या आपने ${label} चुना?`,
-      didYouTakeBus: "क्या आपने बस ली?",
+      optionLabel: amt => amt ? amt + " वाला विकल्प" : "सस्ता विकल्प",
       yesITook: (label) => `हाँ, मैंने ${label} चुना`,
-      yesITookBus: "हाँ, मैंने बस ली",
       confirmHeader: (amt) => `${amt} कम खर्च हुए`,
       confirmQuestion: (goal) => `आप अपने ${goal} के लिए कितना अलग रखना चाहते हैं?`,
       essentialsHint: "उतनी ही राशि चुनें जिससे ज़रूरी खर्च आराम से चलें।",
@@ -115,10 +113,9 @@
       pendingBanner: (amt) => `${amt} चा ट्रान्सफर अजून पेंडिंग आहे`,
       checkStatus: "स्थिती पहा",
       couldSpendLess: (amt) => `तुम्ही ${amt} कमी खर्च करू शकता.`,
-      didYouTake: (label) => `तुम्ही ${label} निवडले का?`,
-      didYouTakeBus: "तुम्ही बस घेतली का?",
-      yesITook: (label) => `हो, मी ${label} निवडले`,
-      yesITookBus: "हो, मी बस घेतली",
+      didYouTake: (label) => `तुम्ही ${label} निवडला का?`,
+      optionLabel: amt => amt ? amt + " चा पर्याय" : "स्वस्त पर्याय",
+      yesITook: (label) => `हो, मी ${label} निवडला`,
       confirmHeader: (amt) => `${amt} कमी खर्च झाले`,
       confirmQuestion: (goal) => `तुमच्या ${goal} साठी किती रक्कम बाजूला ठेवायची आहे?`,
       essentialsHint: "जीवनावश्यक खर्चासाठी पुरेसे पैसे राहतील अशीच रक्कम निवडा.",
@@ -337,13 +334,14 @@
       return;
     }
 
-    const rawLabel = String(res?.cheaper_label || "").trim();
-    const isBus = /\bbus\b|बस/i.test(rawLabel) || /\bbus\b|बस/i.test(res?.utterance || "");
-    if (impact) {
-      impact.textContent = `${tr.couldSpendLess(fmtInr(saveAmt))} ${isBus ? tr.didYouTakeBus : tr.didYouTake(rawLabel || "the cheaper option")}`;
-    }
+    // A bus can be the more expensive fare. Confirm the computed price, not a guessed vehicle.
+    const meta = res.comparison_meta;
+    const price = meta?.is_comparison && Number.isFinite(meta.cheap_amount)
+      ? fmtInr(meta.cheap_amount) : "";
+    const option = tr.optionLabel(price);
+    if (impact) impact.textContent = tr.couldSpendLess(fmtInr(saveAmt)) + " " + tr.didYouTake(option);
     cta.disabled = false;
-    cta.textContent = isBus ? tr.yesITookBus : tr.yesITook(rawLabel || "the cheaper option");
+    cta.textContent = tr.yesITook(option);
   }
 
   // Step 1 → Step 2: Only clicking "Yes, I took the bus" logs the decision and opens Set Aside Confirmation

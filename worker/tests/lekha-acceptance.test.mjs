@@ -304,3 +304,24 @@ test("Side actions preserve the set-aside balance and zero cannot create a phant
     assert.equal(data.state.saved_amount,4750,route);
   }
 });
+
+test("Decision prompts localise the actual cheaper price, including free fares", () => {
+  const els = { askPrimaryCta: {}, buddyImpactPill: {} };
+  const state = {set_aside_enabled:true,language:"hi-IN"};
+  const window = {__lekhaBridge:{getState:()=>state}};
+  const document = {readyState:"loading",addEventListener(){},getElementById:id=>els[id]};
+  vm.runInNewContext(readUi("set-aside.js"),{window,document});
+  const ask = window.LekhaSetAside.onAskResult;
+  const fare = {save_amount:280,utterance:"₹320 bus vs ₹40 metro",comparison_meta:{is_comparison:true,cheap_amount:40}};
+  ask(fare);
+  assert.equal(els.askPrimaryCta.textContent,"हाँ, मैंने ₹40 वाला विकल्प चुना");
+  assert.match(els.buddyImpactPill.textContent,/₹280.*₹40/);
+  state.language = "mr-IN";
+  ask({...fare,comparison_meta:{is_comparison:true,cheap_amount:0}});
+  assert.equal(els.askPrimaryCta.textContent,"हो, मी ₹0 चा पर्याय निवडला");
+  state.language = "en-IN";
+  ask(fare);
+  assert.equal(els.askPrimaryCta.textContent,"Yes, I chose the ₹40 option");
+  ask({save_amount:0,decision_type:"no_difference"});
+  assert.equal(els.askPrimaryCta.disabled,true);
+});
