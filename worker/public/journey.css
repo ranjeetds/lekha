@@ -34,3 +34,16 @@
 .entry-source{display:block;font-size:14px;line-height:1.5;color:#365e4a;overflow-wrap:anywhere;margin:4px 0 9px}
 .vl-entry-row:focus-within .entry-source{background:#fff0c7;color:#5a4010}
 #journey #leavePlan{margin:0 auto}
+.sheet-backdrop{position:fixed;align-items:flex-end;z-index:165}
+.sheet-card{max-width:500px;min-width:0;overscroll-behavior:contain}
+.sheet-card .sheet-head{background:#fffcf5;position:sticky;top:-20px;z-index:2;padding:6px 0}
+#voiceEntryModal .sheet-card{background:#fffcf5}
+.vl-controls-row{flex-wrap:wrap}.vl-controls-row button,.vl-controls-row select{min-width:0;white-space:normal}
+.vl-summary-strip{grid-template-columns:repeat(3,minmax(0,1fr))}
+.vl-summary-strip>div{overflow-wrap:anywhere}.vl-entry-edit input{min-width:0;font-size:16px}
+.vl-entry-edit{flex-wrap:wrap}.vl-entry-edit .vl-date-pill{flex-basis:100%}
+.vl-entry-row{min-width:0}.vl-entry-list{grid-template-columns:minmax(0,1fr)}
+#voiceReviewContainer{scroll-margin-top:60px}
+#journey .row button{overflow-wrap:anywhere}
+@media(min-width:540px){.sheet-backdrop{align-items:center}.sheet-card{border-radius:26px}}
+@media(max-width:390px){.journeyRow button{font-size:12px;padding:8px}.vl-controls-row>*{max-width:100%}}

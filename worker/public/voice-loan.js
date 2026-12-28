@@ -320,6 +320,7 @@
       currentDraft = draft;
       currentBatchId = "vbatch_" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
       renderVoiceReviewSheet(draft);
+      document.getElementById("voiceReviewContainer")?.scrollIntoView({block:"start"});
       if (statusEl) {
         statusEl.textContent = draft.needs_clarification
           ? "Clarification needed — no balance changed."
