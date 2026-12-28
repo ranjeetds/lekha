@@ -510,8 +510,14 @@ export function comparePrepayVsSavings(input = {}) {
   const principalPaise = Math.round(Number(input.outstanding_principal_paise ?? (Number(input.outstanding_principal_inr || 0) * 100)));
   const loanRatePct = Number(input.annual_rate_pct ?? (Number(input.annual_rate_bps || 0) / 100));
   const emiPaise = Math.round(Number(input.current_emi_paise ?? (Number(input.current_emi_inr || 0) * 100)));
-  const extraMonthlyPaise = Math.max(0, Math.round(Number(input.extra_monthly_paise ?? (Number(input.extra_monthly_inr || 0) * 100))));
+  const repeatMonthlyEnabled = input.repeat_monthly_enabled === undefined ? true : Boolean(input.repeat_monthly_enabled);
+  const extraMonthlyPaise = repeatMonthlyEnabled
+    ? Math.max(0, Math.round(Number(input.extra_monthly_paise ?? (Number(input.extra_monthly_inr || 0) * 100))))
+    : 0;
   const extraOncePaise = Math.max(0, Math.round(Number(input.extra_once_paise ?? (Number(input.extra_once_inr || 0) * 100))));
+  const minPrepaymentPaise = Math.max(0, Math.round(Number(input.min_prepayment_paise ?? (Number(input.min_prepayment_inr || 0) * 100))));
+  const prepaymentFeeBps = Math.max(0, Number(input.prepayment_fee_bps || 0));
+  const prepaymentFlatFeePaise = Math.max(0, Math.round(Number(input.prepayment_flat_fee_paise || 0)));
   const userReturnPct = Number(input.user_return_pct ?? 6.0);
   const adverseReturnPct = Number(input.adverse_return_pct ?? -4.0);
   const emergencyTargetPaise = Math.max(0, Math.round(Number(input.emergency_reserve_target_paise ?? (Number(input.emergency_reserve_target_inr || 0) * 100))));
@@ -524,6 +530,7 @@ export function comparePrepayVsSavings(input = {}) {
     current_emi_paise: emiPaise,
     extra_once_paise: 0,
     extra_monthly_paise: 0,
+    min_prepayment_paise: 0,
   });
   if (!baseline.ok) {
     return { ok: false, error: baseline.error, reason: baseline.reason };
@@ -537,20 +544,53 @@ export function comparePrepayVsSavings(input = {}) {
     )
   );
 
-  // Protect chosen emergency reserve first
+  // Check if the requested extra prepayment is below the lender minimum (never silently apply an infeasible prepayment!)
+  const oneOffBelowMin =
+    minPrepaymentPaise > 0 &&
+    extraOncePaise > 0 &&
+    extraMonthlyPaise === 0 &&
+    extraOncePaise < minPrepaymentPaise;
+
+  // Protect chosen emergency reserve first (ring-fenced nominal cash, never exposed to risky return)
   const reserveGapPaise = Math.max(0, emergencyTargetPaise - currentLiquidPaise);
   const reserveProtected = reserveGapPaise > 0;
 
+  function computeAffordablePrepayment(availableCash, remainingLoanBal) {
+    if (availableCash <= 0 || remainingLoanBal <= 0) {
+      return { principal: 0, fee: 0 };
+    }
+    if (prepaymentFeeBps === 0 && prepaymentFlatFeePaise === 0) {
+      return { principal: Math.min(availableCash, remainingLoanBal), fee: 0 };
+    }
+    if (availableCash <= prepaymentFlatFeePaise) {
+      return { principal: 0, fee: 0 };
+    }
+    const cashAfterFlat = availableCash - prepaymentFlatFeePaise;
+    let maxPrincipal = Math.floor((cashAfterFlat * 10000) / (10000 + prepaymentFeeBps));
+    let principal = Math.min(remainingLoanBal, Math.max(0, maxPrincipal));
+    let fee = principal > 0 ? Math.round((principal * prepaymentFeeBps) / 10000) + prepaymentFlatFeePaise : 0;
+    while (principal > 0 && principal + fee > availableCash) {
+      principal -= 1;
+      fee = principal > 0 ? Math.round((principal * prepaymentFeeBps) / 10000) + prepaymentFlatFeePaise : 0;
+    }
+    return { principal, fee };
+  }
+
   function runReturnScenario(label, annualReturnPct) {
-    // Path A: Prepay (after protecting emergency reserve gap first!)
+    // Path A: Prepay (ring-fenced emergency reserve in nominal cash; only surplus above reserve exposed to return)
     let prepayLoanBal = principalPaise;
-    let prepayLiquidAssets = currentLiquidPaise;
+    let prepayReserveCash = Math.min(currentLiquidPaise, emergencyTargetPaise);
+    let prepayInvestable = Math.max(0, currentLiquidPaise - emergencyTargetPaise);
+    let prepayFundCash = 0; // Held in nominal cash until lender minimum prepayment is met
     let prepayInterestPaid = 0;
+    let prepayFeesPaid = 0;
+    let prepayExtraAppliedTotal = 0;
     let prepayPayoffMonth = null;
 
-    // Path B: Build Savings (keep regular EMI, invest extra budget every month)
+    // Path B: Build Savings (same ring-fenced emergency reserve + investable surplus)
     let saveLoanBal = principalPaise;
-    let saveLiquidAssets = currentLiquidPaise;
+    let saveReserveCash = Math.min(currentLiquidPaise, emergencyTargetPaise);
+    let saveInvestable = Math.max(0, currentLiquidPaise - emergencyTargetPaise);
     let saveInterestPaid = 0;
     let savePayoffMonth = null;
 
@@ -569,7 +609,8 @@ export function comparePrepayVsSavings(input = {}) {
       const totalMonthBudget = emiPaise + monthExtraBudget;
 
       // --- Path A: Prepay ---
-      prepayLiquidAssets = Math.max(0, prepayLiquidAssets + monthlyReturn(prepayLiquidAssets));
+      // Only investable assets above the emergency reserve are exposed to the scenario's return
+      prepayInvestable = Math.max(0, prepayInvestable + monthlyReturn(prepayInvestable));
       let prepayCashLeft = totalMonthBudget;
 
       if (prepayLoanBal > 0) {
@@ -580,32 +621,55 @@ export function comparePrepayVsSavings(input = {}) {
         prepayLoanBal = due - regPay;
         prepayCashLeft -= regPay;
 
-        // Protect emergency reserve before directing extra to prepayment
-        const currentGap = Math.max(0, emergencyTargetPaise - prepayLiquidAssets);
+        // Protect emergency reserve first before directing extra cash to loan prepayment
+        const currentGap = Math.max(0, emergencyTargetPaise - prepayReserveCash);
         if (currentGap > 0 && prepayCashLeft > 0) {
           const toReserve = Math.min(currentGap, prepayCashLeft);
-          prepayLiquidAssets += toReserve;
+          prepayReserveCash += toReserve;
           prepayCashLeft -= toReserve;
         }
 
-        // Remaining extra goes to loan principal
+        // Remaining extra goes into prepayment fund and applies ONLY when >= minPrepaymentPaise (or clears loan)
         if (prepayLoanBal > 0 && prepayCashLeft > 0) {
-          const extraToLoan = Math.min(prepayCashLeft, prepayLoanBal);
-          prepayLoanBal -= extraToLoan;
-          prepayCashLeft -= extraToLoan;
+          prepayFundCash += prepayCashLeft;
+          prepayCashLeft = 0;
+
+          const { principal: extraToLoan, fee } = computeAffordablePrepayment(prepayFundCash, prepayLoanBal);
+          const meetsMinimum =
+            minPrepaymentPaise === 0 ||
+            extraToLoan >= minPrepaymentPaise ||
+            extraToLoan >= prepayLoanBal;
+
+          if (extraToLoan > 0 && meetsMinimum) {
+            prepayLoanBal -= extraToLoan;
+            prepayFundCash -= extraToLoan + fee;
+            prepayFeesPaid += fee;
+            prepayExtraAppliedTotal += extraToLoan;
+          }
         }
 
         if (prepayLoanBal === 0 && prepayPayoffMonth === null) {
           prepayPayoffMonth = m;
         }
       }
-      // Freed EMI + partial final payment surplus invested into liquid assets!
+
+      // If loan is paid off, release any leftover prepayment fund + freed EMI surplus to reserve then investable
+      if (prepayLoanBal === 0 && prepayFundCash > 0) {
+        prepayCashLeft += prepayFundCash;
+        prepayFundCash = 0;
+      }
       if (prepayCashLeft > 0) {
-        prepayLiquidAssets += prepayCashLeft;
+        const gap = Math.max(0, emergencyTargetPaise - prepayReserveCash);
+        if (gap > 0) {
+          const toRes = Math.min(gap, prepayCashLeft);
+          prepayReserveCash += toRes;
+          prepayCashLeft -= toRes;
+        }
+        prepayInvestable += prepayCashLeft;
       }
 
       // --- Path B: Build Savings ---
-      saveLiquidAssets = Math.max(0, saveLiquidAssets + monthlyReturn(saveLiquidAssets));
+      saveInvestable = Math.max(0, saveInvestable + monthlyReturn(saveInvestable));
       let saveCashLeft = totalMonthBudget;
 
       if (saveLoanBal > 0) {
@@ -620,9 +684,18 @@ export function comparePrepayVsSavings(input = {}) {
         }
       }
       if (saveCashLeft > 0) {
-        saveLiquidAssets += saveCashLeft;
+        const gap = Math.max(0, emergencyTargetPaise - saveReserveCash);
+        if (gap > 0) {
+          const toRes = Math.min(gap, saveCashLeft);
+          saveReserveCash += toRes;
+          saveCashLeft -= toRes;
+        }
+        saveInvestable += saveCashLeft;
       }
     }
+
+    const prepayLiquidAssets = prepayReserveCash + prepayFundCash + prepayInvestable;
+    const saveLiquidAssets = saveReserveCash + saveInvestable;
 
     // Ending Net Worth = ending assets MINUS remaining loan balance (NEVER add interest avoided again!)
     const prepayNetWorth = prepayLiquidAssets - prepayLoanBal;
@@ -635,13 +708,20 @@ export function comparePrepayVsSavings(input = {}) {
       prepay: {
         payoff_month: prepayPayoffMonth,
         ending_liquid_assets_paise: prepayLiquidAssets,
+        ending_emergency_reserve_paise: prepayReserveCash,
+        ending_investable_assets_paise: prepayInvestable,
+        ending_prepayment_fund_paise: prepayFundCash,
         remaining_loan_balance_paise: prepayLoanBal,
         ending_net_worth_paise: prepayNetWorth,
         total_loan_interest_paid_paise: prepayInterestPaid,
+        total_prepayment_fees_paise: prepayFeesPaid,
+        total_extra_prepaid_paise: prepayExtraAppliedTotal,
       },
       build_savings: {
         payoff_month: savePayoffMonth,
         ending_liquid_assets_paise: saveLiquidAssets,
+        ending_emergency_reserve_paise: saveReserveCash,
+        ending_investable_assets_paise: saveInvestable,
         remaining_loan_balance_paise: saveLoanBal,
         ending_net_worth_paise: saveNetWorth,
         total_loan_interest_paid_paise: saveInterestPaid,
@@ -657,14 +737,26 @@ export function comparePrepayVsSavings(input = {}) {
     disclaimer:
       "Educational illustration only — no product rankings, guaranteed yields, trade execution, or personalised securities recommendations. Both paths use the exact same monthly cash budget and compare ending assets minus liabilities without double-counting interest avoided.",
     horizon_months: horizonMonths,
+    prepayment_constraints: {
+      min_prepayment_paise: minPrepaymentPaise,
+      prepayment_fee_bps: prepaymentFeeBps,
+      prepayment_flat_fee_paise: prepaymentFlatFeePaise,
+      infeasible_below_minimum: oneOffBelowMin,
+      suggestion: oneOffBelowMin ? "accumulate_prepayment_fund" : null,
+      note: oneOffBelowMin
+        ? `One-off extra (${formatPaiseInr(extraOncePaise)}) is below the lender minimum (${formatPaiseInr(minPrepaymentPaise)}), so it was held in a prepayment fund instead of applied to the loan.`
+        : null,
+    },
     emergency_reserve_protection: {
       target_paise: emergencyTargetPaise,
       current_liquid_paise: currentLiquidPaise,
+      ring_fenced_reserve_paise: Math.min(currentLiquidPaise, emergencyTargetPaise),
+      investable_surplus_paise: Math.max(0, currentLiquidPaise - emergencyTargetPaise),
       gap_paise: reserveGapPaise,
       protected_before_prepay: reserveProtected,
       note: reserveProtected
-        ? `Your chosen emergency reserve is short by ${formatPaiseInr(reserveGapPaise)}. Extra monthly cash fills your emergency reserve first before prepaying the loan.`
-        : "Your chosen emergency reserve target is met.",
+        ? `Your chosen emergency reserve is short by ${formatPaiseInr(reserveGapPaise)}. Extra monthly cash fills your ring-fenced cash reserve first before prepaying or investing.`
+        : "Your chosen emergency reserve target is met and held in ring-fenced nominal cash separate from risky returns.",
     },
     scenarios: {
       adverse: runReturnScenario(`Adverse (${adverseReturnPct}% p.a.)`, adverseReturnPct),

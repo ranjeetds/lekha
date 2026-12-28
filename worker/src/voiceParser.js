@@ -6,8 +6,8 @@
 import { SARVAM_BASE } from "./sarvam.js";
 import {
   serverProvenanceForUser,
-  recordSetAsideContribution,
-  recordSetAsideWithdrawal,
+  ensureSetAsideTables,
+  computeNetLedgerPaise,
 } from "./setAside.js";
 
 export const PERMITTED_VOICE_TYPES = new Set([
@@ -167,8 +167,26 @@ export function extractMonetarySpans(rawText) {
     }
   }
 
-  const explicitNumRe = /(?:(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d{1,2})?))|(?:(\d[\d,]*(?:\.\d{1,2})?)\s*(?:रुपये|रुपए|रुपया|rupees?|rs\.?|inr|₹))/gi;
+  // Explicit quantity × unit price (e.g., "2 coffees for ₹120 each", "3 teas at ₹30 apiece", "2 × ₹120", "2 कॉफी ₹120 प्रत्येकी")
+  const unitPricePatterns = [
+    /\b(\d{1,3})\s+(?:[a-z\u0900-\u097f]+(?:\s+[a-z\u0900-\u097f]+){0,2})\s+(?:for|at|@|of)\s+(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:each|apiece|per\s+[a-z\u0900-\u097f]+|प्रत्येकी|हर\s*एक)/gi,
+    /\b(\d{1,3})\s+(?:[a-z\u0900-\u097f]+(?:\s+[a-z\u0900-\u097f]+){0,2})\s+(?:for|at|@|of)?\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:रुपये|रुपए|रुपया|rupees?|rs\.?|inr|₹)\s*(?:each|apiece|per\s+[a-z\u0900-\u097f]+|प्रत्येकी|हर\s*एक)/gi,
+    /\b(\d{1,3})\s+(?:[a-z\u0900-\u097f]+(?:\s+[a-z\u0900-\u097f]+){0,2})\s+(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d{1,2})?)\s*(?:each|apiece|प्रत्येकी|हर\s*एक)/gi,
+    /\b(\d{1,3})\s*[x×]\s*(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d{1,2})?)/gi,
+  ];
   let m;
+  for (const upRe of unitPricePatterns) {
+    upRe.lastIndex = 0;
+    while ((m = upRe.exec(text)) !== null) {
+      const qty = Number(m[1]);
+      const unitVal = Number(String(m[2]).replace(/,/g, ""));
+      if (Number.isFinite(qty) && qty > 0 && Number.isFinite(unitVal) && unitVal > 0) {
+        record(m.index, m.index + m[0].length, qty * unitVal, m[0], "unit_price_product");
+      }
+    }
+  }
+
+  const explicitNumRe = /(?:(?:₹|rs\.?|inr)\s*(\d[\d,]*(?:\.\d{1,2})?))|(?:(\d[\d,]*(?:\.\d{1,2})?)\s*(?:रुपये|रुपए|रुपया|rupees?|rs\.?|inr|₹))/gi;
   while ((m = explicitNumRe.exec(text)) !== null) {
     const rawNum = (m[1] || m[2] || "").replace(/,/g, "");
     const val = Number(rawNum);
@@ -185,14 +203,19 @@ export function extractMonetarySpans(rawText) {
     }
   }
 
+  const hasExplicitCurrency = found.some((f) => f.source === "numeric_currency" || f.source === "unit_price_product" || f.source === "word_compound" || f.source === "word_single");
   const bareNumRe = /\b(\d[\d,]*(?:\.\d{1,2})?)\b/g;
   while ((m = bareNumRe.exec(text)) !== null) {
     if (overlaps(m.index, m.index + m[0].length)) continue;
-    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 20);
-    if (/^\s*(?:%|percent|trips?|rides?|days?|weeks?|months?|years?|hrs?|hours?|mins?|minutes?|times?|x\b|km\b|people|friends|tickets?)/i.test(after)) {
+    const after = text.slice(m.index + m[0].length, m.index + m[0].length + 28);
+    if (/^\s*(?:%|percent|trips?|rides?|days?|weeks?|months?|years?|hrs?|hours?|mins?|minutes?|times?|x\b|km\b|people|friends|tickets?|coffees?|teas?|cups?|plates?|bottles?|items?|pieces?|books?|meals?|snacks?|chais?|कप|चहा|कॉफी)/i.test(after)) {
       continue;
     }
     const val = Number(m[1].replace(/,/g, ""));
+    // If explicit currency spans already exist in the text, don't misread a small item count ("2 sandwiches for ₹120") as rupees
+    if (hasExplicitCurrency && val > 0 && val <= 50 && /^\s+[a-z\u0900-\u097f]+/i.test(after)) {
+      continue;
+    }
     if (Number.isFinite(val)) {
       record(m.index, m.index + m[0].length, val, m[0], "numeric_bare");
     }
@@ -448,8 +471,27 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
     return buildDraftResponse([entry], [], avoidedSummary, dateInfo);
   }
 
-  // Case E: Explicit comparison ("cab ₹320 vs bus ₹40", "2 trips, cab ₹320 versus bus ₹40", "₹50 bus vs ₹50 metro", "walk ₹0 vs cab ₹280")
-  if (/\b(?:vs\.?|versus|instead\s+of)\b/i.test(text) && allSpans.length >= 2) {
+  // Helper: detect future / planned tense in English, Marathi, Hindi
+  const isPlannedFutureClause = (clauseStr, dInfo) => {
+    const s = String(clauseStr || "");
+    if (/\b(?:will|going\s+to|gonna|plan(?:ning)?\s+to|need\s+to|have\s+to|intend\s+to|scheduled\s+to|tomorrow|next\s+(?:week|month|monday|tuesday|wednesday|thursday|friday|saturday|sunday))\b/i.test(s)) {
+      return true;
+    }
+    if (/(?:उद्या|देईन|भरीन|भरेन|करेन|घेईन|पाठवेन|दूंगा|दूँगा|दूँगी|दूंगी|करूंगा|करूँगा|करूंगी|भरूंगा|भरूँगा|खरीदूंगा|भेजूंगा)/.test(s)) {
+      return true;
+    }
+    if (dInfo && dInfo.date && dInfo.date > todayIstIso(nowMs) && !/\b(?:paid|spent|bought|moved|transferred|received|got)\b/i.test(s)) {
+      return true;
+    }
+    return false;
+  };
+
+  // Case E: Pure side-by-side comparison ("cab ₹320 vs bus ₹40", "2 trips, cab ₹320 versus bus ₹40", "₹50 bus vs ₹50 metro", "walk ₹0 vs cab ₹280")
+  // Do NOT hijack multi-expense or actual-spend "instead of" sentences (e.g. "I spent ₹40 on bus and ₹150 on lunch instead of a ₹320 cab")
+  const hasActualSpendInsteadOf =
+    /(?:\b(?:instead\s+of|rather\s+than)\b|ऐवजी|के\s*बजाय|बजाय)/i.test(text) &&
+    (allSpans.length >= 3 || /\b(?:spent|paid|bought|took)\b|(?:खर्च|दिले|दिए)/i.test(text));
+  if (!hasActualSpendInsteadOf && /\b(?:vs\.?|versus|instead\s+of)\b/i.test(text) && allSpans.length >= 2) {
     const a = allSpans[0].amount_paise;
     const b = allSpans[1].amount_paise;
     const diff = Math.abs(a - b);
@@ -491,14 +533,34 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
   }
 
   // Case F: Multi-sentence / multi-clause utterance
-  const rawClauses = text
+  const entries = [];
+  const hypotheticalAlternatives = [];
+  let idx = 1;
+
+  // Separate explicit "instead of / rather than / ऐवजी / के बजाय" alternative tail from actual spend clauses
+  let actualTextPart = text;
+  const insteadOfMatch = text.match(/^(.*?)\s+(?:instead\s+of|rather\s+than|के\s*बजाय|बजाय|ऐवजी)\s+(.+)$/i);
+  if (insteadOfMatch) {
+    actualTextPart = insteadOfMatch[1].trim();
+    const altTail = insteadOfMatch[2].trim();
+    const altSpans = extractMonetarySpans(altTail);
+    for (const asp of altSpans) {
+      hypotheticalAlternatives.push({
+        label: /कॅब|cab|taxi|uber|ola/i.test(altTail) ? "Cab alternative" : "Alternative option",
+        amount_paise: asp.amount_paise,
+        factual_status: "hypothetical",
+        category: inferCategory(altTail),
+        supporting_span: altTail.slice(0, 120),
+      });
+    }
+  }
+
+  const rawClauses = actualTextPart
     .split(/(?:[.।!?]+|\s+आणि\s+|\s+और\s+|\s+and\s+|,\s+)/i)
     .map((c) => c.trim())
     .filter(Boolean);
 
-  const entries = [];
-  const hypotheticalAlternatives = [];
-  let idx = 1;
+  const wholeUtterancePlanned = isPlannedFutureClause(actualTextPart, dateInfo);
 
   for (const clause of rawClauses) {
     const spans = extractMonetarySpans(clause);
@@ -549,6 +611,8 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
         cashFlow = "transfer";
       }
 
+      const clausePlanned = wholeUtterancePlanned || isPlannedFutureClause(clause, dateInfo);
+      const factualStatus = clausePlanned ? "planned" : "completed";
       entries.push({
         draft_id: "draft_" + (idx++),
         type,
@@ -562,9 +626,9 @@ export function parseVoiceUtteranceDeterministic(rawText, options = {}) {
         lender_confirmed: lenderConfirmed,
         principal_interest_split: type === "emi_payment" ? null : undefined,
         supporting_span: clause.slice(0, 120),
-        factual_status: "completed",
-        cash_flow_effect: cashFlow,
-        selected: dateInfo.date_certainty !== "ambiguous",
+        factual_status: factualStatus,
+        cash_flow_effect: clausePlanned ? "none" : cashFlow,
+        selected: !clausePlanned && dateInfo.date_certainty !== "ambiguous",
       });
     }
   }
@@ -622,7 +686,12 @@ function buildDraftResponse(entries, hypotheticalAlternatives, avoidedSpendSumma
 
   const needsClarification = dateInfo.date_certainty === "ambiguous";
   const committableCount = entries.filter(
-    (e) => e.type !== "scenario_question" && e.factual_status !== "negated" && e.amount_paise > 0
+    (e) =>
+      e.type !== "scenario_question" &&
+      e.factual_status !== "negated" &&
+      e.factual_status !== "planned" &&
+      e.factual_status !== "unclear" &&
+      e.amount_paise > 0
   ).length;
 
   return {
@@ -717,6 +786,9 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
   const batchId = String(body.batch_id || ("vbatch_" + crypto.randomUUID().slice(0, 14))).trim();
   const allowDuplicate = Boolean(body.allow_duplicate);
   const setAsideEnabled = Boolean(options.setAsideEnabled);
+  if (setAsideEnabled) {
+    await ensureSetAsideTables(db);
+  }
 
   const existingBatch = await db
     .prepare("SELECT * FROM voice_commit_batches WHERE batch_id = ?")
@@ -742,9 +814,17 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
   }
 
   const rawEntries = Array.isArray(body.entries) ? body.entries : [];
-  const selected = rawEntries.filter((e) => e && e.selected !== false && e.type !== "scenario_question" && e.factual_status !== "negated");
+  const selected = rawEntries.filter(
+    (e) =>
+      e &&
+      e.selected !== false &&
+      e.type !== "scenario_question" &&
+      e.factual_status !== "negated" &&
+      e.factual_status !== "planned" &&
+      e.factual_status !== "unclear"
+  );
   if (selected.length === 0) {
-    return { ok: false, status: 400, error: "No committable entries selected." };
+    return { ok: false, status: 400, error: "No committable completed entries selected." };
   }
 
   const validated = [];
@@ -752,6 +832,10 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
     const type = String(e.type || "").trim();
     if (!PERMITTED_VOICE_TYPES.has(type) || type === "scenario_question") {
       return { ok: false, status: 400, error: "Unsupported or non-committable entry type: " + type };
+    }
+    const factualStatus = String(e.factual_status || "completed");
+    if (factualStatus === "hypothetical" && type !== "avoided_spend") {
+      return { ok: false, status: 400, error: "Hypothetical entries cannot be committed as completed transactions." };
     }
     const amountPaise = Math.round(Number(e.amount_paise ?? (Number(e.amount_inr || 0) * 100)));
     if (!Number.isFinite(amountPaise) || amountPaise <= 0 || amountPaise > MAX_VOICE_AMOUNT_PAISE) {
@@ -764,7 +848,7 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
     const category = String(e.category || "General").trim().slice(0, 40);
     const cashFlow = ["outflow", "inflow", "transfer", "none"].includes(e.cash_flow_effect)
       ? e.cash_flow_effect
-      : (["income", "refund"].includes(type) ? "inflow" : (["goal_contribution", "own_account_transfer"].includes(type) ? "transfer" : (type === "avoided_spend" ? "none" : "outflow")));
+      : (["income", "refund", "goal_withdrawal"].includes(type) ? "inflow" : (["goal_contribution", "own_account_transfer"].includes(type) ? "transfer" : (type === "avoided_spend" ? "none" : "outflow")));
 
     validated.push({
       type,
@@ -773,7 +857,7 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
       date_certainty: String(e.date_certainty || "exact"),
       category,
       cash_flow_effect: cashFlow,
-      factual_status: String(e.factual_status || "completed"),
+      factual_status: factualStatus,
       goal_id: String(e.goal_ref || goalId),
       loan_id: e.loan_ref ? String(e.loan_ref) : null,
       note: String(e.note || category).trim().slice(0, 80),
@@ -801,6 +885,24 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
     }
   }
 
+  // Pre-validate goal balances BEFORE queuing any writes (so empty-goal withdrawals are rejected atomically)
+  const runningNetByGoal = new Map();
+  if (setAsideEnabled) {
+    const goalIdsNeeded = new Set(
+      validated
+        .filter((v) => v.type === "goal_contribution" || v.type === "goal_withdrawal")
+        .map((v) => v.goal_id)
+    );
+    for (const gid of goalIdsNeeded) {
+      const ledgerRes = await db
+        .prepare("SELECT entry_type, amount_paise FROM set_aside_ledger WHERE user_key = ? AND goal_id = ?")
+        .bind(userKey, gid)
+        .all()
+        .catch(() => ({ results: [] }));
+      runningNetByGoal.set(gid, computeNetLedgerPaise(ledgerRes?.results || []));
+    }
+  }
+
   const totalSpentPaise = validated
     .filter((v) => ["expense", "emi_payment", "extra_principal_payment"].includes(v.type))
     .reduce((acc, v) => acc + v.amount_paise, 0);
@@ -810,6 +912,7 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
       validated.filter((v) => v.type === "avoided_spend").reduce((acc, v) => acc + v.amount_paise, 0)
   );
 
+  // Single atomic transaction boundary: batch record + ledger movements + voice entries
   const stmts = [
     db
       .prepare("INSERT INTO voice_commit_batches (batch_id, user_key, goal_id, provenance, entry_count, total_spent_paise, avoided_spend_paise) VALUES (?, ?, ?, ?, ?, ?, ?)")
@@ -823,27 +926,39 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
     let linkedLedgerId = null;
 
     if (setAsideEnabled && v.type === "goal_contribution") {
-      const ledgerRes = await recordSetAsideContribution(db, userKey, v.goal_id, {
-        amount_paise: v.amount_paise,
-        source: "manual_self_transfer",
-        idempotency_key: "voice_" + batchId + "_" + i,
-        note: v.note,
-      });
-      if (ledgerRes.ok && ledgerRes.entry?.id) {
-        linkedLedgerId = ledgerRes.entry.id;
-        entryId = ledgerRes.entry.id;
-      }
+      const ledgerId = "sal_" + crypto.randomUUID().slice(0, 12);
+      const idemKey = "voice_" + batchId + "_" + i;
+      linkedLedgerId = ledgerId;
+      entryId = ledgerId;
+      runningNetByGoal.set(v.goal_id, (runningNetByGoal.get(v.goal_id) || 0) + v.amount_paise);
+      stmts.push(
+        db
+          .prepare(
+            "INSERT INTO set_aside_ledger (id, user_key, goal_id, entry_type, amount_paise, currency, provenance, source, idempotency_key, note) VALUES (?, ?, ?, 'contribution', ?, 'INR', ?, 'self_transfer', ?, ?)"
+          )
+          .bind(ledgerId, userKey, v.goal_id, v.amount_paise, provenance, idemKey, v.note)
+      );
     } else if (setAsideEnabled && v.type === "goal_withdrawal") {
-      const wdRes = await recordSetAsideWithdrawal(db, userKey, v.goal_id, {
-        amount_paise: v.amount_paise,
-        source: "user_withdrawal",
-        idempotency_key: "voice_wd_" + batchId + "_" + i,
-        note: v.note,
-      });
-      if (wdRes.ok && wdRes.entry?.id) {
-        linkedLedgerId = wdRes.entry.id;
-        entryId = wdRes.entry.id;
+      const available = runningNetByGoal.get(v.goal_id) || 0;
+      if (v.amount_paise > available) {
+        return {
+          ok: false,
+          status: 409,
+          error: "Withdrawal cannot exceed current net set-aside balance (negative balance prevented).",
+        };
       }
+      const ledgerId = "sal_" + crypto.randomUUID().slice(0, 12);
+      const idemKey = "voice_wd_" + batchId + "_" + i;
+      linkedLedgerId = ledgerId;
+      entryId = ledgerId;
+      runningNetByGoal.set(v.goal_id, available - v.amount_paise);
+      stmts.push(
+        db
+          .prepare(
+            "INSERT INTO set_aside_ledger (id, user_key, goal_id, entry_type, amount_paise, currency, provenance, source, idempotency_key, note) VALUES (?, ?, ?, 'withdrawal', ?, 'INR', ?, 'self_transfer', ?, ?)"
+          )
+          .bind(ledgerId, userKey, v.goal_id, v.amount_paise, provenance, idemKey, v.note)
+      );
     }
 
     stmts.push(
@@ -866,7 +981,15 @@ export async function commitVoiceDraftBatch(db, userKey, goalId, body = {}, opti
     });
   }
 
-  await db.batch(stmts);
+  try {
+    await db.batch(stmts);
+  } catch (err) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Atomic voice commit failed and was rolled back: " + (err?.message || "database error"),
+    };
+  }
 
   return {
     ok: true,
@@ -918,20 +1041,70 @@ export async function correctVoiceEntry(db, userKey, body = {}) {
   const newCategory = String(body.new_category || target.category).trim().slice(0, 40);
   const replacementId = "ve_" + crypto.randomUUID().slice(0, 12);
 
-  await db.batch([
+  const stmts = [];
+  let linkedCorrectionId = null;
+
+  // If this voice entry is linked to a set_aside_ledger goal movement, post an audited correction atomically
+  if (target.linked_ledger_id && (target.entry_type === "goal_contribution" || target.entry_type === "goal_withdrawal")) {
+    await ensureSetAsideTables(db);
+    const oldAmountPaise = Math.round(Number(target.amount_paise || 0));
+    const deltaPaise =
+      target.entry_type === "goal_contribution"
+        ? newAmountPaise - oldAmountPaise
+        : oldAmountPaise - newAmountPaise;
+
+    if (deltaPaise !== 0) {
+      const ledgerRes = await db
+        .prepare("SELECT entry_type, amount_paise FROM set_aside_ledger WHERE user_key = ? AND goal_id = ?")
+        .bind(userKey, target.goal_id)
+        .all()
+        .catch(() => ({ results: [] }));
+      const currentNet = computeNetLedgerPaise(ledgerRes?.results || []);
+      if (currentNet + deltaPaise < 0) {
+        return {
+          ok: false,
+          status: 409,
+          error: "Correction would result in a negative net set-aside balance.",
+        };
+      }
+      linkedCorrectionId = "sal_cor_" + crypto.randomUUID().slice(0, 10);
+      const corrIdemKey = "voice_cor_" + target.id + "_" + replacementId;
+      const corrNote = String(body.note || ("Corrected voice " + target.entry_type + " in Lekha only")).slice(0, 120);
+      stmts.push(
+        db
+          .prepare(
+            "INSERT INTO set_aside_ledger (id, user_key, goal_id, entry_type, amount_paise, currency, provenance, source, idempotency_key, parent_entry_id, note) VALUES (?, ?, ?, 'correction', ?, 'INR', ?, 'manual_correction', ?, ?, ?)"
+          )
+          .bind(linkedCorrectionId, userKey, target.goal_id, deltaPaise, target.provenance, corrIdemKey, target.linked_ledger_id, corrNote)
+      );
+    }
+  }
+
+  stmts.push(
     db
       .prepare("UPDATE voice_entries SET status = 'corrected', updated_at = datetime('now') WHERE id = ? AND user_key = ?")
       .bind(target.id, userKey),
     db
       .prepare("INSERT INTO voice_entries (id, batch_id, user_key, goal_id, entry_type, amount_paise, currency, entry_date, date_certainty, category, cash_flow_effect, factual_status, provenance, linked_ledger_id, linked_loan_id, lender_confirmed, note, status, parent_entry_id) VALUES (?, ?, ?, ?, ?, ?, 'INR', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?)")
-      .bind(replacementId, target.batch_id, userKey, target.goal_id, target.entry_type, newAmountPaise, target.entry_date, target.date_certainty, newCategory, target.cash_flow_effect, target.factual_status, target.provenance, target.linked_ledger_id, target.linked_loan_id, target.lender_confirmed, String(body.note || target.note).slice(0, 80), target.id),
-  ]);
+      .bind(replacementId, target.batch_id, userKey, target.goal_id, target.entry_type, newAmountPaise, target.entry_date, target.date_certainty, newCategory, target.cash_flow_effect, target.factual_status, target.provenance, target.linked_ledger_id, target.linked_loan_id, target.lender_confirmed, String(body.note || target.note).slice(0, 80), target.id)
+  );
+
+  try {
+    await db.batch(stmts);
+  } catch (err) {
+    return {
+      ok: false,
+      status: 500,
+      error: "Atomic voice correction failed and was rolled back: " + (err?.message || "database error"),
+    };
+  }
 
   return {
     ok: true,
     corrected_from_id: target.id,
     new_entry_id: replacementId,
     new_amount_paise: newAmountPaise,
+    linked_ledger_correction_id: linkedCorrectionId,
     note: "Updated in Lekha only — never reverses any real bank transfer.",
   };
 }

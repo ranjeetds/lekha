@@ -10,8 +10,8 @@ LOAN_PREVIEW_V1 = "1"
 
 [[d1_databases]]
 binding = "DB"
-database_name = "lekha-db"
-database_id = "9b15d90a-edbc-463f-8389-1c10088bc711"
+database_name = "lekha-preview-db"
+database_id = "0e6bee9f-0c45-49d0-9073-740923ffdabe"
 
 [assets]
 directory = "./public"

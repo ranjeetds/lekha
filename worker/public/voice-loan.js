@@ -611,6 +611,21 @@
     }
   }
 
+  function buildLoanComparePayload(base, userRet, reserveTarget, emergencyCashInr) {
+    const repeatOn = Boolean(base.repeat_monthly_enabled);
+    return {
+      ...base,
+      repeat_monthly_enabled: repeatOn,
+      extra_monthly_paise: repeatOn ? base.recurring_extra_paise : 0,
+      extra_once_paise: repeatOn ? 0 : base.one_off_extra_paise,
+      user_return_pct: userRet,
+      emergency_reserve_target_paise: Math.round(Math.max(0, Number(reserveTarget || 0)) * 100),
+      // Never auto-classify an active goal pot (e.g. Goa) as available emergency cash; use explicit emergency cash only
+      current_liquid_savings_paise: Math.round(Math.max(0, Number(emergencyCashInr || 0)) * 100),
+    };
+  }
+  window.__lekhaBuildLoanComparePayload = buildLoanComparePayload;
+
   async function runPrepayVsSavings() {
     const out = document.getElementById("loanCompareOutput");
     if (!out) return;
@@ -618,17 +633,13 @@
     const base = readLoanFormInputs();
     const userRet = Number(document.getElementById("loanUserReturnInput")?.value ?? 6.0);
     const reserveTarget = Number(document.getElementById("loanEmergencyReserveInput")?.value ?? 50000);
+    const emergencyCashInput = document.getElementById("loanCurrentReserveInput");
+    const emergencyCashInr = emergencyCashInput ? Number(emergencyCashInput.value || 0) : 0;
+    const payload = buildLoanComparePayload(base, userRet, reserveTarget, emergencyCashInr);
     const resp = await fetch("/api/loans/compare-savings", {
       method: "POST",
       headers: buddyHeaders(),
-      body: JSON.stringify({
-        ...base,
-        extra_monthly_paise: base.recurring_extra_paise,
-        extra_once_paise: base.one_off_extra_paise,
-        user_return_pct: userRet,
-        emergency_reserve_target_paise: Math.round(reserveTarget * 100),
-        current_liquid_savings_paise: Math.round(Number(currentState?.saved_amount || 0) * 100),
-      }),
+      body: JSON.stringify(payload),
     });
     const data = await resp.json();
     if (!resp.ok || !data.ok) {
@@ -639,8 +650,12 @@
     const sc = data.scenarios;
     const renderCol = (s) =>
       "<tr><td><strong>" + escapeHtml(s.label) + "</strong></td>" +
-      "<td>" + fmtInr(s.prepay.ending_net_worth_paise) + "<br/><small>Liquid: " + fmtInr(s.prepay.ending_liquid_assets_paise) + "</small></td>" +
-      "<td>" + fmtInr(s.build_savings.ending_net_worth_paise) + "<br/><small>Liquid: " + fmtInr(s.build_savings.ending_liquid_assets_paise) + "</small></td></tr>";
+      "<td>" + fmtInr(s.prepay.ending_net_worth_paise) +
+      "<br/><small>Reserve: " + fmtInr(s.prepay.ending_emergency_reserve_paise) +
+      " · Investable: " + fmtInr(s.prepay.ending_investable_assets_paise) + "</small></td>" +
+      "<td>" + fmtInr(s.build_savings.ending_net_worth_paise) +
+      "<br/><small>Reserve: " + fmtInr(s.build_savings.ending_emergency_reserve_paise) +
+      " · Investable: " + fmtInr(s.build_savings.ending_investable_assets_paise) + "</small></td></tr>";
 
     out.innerHTML =
       '<div class="vl-estimate-badge">Educational only · Identical monthly cash budget · Month ' + data.horizon_months + " horizon</div>" +

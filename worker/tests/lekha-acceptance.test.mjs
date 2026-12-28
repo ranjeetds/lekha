@@ -1,0 +1,158 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
+import worker from "../src/index.js";
+import { parseVoiceUtteranceDeterministic } from "../src/voiceParser.js";
+import {
+  simulateLoanSchedule,
+  buildLoanPayoffPreview,
+  comparePrepayVsSavings,
+  computeDebtFreeSunrise,
+} from "../src/loanEngine.js";
+
+function createSqliteD1Adapter() {
+  const sqlite = new DatabaseSync(":memory:");
+  function wrapStmt(sql, params = []) {
+    return {
+      bind(...args) {
+        return wrapStmt(sql, args);
+      },
+      async first() {
+        const stmt = sqlite.prepare(sql);
+        const row = stmt.get(...params);
+        return row === undefined ? null : row;
+      },
+      async all() {
+        const stmt = sqlite.prepare(sql);
+        return { results: stmt.all(...params) };
+      },
+      async run() {
+        const stmt = sqlite.prepare(sql);
+        const info = stmt.run(...params);
+        return { success: true, meta: { changes: Number(info.changes || 0) } };
+      },
+      _sql: sql,
+      _params: params,
+    };
+  }
+  return {
+    sqlite,
+    prepare(sql) {
+      return wrapStmt(sql, []);
+    },
+    async batch(stmts) {
+      sqlite.exec("BEGIN IMMEDIATE");
+      try {
+        const results = [];
+        for (const s of stmts) {
+          results.push(await s.run());
+        }
+        sqlite.exec("COMMIT");
+        return results;
+      } catch (err) {
+        sqlite.exec("ROLLBACK");
+        throw err;
+      }
+    },
+  };
+}
+
+function makeEnv(db, flags = {}) {
+  return {
+    DB: db,
+    SET_ASIDE_V2: flags.SET_ASIDE_V2 ?? "1",
+    VOICE_ENTRIES_V1: flags.VOICE_ENTRIES_V1 ?? "1",
+    LOAN_PREVIEW_V1: flags.LOAN_PREVIEW_V1 ?? "1",
+    ASSETS: { fetch: async () => new Response("<html>ok</html>", { status: 200 }) },
+  };
+}
+
+async function reqJson(env, method, pathUrl, { body = null, buddyKey = "user-vl-1" } = {}) {
+  const headers = { "x-buddy-key": buddyKey };
+  if (body !== null) headers["content-type"] = "application/json";
+  const resp = await worker.fetch(
+    new Request("https://lekha-preview.ranjeetrdhumal.workers.dev" + pathUrl, {
+      method,
+      headers,
+      body: body !== null ? JSON.stringify(body) : undefined,
+    }),
+    env
+  );
+  const data = await resp.json().catch(() => ({}));
+  return { status: resp.status, data };
+}
+
+// Extra local acceptance checks. Uses the existing preview's SQLite adapter.
+// Execute from worker/ with node --test tests/lekha-acceptance.test.mjs
+const parse = parseVoiceUtteranceDeterministic;
+const inputs = {outstanding_principal_inr:3000000,annual_rate_pct:8.5,current_emi_inr:30000,next_payment_date:'2027-01-31'};
+test('Plans are never committable completed expenses',()=>{
+ const r=parse('I will pay ₹500 tomorrow');
+ assert.equal(r.can_commit && r.entries.some(e=>e.type==='expense'&&e.factual_status==='completed'),false,JSON.stringify(r.entries));
+});
+test('Counts are not rupees. Two coffees at ₹120 each cost ₹240 or require clarification',()=>{
+ const r=parse('I bought 2 coffees for ₹120 each');
+ assert.ok((r.needs_clarification&&!r.can_commit)||r.summary.total_spent_paise===24000, JSON.stringify(r.summary));
+});
+test('Two actual expenses and one explicitly hypothetical cab fare',()=>{
+ const r=parse('I spent ₹40 on bus and ₹150 on lunch instead of a ₹320 cab');
+ assert.ok((r.needs_clarification&&!r.can_commit)||(r.summary.total_spent_paise===19000&&r.summary.avoided_spend_paise===28000),JSON.stringify(r.summary));
+});
+async function fixture(){
+ const db=createSqliteD1Adapter(),env=makeEnv(db);
+ const get=async()=> (await reqJson(env,'GET','/api/buddy/state')).data;
+ const post=(suffix,body)=>reqJson(env,'POST','/api/voice/'+suffix,{body});
+ assert.equal((await get()).saved_amount,0);
+ return {get,post,db};
+}
+test('Voice correction of a linked contribution is handled explicitly or rejected',async()=>{
+ const {get,post}=await fixture();
+ const move=await post('commit',{batch_id:'one',entries:parse('I moved ₹280 to Goa').entries});
+ assert.equal(move.data.state.saved_amount,280);
+ const corrected=await post('correct',{entry_id:move.data.committed_entries[0].id,new_amount_paise:14000});
+ const state=await get();
+ if([400,409,422].includes(corrected.status))return assert.equal(state.saved_amount,280);
+ assert.equal(corrected.status,200);
+ assert.equal(state.saved_amount,140,'If correction succeeds, the reported goal and voice record must agree. Otherwise request separate correction.');
+});
+test('A rejected withdrawal cannot become a completed voice entry',async()=>{
+ const {post,db}=await fixture();
+ const r=await post('commit',{batch_id:'empty',entries:[{type:'goal_withdrawal',amount_paise:8000,factual_status:'completed'}]});
+ const count=db.sqlite.prepare("SELECT count(*) AS n FROM voice_entries WHERE status='active' AND entry_type='goal_withdrawal'").get().n;
+ assert.equal(count,0,'HTTP '+r.status+' with '+count+' active withdrawals on an empty goal');
+ assert.ok([400,409,422].includes(r.status));
+});
+test('Forced local failure of a voice write rolls back the whole operation',async()=>{
+ const {db,post,get}=await fixture();
+ db.sqlite.exec("CREATE TRIGGER fail_voice BEFORE INSERT ON voice_entries BEGIN SELECT RAISE(ABORT, 'test insertion failed'); END;");
+ let resp;
+ try {resp=await post('commit',{batch_id:'two',entries:parse('I moved ₹280 to Goa').entries});} catch {}
+ assert.ok(!resp||resp.status>=400||!resp.data.ok);
+ assert.equal((await get()).saved_amount,0,'A rejected voice batch must leave the balance unchanged');
+});
+test('A comparison cannot silently make a ₹280 payment below the ₹5,000 minimum',()=>{
+ const v={...inputs,extra_once_paise:28000,min_prepayment_paise:500000,horizon_months:1};
+ assert.equal(simulateLoanSchedule(v).reason,'below_lender_minimum');
+ const c=comparePrepayVsSavings(v);
+ if(!c.ok)return;
+ const z=c.scenarios.zero;
+ assert.equal(z.prepay.remaining_loan_balance_paise,z.build_savings.remaining_loan_balance_paise);
+});
+test('Known prepayment fee has to change net worth or cause an explicit unsupported result',()=>{
+ const v={...inputs,extra_once_paise:1000000,horizon_months:12};
+ const a=comparePrepayVsSavings({...v,prepayment_fee_bps:0});
+ const b=comparePrepayVsSavings({...v,prepayment_fee_bps:200});
+ assert.equal(a.ok,true);
+ if(!b.ok)return;
+ assert.ok(b.scenarios.zero.net_worth_advantage_prepay_paise < a.scenarios.zero.net_worth_advantage_prepay_paise,'A 2% fee produced the same result as zero fees');
+});
+test('Cash reserve is protected from the risky return scenario',()=>{
+ const c=comparePrepayVsSavings({...inputs,current_liquid_savings_inr:50000,emergency_reserve_target_inr:50000,horizon_months:12,adverse_return_pct:-4});
+ assert.equal(c.ok,true);
+ for(const p of ['prepay','build_savings']){
+  const actual=c.scenarios.adverse[p].ending_liquid_assets_paise;
+  assert.ok(actual>=5000000,p+' has only ₹'+actual/100+' from a ring-fenced ₹50,000 reserve');
+ }
+});

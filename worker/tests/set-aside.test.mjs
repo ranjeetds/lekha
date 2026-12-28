@@ -531,7 +531,7 @@ test("SA-13: Reversible migration (0002 up -> down) preserves buddy_saves and bu
   const hdrs = { "x-buddy-key": "user:mig_test_1" };
 
   const upSql = readFileSync(new URL("../migrations/0002_set_aside_v2.sql", import.meta.url), "utf8");
-  const downSql = readFileSync(new URL("../migrations/0002_set_aside_v2_down.sql", import.meta.url), "utf8");
+  const downSql = readFileSync(new URL("../migrations-rollback/0002_set_aside_v2_down.sql", import.meta.url), "utf8");
 
   await db.exec(upSql);
   await reqJson(env, "/api/buddy/save", {

@@ -588,7 +588,7 @@ test("VL-5: Bus-stop sapling, Debt-free sunrise, Weekly story (max 1/week) & rev
 
   // Reversible migration 0003 up -> down preserves buddy_saves, buddy_state & set_aside_ledger!
   const migUp = fs.readFileSync(path.resolve("migrations/0003_voice_and_loan_v1.sql"), "utf8");
-  const migDown = fs.readFileSync(path.resolve("migrations/0003_voice_and_loan_v1_down.sql"), "utf8");
+  const migDown = fs.readFileSync(path.resolve("migrations-rollback/0003_voice_and_loan_v1_down.sql"), "utf8");
   db.sqlite.exec(migUp);
   db.sqlite.exec(migDown);
   const buddyStillThere = db.sqlite.prepare("SELECT COUNT(*) as c FROM buddy_state").get();
@@ -601,4 +601,99 @@ test("VL-5: Bus-stop sapling, Debt-free sunrise, Weekly story (max 1/week) & rev
     const src = fs.readFileSync(path.resolve(rel), "utf8");
     assert.equal(/razorpay|stripe|cashfree|payu|upi:\/\/pay/i.test(src), false, rel + " must not reference payment APIs");
   }
+});
+
+// =========================================================================
+// VL-6: Preview DB Isolation & Forward-Only Migration Safety
+// =========================================================================
+test("VL-6: wrangler.toml and wrangler.preview.toml have distinct D1 database_ids and migrations/ has zero DROP TABLE or _down.sql", () => {
+  const prodToml = fs.readFileSync(path.resolve("wrangler.toml"), "utf8");
+  const prevToml = fs.readFileSync(path.resolve("wrangler.preview.toml"), "utf8");
+  const prodDbId = prodToml.match(/database_id\s*=\s*"([^"]+)"/)?.[1];
+  const prevDbId = prevToml.match(/database_id\s*=\s*"([^"]+)"/)?.[1];
+  assert.ok(prodDbId && prevDbId, "Both wrangler configs must declare database_id");
+  assert.notEqual(prodDbId, prevDbId, "Preview and production must never share the same D1 database_id");
+
+  const migDir = path.resolve("migrations");
+  const files = fs.readdirSync(migDir).filter((f) => f.endsWith(".sql")).sort();
+  assert.ok(files.length >= 2, "Forward migrations must exist in worker/migrations/");
+  for (const f of files) {
+    assert.equal(/_down\.sql$/i.test(f), false, `Rollback script must not live in migrations/: ${f}`);
+    const sql = fs.readFileSync(path.join(migDir, f), "utf8");
+    assert.equal(/\bDROP\s+TABLE\b/i.test(sql), false, `Forward migration must not contain DROP TABLE: ${f}`);
+  }
+
+  // Forward-only migration idempotency check (apply twice on disposable SQLite)
+  const disposable = new DatabaseSync(":memory:");
+  for (const f of files) {
+    const sql = fs.readFileSync(path.join(migDir, f), "utf8");
+    disposable.exec(sql);
+  }
+  for (const f of files) {
+    const sql = fs.readFileSync(path.join(migDir, f), "utf8");
+    disposable.exec(sql); // Second run must be a clean no-op
+  }
+  const tables = disposable
+    .prepare("SELECT name FROM sqlite_master WHERE type='table'")
+    .all()
+    .map((r) => r.name);
+  assert.ok(tables.includes("set_aside_ledger"));
+  assert.ok(tables.includes("voice_commit_batches"));
+  assert.ok(tables.includes("voice_entries"));
+  assert.ok(tables.includes("loan_profiles"));
+});
+
+// =========================================================================
+// VL-7: Multilingual Paraphrases, Linked-Ledger Guard & UI Payload Guards
+// =========================================================================
+test("VL-7: Multilingual planned/unit-price/instead-of paraphrases & loan repeat/reserve UI payload guards", async () => {
+  // Marathi & Hindi future/planned expenses
+  const mrPlan = parseVoiceUtteranceDeterministic("उद्या ₹500 भाडे देईन");
+  assert.equal(mrPlan.can_commit, false);
+  assert.equal(mrPlan.entries[0]?.factual_status, "planned");
+
+  const hiPlan = parseVoiceUtteranceDeterministic("मैं कल ₹800 बिजली का बिल भरूंगा");
+  assert.equal(hiPlan.can_commit, false);
+  assert.equal(hiPlan.entries[0]?.factual_status, "planned");
+
+  // Unit-price paraphrases (English & Marathi)
+  const enUnit = parseVoiceUtteranceDeterministic("I bought 3 teas at ₹30 apiece");
+  assert.equal(enUnit.summary.total_spent_paise, 9000);
+
+  const mrUnit = parseVoiceUtteranceDeterministic("2 कप कॉफी ₹120 प्रत्येकी");
+  assert.equal(mrUnit.summary.total_spent_paise, 24000);
+
+  // Paraphrase of multi-expense + hypothetical alternative
+  const enAlt = parseVoiceUtteranceDeterministic("I paid ₹50 for metro and ₹180 for thali rather than a ₹350 cab");
+  assert.equal(enAlt.summary.total_spent_paise, 23000);
+  assert.equal(enAlt.summary.avoided_spend_paise, 30000);
+
+  // Server-side respect for repeat_monthly_enabled: false
+  const cmpOff = comparePrepayVsSavings({
+    outstanding_principal_inr: 3000000,
+    annual_rate_pct: 8.5,
+    current_emi_inr: 30000,
+    extra_monthly_inr: 5000,
+    extra_once_inr: 0,
+    repeat_monthly_enabled: false,
+    horizon_months: 12,
+  });
+  assert.equal(cmpOff.ok, true);
+  assert.equal(
+    cmpOff.scenarios.zero.prepay.remaining_loan_balance_paise,
+    cmpOff.scenarios.zero.build_savings.remaining_loan_balance_paise,
+    "repeat_monthly_enabled: false must force extra_monthly_paise to 0 server-side"
+  );
+
+  // Static check on public/voice-loan.js: never auto-classify Goa saved_amount as emergency cash & zero extra_monthly when repeat off
+  const uiJs = fs.readFileSync(path.resolve("public/voice-loan.js"), "utf8");
+  assert.equal(
+    uiJs.includes("current_liquid_savings_paise: Math.round(Number(currentState?.saved_amount"),
+    false,
+    "public/voice-loan.js must not automatically classify active goal saved_amount as emergency cash"
+  );
+  assert.ok(
+    uiJs.includes("extra_monthly_paise: repeatOn ? base.recurring_extra_paise : 0"),
+    "public/voice-loan.js must send extra_monthly_paise: 0 when repeat toggle is off"
+  );
 });

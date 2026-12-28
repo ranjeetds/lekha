@@ -6,11 +6,13 @@
   "description": "Lekha — Indian household bill-leak auditor & refund advocate powered by all 11 Sarvam AI products on Cloudflare Workers + D1",
   "scripts": {
     "check": "node --check src/index.js && node --check src/sarvam.js && node --check src/sarvam-studio.js && node --check src/v3-recovery.js && node --check src/auth.js && node --check src/landing.js && node --check src/ui.js && node --check src/buddy.js && node --check src/setAside.js && node --check src/voiceParser.js && node --check src/loanEngine.js && node --check public/app.js && node --check public/set-aside.js && node --check public/voice-loan.js",
-    "test": "node --test tests/lekha.test.mjs tests/set-aside.test.mjs tests/voice-and-loan.test.mjs",
+    "test": "node --test tests/lekha.test.mjs tests/set-aside.test.mjs tests/voice-and-loan.test.mjs tests/lekha-acceptance.test.mjs",
     "dev": "npx wrangler dev",
     "deploy": "npx wrangler deploy",
     "test:legacy": "node --test tests/lekha.test.mjs",
     "test:set-aside": "node --test tests/set-aside.test.mjs",
-    "test:voice-loan": "node --test tests/voice-and-loan.test.mjs"
+    "test:voice-loan": "node --test tests/voice-and-loan.test.mjs",
+    "check:safety": "node scripts/check-preview-safety.mjs",
+    "deploy:preview": "npm run check:safety && npx wrangler deploy --config wrangler.preview.toml"
   }
 }
