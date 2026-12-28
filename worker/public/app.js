@@ -1095,6 +1095,7 @@
   async function askBuddy(utterance, autoSpeak = false) {
     const clean = String(utterance || currentAsk.utterance).trim();
     if (!clean) return;
+    if (window.lekhaRoute?.(clean, "ask",autoSpeak)) return;
     currentAsk.utterance = clean;
     $("askUtteranceText").textContent = "“" + clean + "”";
     $("buddyReplyText").textContent = "Buddy is thinking with Sarvam AI…";

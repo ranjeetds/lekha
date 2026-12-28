@@ -1364,6 +1364,7 @@ export default {
       "/privacy": { asset: "/privacy.html", title: "Privacy Policy — Lekha" },
       "/terms": { asset: "/terms.html", title: "Terms of Use — Lekha" },
       "/about": { asset: "/about.html", title: "About Lekha — Bachat Buddy" },
+      "/judge": { asset: "/judge.html", title: "Lekha · The ₹280 challenge" },
       "/pricing": { asset: "/pricing.html", title: "Pricing — Lekha · Bachat Buddy" },
     };
     const normalizedPath = path.length > 1 && path.endsWith("/") ? path.slice(0, -1) : path;

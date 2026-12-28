@@ -2,7 +2,7 @@
 
 **Sarvam Year-End Hackathon 2026 · Save More Money**
 
-[60-second story](https://lekha.ranjeetrdhumal.workers.dev/demo#guide) · [Try the demo](https://lekha.ranjeetrdhumal.workers.dev/demo) · [Set a goal](https://lekha.ranjeetrdhumal.workers.dev/onboarding) · [Watch the earlier iPhone walkthrough](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)
+[Judge walkthrough](https://lekha.ranjeetrdhumal.workers.dev/judge) · [90s film](https://lekha.ranjeetrdhumal.workers.dev/assets/lekha-judges.mp4) · [60-second story](https://lekha.ranjeetrdhumal.workers.dev/demo#guide) · [Try the demo](https://lekha.ranjeetrdhumal.workers.dev/demo) · [Set a goal](https://lekha.ranjeetrdhumal.workers.dev/onboarding) · [Watch the earlier iPhone walkthrough](https://lekha.ranjeetrdhumal.workers.dev/assets/stranger-test-cp3.mp4)
 
 Would you take a ₹320 cab or a ₹40 bus? The bus leaves ₹280 in your pocket. By evening you might have spent it. Lekha helps you compare the choice, decide how much to keep, and check later whether you still have it.
 
@@ -16,13 +16,21 @@ The illustrated goal changes as you make progress. Bachat Buddy can answer in yo
 4. Try a personal goal separately. A new emergency fund starts at ₹0 with a first milestone of ₹6,250. Keep sample entries in the demo.
 
 <p>
-  <img src="docs/screenshots/buddy-live-home.png" width="23%" alt="Earlier Goa home screen" />
-  <img src="docs/screenshots/buddy-live-ask.png" width="23%" alt="Buddy spending comparison" />
-  <img src="docs/screenshots/buddy-live-celebration.png" width="23%" alt="Beach hut milestone" />
-  <img src="docs/screenshots/buddy-live-island.png" width="23%" alt="Island progress" />
+  <img src="worker/public/assets/judge-ask.jpg" width="23%" alt="Hindi comparison" />
+  <img src="worker/public/assets/judge-voice.jpg" width="23%" alt="Marathi sample review" />
+  <img src="worker/public/assets/judge-receipt.jpg" width="23%" alt="Reported contribution" />
+  <img src="worker/public/assets/judge-held.jpg" width="23%" alt="Next-day rehearsal" />
 </p>
 
-The images and recording capture earlier builds. The code below describes the current repository. The public Worker is deployed separately. The production configuration enables the new ledger, voice entry review and loan estimator for explicit demo sessions. Personal profiles retain their original accounting until a separate migration. In the preview Worker all three features are enabled.
+## Talk or type
+
+From [Talk to Buddy](https://lekha.ranjeetrdhumal.workers.dev/demo#talk) or Ask Buddy, try each of these separately.
+
+- “I paid my EMI of ₹10,000 today” opens an editable outflow. Confirm to log it. It never reduces the outstanding principal automatically.
+- “Budget, salary 60k, rent 15k, EMI 10k, essentials 20k, goal 8k” leaves ₹7,000 in a fresh demo. Save the plan on this device. The existing EMI uses the same allocation. Monthly totals include completed active entries across the full IST month, even outside the recent activity list.
+- “Home loan ₹30 lakh at 8.5%, EMI ₹30,000, prepay ₹3,000 monthly” fills a read-only scenario. Check date, terms and fees before calculating.
+
+The monthly trail marks confirmed entries, a saved plan and a successful loan preview separately. Trail checks never generate XP or savings. Voice and loan review are available to personal profiles too. Only demo profiles use the separate set-aside ledger in production. The preview Worker enables that ledger for both.
 
 ## Three things to try
 
@@ -32,7 +40,7 @@ The images and recording capture earlier builds. The code below describes the cu
 
 ## Evidence and limits
 
-Run `cd worker && npm test` on Node 24. The suite has 86 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
+Run `cd worker && npm test` on Node 24. The suite has 93 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
 
 These controlled templates exercise numeral handling, reversed order, equal and zero fares, mixed-language trip totals and hypothetical amounts. They do not measure open-ended speech recognition, real-world savings or independent user completion. A device pilot should record only aggregate consented data, including unaided task completion, time, device, language and where participants got stuck. No bank data is needed.
 

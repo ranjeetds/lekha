@@ -477,3 +477,16 @@ test("Price controls activate together and keep card, market and waitlist in syn
   assert.deepEqual(sent,["/api/waitlist",{email:"test@example.invalid",region:"GB",billing_cycle:"monthly",plan:"plus",version:"v2"}]);
   assert.match(ids.waitlistStatus.textContent,/No subscription/);
 });
+
+test("Personal cash flow excludes other profiles and does not migrate the goal ledger",async()=>{
+ const env=makeEnv(createSqliteD1Adapter(),{SET_ASIDE_V2:"demo",VOICE_ENTRIES_V1:"1",LOAN_PREVIEW_V1:"1"});
+ const buddyKey="user:trail";
+ for(const [i,t] of ["I paid my EMI of ₹10,000 today","I received salary ₹60,000","I spent ₹250 today"].entries()){
+   const {data}=await reqJson(env,"POST","/api/voice/commit",{buddyKey,body:{batch_id:'flow_'+i,entries:parse(t).entries}});
+   assert.equal(data.ok,true,JSON.stringify(data.error));
+ }
+ const {data:s}=await reqJson(env,"GET","/api/buddy/state",{buddyKey});
+ assert.equal(s.set_aside_enabled,false);assert.equal(s.saved_amount,0);
+ assert.equal(s.month_flow.emi,1000000);assert.equal(s.month_flow.income,6000000);assert.equal(s.month_flow.spent,25000);
+ assert.equal((await reqJson(env,"GET","/api/buddy/state",{buddyKey:'demo:trial'})).data.month_flow.count,0);
+});

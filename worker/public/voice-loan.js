@@ -6,6 +6,12 @@
 
   let currentState = null;
   let currentDraft = null;
+  let revision = 0;
+  function resetReview(){
+    revision++;
+    currentDraft = null;
+    for(const id of ['voiceReviewContainer','voicePostConfirmBox']) document.getElementById(id)?.classList.add('hidden');
+  }
   let currentBatchId = null;
   let mediaRecorder = null;
   let mediaStream = null;
@@ -178,6 +184,7 @@
   }
 
   function closeVoiceModal() {
+    resetReview();
     stopRecording(true);
     const modal = document.getElementById("voiceEntryModal");
     if (modal) modal.classList.add("hidden");
@@ -273,6 +280,7 @@
 
   async function sendAudioToSaaras(blob, durationSec) {
     const statusEl = document.getElementById("voiceStatusNote");
+    const generation=++revision;
     const langSel = document.getElementById("voiceLangSelect");
     const lang = langSel ? langSel.value : "unknown";
     if (statusEl) statusEl.textContent = "Transcribing with Sarvam Saaras v4 (audio discarded immediately)…";
@@ -285,6 +293,7 @@
       delete hdrs["content-type"];
       const resp = await fetch("/api/voice/transcribe", { method: "POST", headers: hdrs, body: fd });
       const data = await resp.json();
+      if(generation!==revision)return;
       if (!resp.ok || !data.ok) {
         if (statusEl) statusEl.textContent = data.error || "Transcription failed — please type below.";
         return;
@@ -304,7 +313,11 @@
 
   async function parseVoiceText(text) {
     const statusEl = document.getElementById("voiceStatusNote");
-    const clean = String(text || "").trim();
+    resetReview();
+    const generation=revision;
+    let clean = String(text || "").trim();
+    if(clean && window.lekhaRoute?.(clean,"talk"))return;
+    if(clean)clean=window.lekhaEntryText?.(clean) ?? clean;
     if (!clean) {
       if (statusEl) statusEl.textContent = "Enter or dictate a sentence first.";
       return;
@@ -317,6 +330,7 @@
         body: JSON.stringify({ text: clean }),
       });
       const draft = await resp.json();
+      if(generation!==revision)return;
       currentDraft = draft;
       currentBatchId = "vbatch_" + Math.random().toString(36).slice(2, 12) + Date.now().toString(36);
       renderVoiceReviewSheet(draft);
@@ -646,6 +660,7 @@
 
     out.innerHTML = html;
 
+    document.dispatchEvent(new CustomEvent("lekha:estimated"));
     if (currentState?.debt_free_sunrise) {
       renderSunrise(currentState.debt_free_sunrise, data.recurring?.months_saved || data.one_off?.months_saved || 0);
     }
@@ -727,6 +742,7 @@
     });
     document.getElementById("voiceRecCancelBtn")?.addEventListener("click", () => stopRecording(true));
 
+    document.getElementById("voiceTypedInput")?.addEventListener("input",resetReview);
     document.getElementById("voiceParseBtn")?.addEventListener("click", () => {
       const val = document.getElementById("voiceTypedInput")?.value || "";
       parseVoiceText(val);
@@ -748,7 +764,11 @@
       await refreshState();
     });
 
-    document.getElementById("loanRunPreviewBtn")?.addEventListener("click", runLoanPreview);
+    document.getElementById("loanRunPreviewBtn")?.addEventListener("click", () => {
+      const missing=['loanPrincipalInput','loanRateInput','loanEmiInput','loanNextDateInput'].map(id=>document.getElementById(id)).find(el=>!el.value||!el.checkValidity());
+      if(missing){missing.required=true;missing.reportValidity();return;}
+      runLoanPreview().catch(()=>bridge().showToast("Estimate unavailable. Try again.")).finally(()=>document.getElementById("loanPreviewOutput").scrollIntoView({block:"nearest"}));
+    });
     document.getElementById("loanRunCompareBtn")?.addEventListener("click", runPrepayVsSavings);
 
     // Initial state hydrate if already loaded
@@ -770,7 +790,7 @@
   }
 
   window.LekhaVoiceLoan = {
-    openVoiceModal,
+    openVoiceModal, closeVoiceModal,
     parseVoiceText,
     runLoanPreview,
     runPrepayVsSavings,

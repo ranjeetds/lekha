@@ -12,8 +12,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=9.0" />
-  <link href="/journey.css?v=1" rel="stylesheet">
-  <script type="module" src="/journey.mjs?v=1"></script>
+  <link href="/journey.css?v=10" rel="stylesheet">
+  <script type="module" src="/journey.mjs?v=10"></script>
 </head>
 <body data-lekha-mode="demo">
   <div class="desktop-stage">
@@ -113,12 +113,16 @@
           <!-- VOICE ENTRIES V1: Visible Mic on Home -->
           <div class="vl-voice-card hidden" id="homeVoiceEntryCard">
             <div>
-              <strong>Log an expense</strong>
-              <span>Speak or type, then review</span>
+              <strong>Talk or type</strong>
+              <span>Expenses, budgets &amp; loans</span>
             </div>
-            <button type="button" class="vl-mic-pill" id="homeVoiceMicBtn" aria-label="Record voice entry">Add entry</button>
+            <button type="button" class="vl-mic-pill" id="homeVoiceMicBtn" aria-label="Talk or type">Start →</button>
           </div>
 
+          <div class="mission" id="missions" hidden>
+            <button id="questPlan"><span id="questTitle">My money trail</span><b id="questCount"></b></button>
+            <div class="questMarks"><button data-money="talk">Log</button><button data-money="plan">Plan</button><button data-money="loan">Explore loan</button></div>
+          </div>
           <!-- SET ASIDE V2: Separate Spent Less vs Set Aside · reported by you -->
           <div class="sa-metrics-panel hidden" id="homeSetAsidePanel">
 
@@ -462,6 +466,7 @@
         </header>
 
         <div class="screen-scroll">
+          <button class="reelLink" data-money="plan">My monthly plan →</button>
           <!-- LOAN PAYOFF PREVIEW (LOAN_PREVIEW_V1): Collapsed accordion under Goals / My World -->
           <details class="vl-loan-acc hidden" id="loanPayoffAccordion">
             <summary>
@@ -474,7 +479,7 @@
                 <div class="progress-track" style="height:6px;margin:6px 0;"><div class="progress-fill" id="loanSunriseBar" style="width:4%"></div></div>
                 <div class="section-note" id="loanSunriseNote">Permanent sunrise reflects actual recorded principal progress only — never hypothetical interest.</div>
               </div>
-              <div class="vl-loan-grid">
+              <p id="loanContext" class="section-note"></p><button class="reelLink" data-money="talk">Speak or type a loan →</button><div class="vl-loan-grid">
                 <label>Outstanding principal (₹)<input type="number" id="loanPrincipalInput" value="3000000" min="0" /></label>
                 <label>Annual interest rate (%)<input type="number" id="loanRateInput" value="8.5" step="0.05" min="0" max="100" /></label>
                 <label>Current EMI (₹)<input type="number" id="loanEmiInput" value="30000" min="0" /></label>
@@ -1061,13 +1066,13 @@
     </div>
   </div>
 
-  <script src="/app.js?v=9.1" defer></script>
+  <script src="/app.js?v=10" defer></script>
   
       <!-- MODAL: VOICE ENTRIES (VOICE_ENTRIES_V1) — Log an expense -->
       <div class="sheet-backdrop hidden" id="voiceEntryModal" role="dialog" aria-modal="true" aria-labelledby="voiceModalTitle">
         <div class="sheet-card">
           <div class="sheet-head">
-            <h3 id="voiceModalTitle">Log an expense</h3>
+            <h3 id="voiceModalTitle">Talk to Buddy</h3>
             <button type="button" class="sheet-close" id="voiceCloseBtn" aria-label="Close voice entry">✕</button>
           </div>
           <div class="vl-privacy-note">
@@ -1084,11 +1089,12 @@
             <button type="button" class="sa-pill-btn hidden" id="voiceRecCancelBtn">Cancel</button>
           </div>
           <div class="vl-rec-timer hidden" id="voiceRecTimer">● Recording · 0:20 left</div>
-          <textarea id="voiceTypedInput" class="vl-typed-area" placeholder="For example, आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले..."></textarea>
+          <textarea aria-label="Tell Buddy" id="voiceTypedInput" class="vl-typed-area" placeholder="For example, आज बसला चाळीस रुपये आणि जेवणाला दीडशे रुपये खर्च केले..."></textarea>
           <div class="vl-controls-row">
             <button type="button" class="btn-primary" id="voiceParseBtn" style="flex:1;">Review draft</button>
-            <button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">Demo Marathi utterance (demo data)</button>
+            <button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">मराठी sample</button>
           </div>
+          <div class="moneySamples" id="quickSamples" hidden><button data-try="fare">Compare fares</button><button data-try="emi">EMI paid</button><button data-try="budget">Monthly plan</button><button data-try="loan">Loan what-if</button></div>
           <p class="section-note" id="voiceStatusNote" style="margin:4px 0 8px;"></p>
           <div id="voiceReviewContainer" class="hidden"></div>
           <div id="voicePostConfirmBox" class="hidden" style="margin-top:10px;">
@@ -1098,7 +1104,7 @@
       </div>
 
   <script src="/set-aside.js?v=9.1" defer></script>
-  <script src="/voice-loan.js?v=9.0" defer></script>
+  <script src="/voice-loan.js?v=10" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 <dialog id="journey" aria-labelledby="jTitle"><header><div><small id="jKicker"></small><h2 id="jTitle"></h2></div><button id="jClose" aria-label="Close story">×</button></header><div id="jBody"></div></dialog>
 </body>

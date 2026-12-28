@@ -1,5 +1,5 @@
 import { listUserLoans, computeDebtFreeSunrise } from "./loanEngine.js";
-import { listVoiceEntries } from "./voiceParser.js";
+import { listVoiceEntries, monthFlow } from "./voiceParser.js";
 import {
   SARVAM_BASE,
   LANGUAGES,
@@ -1405,6 +1405,7 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
     debt_free_sunrise: debtFreeSunrise,
     loans: loansList,
     voice_entries: voiceEntries,
+    month_flow: voiceEntriesEnabled ? await monthFlow(db,userKey).catch(()=>null) : null,
     goal_name: goalName,
     goal_target: goalTarget,
     world_theme: worldTheme,

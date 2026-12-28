@@ -1119,3 +1119,17 @@ export async function listVoiceEntries(db, userKey, limit = 25) {
     .catch(() => ({ results: [] }));
   return res?.results || [];
 }
+
+// Month-to-date cash flow is independent of the 20-row Activity feed.
+export async function monthFlow(db,userKey,now=Date.now()){
+  const day=todayIstIso(now);
+  const month=day.slice(0,7);
+  await ensureVoiceTables(db);
+  const totals=await db.prepare(`SELECT COUNT(*) AS count,
+    COALESCE(SUM(CASE WHEN entry_type='income' THEN amount_paise ELSE 0 END),0) AS income,
+    COALESCE(SUM(CASE WHEN entry_type='expense' THEN amount_paise ELSE 0 END),0) AS spent,
+    COALESCE(SUM(CASE WHEN entry_type IN ('emi_payment','extra_principal_payment') THEN amount_paise ELSE 0 END),0) AS emi
+    FROM voice_entries WHERE user_key=? AND status='active' AND factual_status='completed'
+    AND entry_date BETWEEN ? AND ?`).bind(userKey,month+'-01',day).first();
+  return {month,...totals};
+}
