@@ -92,3 +92,46 @@ test('Goa deposits and cash taken back have opposite directions in the voice dra
   const d=parse(intent(t).text);assert.deepEqual(d.entries.map(e=>[e.type,e.amount_paise]),[['goal_withdrawal',5000]]);
  }
 });
+
+import {calendar} from '../public/payday.mjs';
+import {startDeal,negotiate} from '../public/bargain.mjs';
+const trial={...example,dueDate:'2027-01-01'};
+test('Timeline identifies the first gap and closes at the same balances as the forecast',()=>{
+ const {paths,rows}=calendar(trial,now);
+ assert.equal(rows.length,11);assert.equal(paths.buy.first,'2027-01-01');
+ assert.equal(rows[4].buy,-14000);assert.equal(paths.buy.minimum,-20000);
+ assert.equal(paths.wait.first,null);assert.equal(paths.wait.end,2000);
+ assert.equal(paths.other.minimum,3000);assert.equal(paths.base.minimum,15000);
+});
+test('Split costs only consume the original unpaid total',()=>{
+ const p=calendar({...trial,second:15000,secondDate:'2026-12-29'},now);
+ assert.equal(p.paths.buy.first,'2026-12-29');assert.equal(p.paths.buy.minimum,-20000);
+ assert.equal(p.rows.reduce((sum,d)=>sum+d.bills,0),18000);
+ assert.equal(calendar({...trial,second:18001},now),null);
+ assert.equal(calendar({...trial,dueDate:trial.payday},now),null);
+ assert.equal(calendar({...trial,dueDate:'2026-12-27'},now),null);
+});
+test('Pre-existing shortfall is distinct from a purchase crossing zero. IST rolls over cleanly',()=>{
+ const {paths}=calendar({...trial,cash:43000},now);
+ assert.ok(paths.base.first);assert.ok(paths.buy.first<paths.base.first);
+ const p=calendar({...trial,price:15000},now);
+ assert.equal(p.paths.buy.minimum,0);assert.equal(p.paths.buy.first,null);
+ assert.equal(calendar(trial,now+18.5*3600000).rows.length,10);
+});
+test('Practice remembers budget and seller quote across offers, fees, refusals and cheaper model',()=>{
+ const game=Object.freeze(startDeal(35000,15000,12000));
+ const a=negotiate(game,'₹16,000');assert.equal(a.kind,'push');
+ const b=negotiate(a,'all fees?');assert.equal(b.kind,'fees');assert.equal(b.done,false);
+ const c=negotiate(b,'मेरा बजट ₹१४,००० है');assert.equal(c.kind,'switch');assert.equal(c.asking,29750);
+ assert.equal(negotiate(c,'नको').kind,'walk');
+ const d=negotiate(c,'12000');assert.equal(d.kind,'cheaper');assert.equal(d.asking,12000);assert.equal(d.done,true);
+ assert.equal(negotiate(d,'40000'),d);
+});
+test('No acceptance above budget, on ambiguous monthly offers, or above a lower seller quote',()=>{
+ const game=startDeal(10000,15000,0);
+ assert.equal(negotiate(game,'₹800 per month').kind,'retry');
+ const a=negotiate(game,'7000');assert.equal(a.asking,8500);
+ assert.equal(negotiate(a,'9000').kind,'high');
+ assert.equal(negotiate(a,'8500').kind,'accept');
+ assert.equal(negotiate(startDeal(100,0,0),'₹1').kind,'push');
+});

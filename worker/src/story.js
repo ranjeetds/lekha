@@ -1,3 +1,4 @@
+import {lines as scripts} from '../public/bargain.mjs';
 import {LANGUAGES,synthesizeBulbul,translateMayura} from './sarvam.js';
 
 // Only aggregate figures and curated copy reach the voice service. No arbitrary text proxy.
@@ -25,7 +26,6 @@ export async function storyVoice(s,body,key){
   return speak(narration(s,body.show===true),body,key);
 }
 export async function practiceVoice(body,key){
-  const scripts={offer:'Last one at this price. Shall I pack it?',fees:'I’ll put every charge in writing.',push:'What if we split it into instalments?'};
   return speak(scripts[Object.hasOwn(scripts,body.kind)?body.kind:'offer'],body,key);
 }
 async function speak(original,body,key){

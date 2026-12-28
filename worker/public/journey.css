@@ -88,3 +88,16 @@
 #journey button:disabled{opacity:.55;cursor:default}
 #journey #cost_payday{-webkit-appearance:none;min-height:44px;min-width:0;max-width:100%}
 @media(max-width:370px){.choiceRow .flowers{display:none}}
+#journey .ways,#journey .axis{display:flex;justify-content:space-between;gap:5px;margin:8px 0}
+#journey .ways button{flex:1;font-size:12px;min-height:38px;padding:6px 3px}
+#journey .ways [aria-pressed=true]{background:#135646;color:#fff}
+#journey #daily{background:#eef3e7}
+#daily .axis,#daily summary,#daily th,#daily td{font:600 12px/1.45 system-ui}
+#daily summary{font-size:14px;cursor:pointer}
+#daily svg,#daily table{display:block;width:100%}
+#daily td,#daily th{text-align:left;vertical-align:top;padding:6px 3px;border-bottom:1px solid #194d4225;font-variant-numeric:tabular-nums}
+#daily td:nth-child(2){font-weight:400;overflow-wrap:anywhere;width:100%}
+#daily td:not(:nth-child(2)){white-space:nowrap}
+#daysTable{max-height:220px;overflow:auto}
+#journey #costInputs input[type=date]{appearance:none;max-width:100%;width:100%;min-width:0}
+#journey #costInputs details{margin:14px 0}

@@ -1,10 +1,10 @@
-import {intent,runway} from './intents.mjs?v=14';
+import {intent,runway} from './intents.mjs?v=16';
 import {money} from './future.mjs';
 
 const $=id=>document.getElementById(id);
 const bridge=()=>window.__lekhaBridge;
 const state=()=>bridge()?.getState();
-import {setupChoices} from './decision.mjs?v=14';
+import {setupChoices} from './decision.mjs?v=16';
 const examples={
   afford:'Can I afford a ₹35,000 phone before my EMI?',
   fare:'₹320 cab vs ₹40 bus',
@@ -184,6 +184,7 @@ export function setupCompanion(show,close){
     }else $('loanContext').textContent='Editable example · no payments';
     const hash=location.hash.slice(1);
     if(hash==='afford')choices.open();
+    if(hash==='trial')choices.trial();
     if(hash==='garden')choices.garden();
     if(hash==='talk')talk();
     if(hash==='plan')plan();

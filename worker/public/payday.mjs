@@ -43,3 +43,28 @@ export function buds(s,trail){
     ...(s.set_aside_enabled?[['Still held',checked,'Check what stayed set aside','kept']]:[])
   ];
 }
+
+// End-of-day cash left ABOVE the ring-fenced reserve and the unpaid goal.
+// Bill dates may split the total. Payday inflow is already net of next cycle costs.
+export function calendar(p,now=Date.now()){
+  const r=decide(p,now);if(!r)return null;
+  const start=indiaDay(now),end=p.payday;
+  const valid=d=>typeof d==='string'&&d>=start&&d<end&&Number.isFinite(Date.parse(d))&&indiaDay(Date.parse(d))===d;
+  const second=p.second??0;
+  if(!Number.isSafeInteger(second)||second<0||second>p.due)return null;
+  if((p.due>second&&!valid(p.dueDate))||(second&&!valid(p.secondDate)))return null;
+  let base=p.cash-p.goal-p.reserve;
+  const rows=[];
+  for(let i=0;i<=r.days;i++){
+    const date=indiaDay(now+i*day),pay=i===r.days;
+    const bills=(date===p.dueDate?p.due-second:0)+(date===p.secondDate?second:0);
+    base+=pay?p.net:-p.daily-bills;
+    rows.push({date,bills,pay,base,buy:base-p.price,other:base-p.alternative,wait:base-(pay?p.price:0)});
+  }
+  const paths={};
+  for(const key of ['buy','wait','other','base']){
+    const low=rows.reduce((a,b)=>a[key]<=b[key]?a:b);
+    paths[key]={minimum:low[key],lowDate:low.date,first:rows.find(d=>d[key]<0)?.date||null,end:rows.at(-1)[key]};
+  }
+  return {rows,paths};
+}

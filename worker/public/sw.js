@@ -1,4 +1,4 @@
-const CACHE_NAME = "lekha-shell-v14";
+const CACHE_NAME = "lekha-shell-v16";
 const SHELL_URLS = ["/", "/app", "/demo", "/onboarding", "/pricing", "/manifest.webmanifest", "/styles.css?v=9.0", "/landing.css?v=9","/goals.js?v=9","/setup.js?v=14","/setup.css?v=9"];
 
 self.addEventListener("install", (event) => {
@@ -19,7 +19,7 @@ self.addEventListener("fetch", (event) => {
   const req = event.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  if (url.pathname.startsWith("/api/") || url.pathname === "/mcp") return;
+  if (["/listen","/sample-studio"].includes(url.pathname)||url.pathname.startsWith("/api/") || url.pathname === "/mcp") return;
   event.respondWith(
     fetch(req)
       .then((res) => {
