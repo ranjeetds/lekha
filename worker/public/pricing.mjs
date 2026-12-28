@@ -1,7 +1,8 @@
-import {quote,display} from "./offers.mjs";
+import {quote,display} from "./offers.mjs?v=2";
 const $ = id=>document.getElementById(id);
 const market=$("market"), plan=$("waitlistPlan"), email=$("waitlistEmail");
 const buttons=[...document.querySelectorAll("[data-cycle]")];
+const controls=[market,plan,email,$("waitlistSubmitBtn"),...buttons,...document.querySelectorAll("[data-plan]")];
 let cycle="monthly";
 const interval=()=>cycle==="annual" ? "year" : "month";
 function summary(){
@@ -49,7 +50,6 @@ $("waitlistForm").addEventListener("submit",async event=>{
   if($("waitlistSubmitBtn").disabled)return;
   const payload={email:email.value.trim(),plan:plan.value,billing_cycle:cycle,region:market.value,version:"v2"};
   const status=$("waitlistStatus");
-  const controls=[market,plan,email,$("waitlistSubmitBtn"),...buttons,...document.querySelectorAll("[data-plan]")];
   controls.forEach(b=>b.disabled=true);
   status.textContent="Saving your spot…";
   try{
@@ -64,5 +64,9 @@ $("waitlistForm").addEventListener("submit",async event=>{
     controls.forEach(b=>b.disabled=false);
   }
 });
+// Keep the static India fallback consistent if a deploy or slow connection delays the modules.
 render();
+$("priceLoading").hidden=true;
+controls.forEach(b=>b.disabled=false);
+window.addEventListener("pageshow",render);
 if("serviceWorker" in navigator)navigator.serviceWorker.register("/sw.js").catch(()=>{});

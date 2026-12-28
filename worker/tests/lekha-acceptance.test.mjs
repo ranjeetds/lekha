@@ -444,3 +444,36 @@ test("Pricing offers a free demo and only posts to the waitlist",()=>{
   assert.deepEqual([...script.matchAll(/fetch\(([^,]+)/g)].map(m=>m[1]),['"/api/waitlist"']);
   assert.doesNotMatch(readUi("demo.html"),/pricing\.mjs|checkout|stripe|razorpay|upi:\/\//i);
 });
+
+test("Price controls activate together and keep card, market and waitlist in sync",async()=>{
+  const html=readUi("pricing.html"), ids={},cycles=[],picks=[];
+  for(const [,tag] of html.matchAll(/<(\w+ [^>]+)>/g)){
+    const id=tag.match(/\bid="([^"]+)"/)?.[1];
+    const el={dataset:{},disabled:/\bdisabled\b/.test(tag),classList:{toggle(){}},
+      setAttribute(){},addEventListener(n,f){this[n]=f},scrollIntoView(){},focus(){}};
+    if(id)ids[id]=el;
+    const c=tag.match(/data-cycle="([^"]+)"/)?.[1],p=tag.match(/data-plan="([^"]+)"/)?.[1];
+    if(c){el.dataset.cycle=c;cycles.push(el)}
+    if(p){el.dataset.plan=p;picks.push(el)}
+  }
+  const fields=[ids.market,ids.waitlistPlan,ids.waitlistEmail,ids.waitlistSubmitBtn,...cycles,...picks];
+  assert.ok(fields.every(el=>el.disabled));
+  ids.market.value="IN";ids.waitlistPlan.value="plus";
+  const document={getElementById:k=>ids[k],querySelectorAll:k=>k==="[data-cycle]"?cycles:picks};
+  let sent;
+  const fetch=async(url,opts)=>{sent=[url,JSON.parse(opts.body)];return {ok:true,json:async()=>({ok:true})}};
+  vm.runInNewContext(readUi("pricing.mjs").replace(/^import .*?;/,""),{quote,display,document,fetch,navigator:{},window:{addEventListener(){}}});
+  assert.ok(fields.every(el=>!el.disabled));
+  assert.equal(ids.priceLoading.hidden,true);
+  cycles[1].click();picks[1].click();
+  assert.equal(ids.selection.textContent,"Family · INR ₹2,999/year");
+  ids.market.value="US";ids.market.change();
+  assert.equal(ids.familyCard.hidden,true);
+  assert.equal(ids.selection.textContent,"Lekha Plus · USD $59.99/year");
+  cycles[0].click();ids.market.value="GB";ids.market.change();
+  assert.equal(ids.plusPrice.textContent,"£6.99");
+  ids.waitlistEmail.value="test@example.invalid";
+  await ids.waitlistForm.submit({preventDefault(){}});
+  assert.deepEqual(sent,["/api/waitlist",{email:"test@example.invalid",region:"GB",billing_cycle:"monthly",plan:"plus",version:"v2"}]);
+  assert.match(ids.waitlistStatus.textContent,/No subscription/);
+});

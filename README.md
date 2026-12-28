@@ -32,7 +32,7 @@ The images and recording capture earlier builds. The code below describes the cu
 
 ## Evidence and limits
 
-Run `cd worker && npm test` on Node 24. The suite has 85 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
+Run `cd worker && npm test` on Node 24. The suite has 86 regression tests plus a reproducible [text benchmark](worker/scripts/benchmark.mjs). Use `npm run benchmark -- --json` for individual inputs and outcomes. The generated set scored **500/500** on currency-marked fare pairs across ten Indian languages and **30/30** on bus, lunch and hypothetical cab drafts in English, Hindi and Marathi. The first run failed all ten Hindi drafts because the cab was compared to lunch. Matching a single completed expense in the same category corrected that case.
 
 These controlled templates exercise numeral handling, reversed order, equal and zero fares, mixed-language trip totals and hypothetical amounts. They do not measure open-ended speech recognition, real-world savings or independent user completion. A device pilot should record only aggregate consented data, including unaided task completion, time, device, language and where participants got stuck. No bank data is needed.
 
