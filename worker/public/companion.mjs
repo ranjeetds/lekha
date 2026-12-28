@@ -1,4 +1,4 @@
-import {intent,runway} from './intents.mjs';
+import {intent,runway} from './intents.mjs?v=12';
 import {money} from './future.mjs';
 
 const $=id=>document.getElementById(id);
@@ -11,7 +11,7 @@ const examples={
   loan:'Home loan ₹30 lakh at 8.5%, EMI ₹30,000, prepay ₹3,000 monthly'
 };
 const fields={income:'Take-home income',rent:'Rent',emi:'All EMIs',essentials:'Other spending',target:'Goal contribution'};
-const key=()=> 'lekha:trail:'+bridge().getGuestKey()+':'+(state().month_flow?.month||new Date().toISOString().slice(0,7));
+const key=()=> 'lekha:trail:'+(state().user_key||bridge().getGuestKey())+':'+(state().month_flow?.month||new Date().toISOString().slice(0,7));
 function read(){
   try{return JSON.parse(localStorage.getItem(key()))||{}}catch{return {}}
 }
@@ -97,6 +97,9 @@ export function setupCompanion(show,close){
       if(source==='talk')$('voiceStatusNote').textContent=note;else bridge().showToast(note);
       return true;
     }
+    if(d.kind==='unknown'&&source==='talk'&&/[?？]/.test(raw)){
+      $('voiceStatusNote').textContent='Try a price comparison, a budget, a loan or a completed payment. No entry created.';return true;
+    }
     if(d.kind==='plan'){plan(d);return true}
     if(d.kind==='loan'){loan(d);return true}
     if(source==='ask'&&d.kind==='entry'&&state()?.voice_entries_enabled){talk(raw);window.LekhaVoiceLoan.parseVoiceText(raw);return true}
@@ -107,6 +110,11 @@ export function setupCompanion(show,close){
   };
   $('voiceTypedInput').addEventListener('keydown',e=>{
     if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('voiceParseBtn').click()}
+  });
+  document.addEventListener('lekha:logged',()=>{
+    $('voiceTypedInput').value='';
+    const next=$('voiceNextStep');next.hidden=false;
+    next.onclick=()=>plan();
   });
   $('questPlan').onclick=()=>plan();
   document.addEventListener('click',e=>{

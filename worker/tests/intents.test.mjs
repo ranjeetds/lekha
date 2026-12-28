@@ -19,6 +19,7 @@ test('Paid loans log an outflow, questions and spending comparisons cannot post 
   assert.equal(parse(d.text).entries[0].type,'emi_payment');assert.equal(parse(d.text).summary.total_spent_paise,1000000);
  }
  assert.equal(intent('What if I paid EMI 10000').kind,'loan');
+ assert.equal(intent('cab ₹320 bus ₹40').kind,'compare');
  assert.equal(intent('₹320 cab vs ₹40 bus').kind,'compare');
  assert.equal(intent('I want to save 5000 a month').kind,'plan');
  assert.equal(intent('My salary is 60k').kind,'plan');

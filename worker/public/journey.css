@@ -60,3 +60,5 @@
 .moneySamples[hidden],.mission[hidden],#voiceDemoPresetBtn[hidden]{display:none!important}
 #actuals{font-size:14px;font-weight:bold;line-height:1.6}
 #voiceTypedInput{font-size:16px}#loanPayoffAccordion input{min-width:0}#loanPayoffAccordion label{min-width:0}
+
+#voiceNextStep[hidden]{display:none!important}

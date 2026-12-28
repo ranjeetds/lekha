@@ -55,7 +55,7 @@ export function intent(raw){
  const whatIf=/what if|if i |could i|should i|can i|would|suppose|अगर|तर\s|योजना|करू|करूं|करूँ|preview|simulate/.test(t);
  const plan=/budget|monthly plan|plan my|financial plan|(?:want to|should i|plan to|can i|need to|going to) save|save .*?(?:month|monthly)|monthly savings|महीने.*बच|महिन.*बच|बजट|बजेट|नियोजन/.test(t);
  const income=/salary|income|पगार|वेतन|सैलरी/.test(t);
- const comparison=/\b(?:vs\.?|versus|compare|or|instead of|cheaper)\b|(?:^|\s)या |बनाम|की जगह|ऐवजी|की जगह/.test(t);
+ const comparison=/\b(?:vs\.?|versus|compare|or|instead of|cheaper)\b|(?:^|\s)या |बनाम|की जगह|ऐवजी/.test(t);
  if((loan||plan||income)&&/[$€£]|\b(?:usd|eur|gbp|dollars?)\b|(?:^|\s)-\s*₹?\d|crore|करोड़|कोटी/.test(t))return {kind:'clarify'};
  if(loan&&(/%|outstanding|interest|ब्याज|व्याज/.test(t)||whatIf||(!paid&&!plan&&!income))){
    const {principal,emi,extra}=fields(t);
@@ -65,6 +65,7 @@ export function intent(raw){
  if(plan||(!paid&&income&&!/log|record|add/.test(t)))return {kind:'plan',...fields(t)};
  if(!paid&&/(?:\b(?:might|could|would|will|should|tomorrow|thinking of|planning to|what if|want to)\b|कल कर|उद्या)/.test(t)&&!comparison)return {kind:'future'};
  if(!loan&&whatIf&&paid&&!/instead of|ऐवजी|के बजाय|would have cost|असती तर/.test(t))return {kind:'future'};
+ if(!paid&&/(?:cab|taxi|कैब|कॅब)/.test(t)&&/(?:bus|metro|बस|मेट्रो)/.test(t))return {kind:'compare'};
  if(comparison&&!paid)return {kind:'compare'};
  if(paid||income||/(?:bus|lunch|coffee|breakfast|dinner|groceries|rent|taxi|chai|fare|food|जेवण|बसला|चाय|चहा).*(?:\d|रुपये)/.test(t)||/\b(?:log|refund|cashback|expense|spent|paid|bought|cost me)\b|खर्च|दिए|दिले|भरे/.test(t))return {kind:'entry',text:t.replace(/\bprepaid\b/g,'paid extra principal').replace(/ईएमआई|ईएमआय/g,'EMI')};
  return {kind:'unknown'};

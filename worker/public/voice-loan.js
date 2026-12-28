@@ -10,6 +10,7 @@
   function resetReview(){
     revision++;
     currentDraft = null;
+    document.getElementById('voiceNextStep').hidden=true;
     for(const id of ['voiceReviewContainer','voicePostConfirmBox']) document.getElementById(id)?.classList.add('hidden');
   }
   let currentBatchId = null;
@@ -178,7 +179,7 @@
     if (statusEl) {
       const codec = detectSupportedAudioMime();
       statusEl.textContent = codec
-        ? "Ready · Codec: " + codec + " (20s limit). Typed fallback always available."
+        ? "Try “I paid my EMI of ₹10,000” or “Plan my monthly budget”. Review before saving."
         : "Microphone codec unavailable in this browser — use typed entry or demo utterance below.";
     }
   }
@@ -547,7 +548,8 @@
     if (data.state) renderVoiceAndLoanState(data.state);
     await refreshState();
 
-    // Offer "Set aside up to ₹280" after confirmation!
+    document.dispatchEvent(new CustomEvent('lekha:logged'));
+    // A comparison can lead to a separate simulated contribution.
     const postBox = document.getElementById("voicePostConfirmBox");
     const postBtn = document.getElementById("voiceSetAsideNowBtn");
     if (postBox && postBtn && currentState?.set_aside_enabled && Number(data.avoided_spend_paise || 0) > 0) {

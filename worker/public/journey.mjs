@@ -1,5 +1,5 @@
-import {setupCompanion} from './companion.mjs';
-import {outcome} from './intents.mjs';
+import {setupCompanion} from './companion.mjs?v=12';
+import {outcome} from './intents.mjs?v=12';
 import {forecast,money,retention,detect,challengeFor,scenes} from './future.mjs';
 import {film} from './reel.mjs';
 const $=id=>document.getElementById(id);

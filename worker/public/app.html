@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css?v=9.0" />
   <link href="/journey.css?v=10" rel="stylesheet">
-  <script type="module" src="/journey.mjs?v=11"></script>
+  <script type="module" src="/journey.mjs?v=12"></script>
 </head>
 <body data-lekha-mode="app">
   <div class="desktop-stage">
@@ -587,7 +587,7 @@
             <div class="sarvam-proof-grid" id="sarvamProofList">
               <div class="proof-row"><span>Sarvam 105B Chat</span><strong id="proofChatVal">Ask Buddy to verify</strong></div>
               <div class="proof-row"><span>Bulbul v3 TTS Audio</span><strong id="proofTtsVal">Waiting for reply</strong></div>
-              <div class="proof-row"><span>Saaras v3 Voice STT</span><strong id="proofSttVal">Tap mic in Ask Buddy</strong></div>
+              <div class="proof-row"><span>Saaras v4 Voice STT</span><strong id="proofSttVal">Tap mic in Ask Buddy</strong></div>
               <div class="proof-row"><span>Document AI Scanner</span><strong id="proofDocVal">Run scanner above</strong></div>
               <div class="proof-row"><span>Sarvam Cowork MCP</span><strong id="proofMcpVal">Tap button to ping</strong></div>
             </div>
@@ -1090,7 +1090,8 @@
             <button type="button" class="sa-pill-btn" id="voiceDemoPresetBtn">मराठी sample</button>
           </div>
           <div class="moneySamples" id="quickSamples" hidden><button data-try="fare">Compare fares</button><button data-try="emi">EMI paid</button><button data-try="budget">Monthly plan</button><button data-try="loan">Loan what-if</button></div>
-          <p class="section-note" id="voiceStatusNote" style="margin:4px 0 8px;"></p>
+          <p class="section-note" id="voiceStatusNote" aria-live="polite" style="margin:4px 0 8px;"></p>
+          <button type="button" id="voiceNextStep" hidden class="btn-primary btn-full">See my updated month →</button>
           <div id="voiceReviewContainer" class="hidden"></div>
           <div id="voicePostConfirmBox" class="hidden" style="margin-top:10px;">
             <button type="button" class="btn-primary btn-full" id="voiceSetAsideNowBtn">Set aside up to ₹280 →</button>
@@ -1099,7 +1100,7 @@
       </div>
 
   <script src="/set-aside.js?v=9.1" defer></script>
-  <script src="/voice-loan.js?v=11" defer></script>
+  <script src="/voice-loan.js?v=12" defer></script>
   <script>if ("serviceWorker" in navigator) { navigator.serviceWorker.register("/sw.js").catch(() => {}); }</script>
 <dialog id="journey" aria-labelledby="jTitle"><header><div><small id="jKicker"></small><h2 id="jTitle"></h2></div><button id="jClose" aria-label="Close story">×</button></header><div id="jBody"></div></dialog>
 </body>
