@@ -164,8 +164,8 @@
     const noteEl = document.getElementById("loanSunriseNote");
     const barEl = document.getElementById("loanSunriseBar");
     if (!sunrise) return;
-    const previewTxt = previewMonths > 0 ? " · Preview: " + previewMonths + " months closer" : "";
-    if (labelEl) labelEl.textContent = "🌅 Debt-free sunrise · " + sunrise.permanent_label + previewTxt;
+    const previewTxt = previewMonths > 0 ? " · " + previewMonths + (previewMonths === 1 ? " month" : " months") + " closer in this estimate" : "";
+    if (labelEl) labelEl.textContent = "🌅 Debt-free sunrise" + (previewTxt || " · " + sunrise.permanent_label);
     if (noteEl) noteEl.textContent = sunrise.source_note;
     if (barEl) barEl.style.width = Math.max(4, Number(sunrise.permanent_progress_pct || 0)) + "%";
   }
@@ -643,7 +643,7 @@
     let html =
       '<div class="vl-estimate-badge">Estimate only · No balance changed</div>' +
       '<p><strong>Current payoff · '+escapeHtml(data.baseline.payoff_date)+'</strong></p>' +
-      [data.one_off,data.recurring].filter(s=>s?.ok&&s.total_extra_paid_paise>0).map(s=>'<p>'+escapeHtml(s.label)+' → '+escapeHtml(s.payoff_date)+' · '+s.months_saved+' months earlier</p>').join('') +
+      [data.one_off,data.recurring].filter(s=>s?.ok&&s.total_extra_paid_paise>0).map(s=>'<p>'+escapeHtml(s.label)+' → '+escapeHtml(s.payoff_date)+' · '+(s.months_saved===0?'Same payoff month':s.months_saved+(s.months_saved===1?' month':' months')+' earlier')+'</p>').join('') +
       '<table class="vl-loan-table"><thead><tr><th>Scenario</th><th>Payoff</th><th>Total interest</th><th>Interest avoided</th></tr></thead><tbody>' +
       rowHtml(data.baseline) +
       rowHtml(data.one_off) +

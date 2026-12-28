@@ -588,8 +588,11 @@
           goal_id: s?.goal_id,
         }),
       });
-      if (res?.state) bridge().setState(res.state);
+      if (!res?.state) throw new Error("Check your balance before retrying.");
+      bridge().setState(res.state);
       closeModal("saReturnModal");
+      flow.decisionId = null;
+      bridge().switchTab("home");
       const msg = s?.is_demo ? tr.demoMovedConfirm(fmtInr(amt)) : tr.movedConfirm(fmtInr(amt));
       bridge().showToast?.(msg);
       const banner = $("saLastConfirmBanner");

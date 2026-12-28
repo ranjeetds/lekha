@@ -1231,6 +1231,7 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
     undone: Number(r.undone || 0) === 1,
     is_seed: Number(r.is_seed || 0) === 1,
     created_at: r.created_at,
+    date_ist: toIstDateString(r.created_at, nowMs),
   }));
   const allActiveSaves = allActiveSavesRes?.results || savesHistory.filter((r) => !r.undone);
 

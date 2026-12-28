@@ -521,7 +521,7 @@
     filtered.forEach((row) => {
       const el = document.createElement("details");
       el.className = "history-row";
-      const dateStr = row.created_at ? String(row.created_at).slice(0, 10) : "Today";
+      const dateStr = row.date_ist || (row.created_at ? String(row.created_at).slice(0, 10) : "Today");
       el.innerHTML =
         '<summary><span class="history-info">' +
         '<span class="history-title">' + escapeHtml(row.source || "Confirmed saving") + "</span>" +

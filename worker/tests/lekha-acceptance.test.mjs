@@ -403,6 +403,34 @@ test("A custom amount replaces the preset and one explicit demo confirmation pro
   assert.match(els.saLastConfirmBanner.textContent,/₹280.*₹250.*₹30.*₹5,000/);
 });
 
+test("An authenticated manual report shows its receipt on Today and Activity uses the IST date", async()=>{
+  const db=createSqliteD1Adapter(),env=makeEnv(db),buddyKey="user-ui-report";
+  const saved=await reqJson(env,"POST","/api/buddy/save",{buddyKey,body:{amount:280,confirmed:true,source:"Sample bus"}});
+  assert.equal(saved.status,200);
+  await db.prepare("UPDATE buddy_saves SET created_at=? WHERE id=?").bind("2026-12-28 18:31:00",saved.data.save_id).run();
+  let state=saved.data.state,tab="ask",calls=0;
+  assert.equal(state.is_demo,false);
+  const els={};
+  for(const [,id] of readUi("app.html").matchAll(/\bid="([^"]+)"/g)){
+    els[id]={dataset:{},style:{},classList:{toggle(){},add(){},remove(){}},focus(){},querySelector(){return null},
+      addEventListener(name,fn){this[name]=fn}};
+  }
+  const window={__lekhaBridge:{getState:()=>state,setState:s=>state=s,switchTab:t=>tab=t,showToast:()=>{},
+    api:async(path,opts)=>{
+      calls++;
+      const r=await reqJson(env,"POST",path,{buddyKey,body:JSON.parse(opts.body)});
+      assert.equal(r.status,200);return r.data;
+    }}};
+  const document={readyState:"complete",getElementById:id=>els[id],querySelectorAll:()=>[]};
+  vm.runInNewContext(readUi("set-aside.js"),{window,document});
+  window.LekhaSetAside.openReturnSheet({amount:280,decisionIds:[saved.data.save_id]});
+  assert.equal(state.saved_amount,0);
+  await Promise.all([els.saReturnMovedBtn.click(),els.saReturnMovedBtn.click()]);
+  assert.equal(calls,1);assert.equal(tab,"home");assert.equal(state.saved_amount,280);
+  assert.match(els.saLastConfirmBanner.textContent,/₹280/);
+  assert.equal(state.saves_history[0].date_ist,"2026-12-29");
+});
+
 import {quote,display,reservedQuote} from "../public/offers.mjs";
 
 test("Monthly and annual early-access quotes match each region and available plan",()=>{
