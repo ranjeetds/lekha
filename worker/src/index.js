@@ -1152,7 +1152,7 @@ export default {
 
       if (request.method === "POST" && path === "/api/buddy/commitment") {
         const body = await request.json().catch(() => ({}));
-        const res = await createPendingCommitment(db, userKey, body);
+        const res = await createPendingCommitment(db, userKey, body, buddyOpts);
         return json(res, res.ok ? 200 : (res.status || 400), corsHdr);
       }
 
@@ -1164,12 +1164,12 @@ export default {
           .bind(cmtId, userKey)
           .run()
           .catch(() => {});
-        const state = await getBuddyStatePayload(db, userKey);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         return json({ ok: true, state }, 200, corsHdr);
       }
 
       if (request.method === "POST" && path === "/api/buddy/mission/reroll") {
-        const res = await rerollBuddyMission(db, userKey, env.SARVAM_API_KEY || "");
+        const res = await rerollBuddyMission(db, userKey, env.SARVAM_API_KEY || "", buddyOpts);
         return json(res, 200, corsHdr);
       }
 
@@ -1180,7 +1180,7 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/buddy/wishlist") {
-        await getBuddyStatePayload(db, userKey);
+        await getBuddyStatePayload(db, userKey, buddyOpts);
         const body = await request.json().catch(() => ({}));
         const item = String(body.item || "Impulse item").trim().slice(0, 120);
         const amount = Math.max(50, Math.min(500000, Math.round(Number(body.amount_inr || body.amount || 500))));
@@ -1195,7 +1195,7 @@ export default {
           .bind(id, userKey, item, amount, persona, expiresAt)
           .run()
           .catch(() => {});
-        const state = await getBuddyStatePayload(db, userKey);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         return json({ ok: true, id, state }, 200, corsHdr);
       }
 
@@ -1217,7 +1217,7 @@ export default {
             amount: Number(existing.amount_inr || 500),
             source: `48h Wishlist win: ${existing.item}`,
             wishlist_id: wishId,
-          });
+          }, buddyOpts);
           return json(saveRes, saveRes.ok ? 200 : (saveRes.status || 400), corsHdr);
         }
         await db
@@ -1225,12 +1225,12 @@ export default {
           .bind(status, wishId, userKey)
           .run()
           .catch(() => {});
-        const state = await getBuddyStatePayload(db, userKey);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         return json({ ok: true, state }, 200, corsHdr);
       }
 
       if (request.method === "POST" && path === "/api/buddy/quiz/generate") {
-        await getBuddyStatePayload(db, userKey);
+        await getBuddyStatePayload(db, userKey, buddyOpts);
         return json(
           {
             ok: true,
@@ -1243,7 +1243,7 @@ export default {
       }
 
       if (request.method === "POST" && path === "/api/buddy/quiz/submit") {
-        const before = await getBuddyStatePayload(db, userKey);
+        const before = await getBuddyStatePayload(db, userKey, buddyOpts);
         const body = await request.json().catch(() => ({}));
         const answers = Array.isArray(body.answers) ? body.answers : [];
         let score = 0;
@@ -1270,18 +1270,18 @@ export default {
           .bind(xpEarned, JSON.stringify(Array.from(stamps)), userKey)
           .run()
           .catch(() => {});
-        const state = await getBuddyStatePayload(db, userKey);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         return json({ ok: true, score, total: MONEY_IQ_QUESTIONS.length, xp_earned: xpEarned, stamp_earned: stampEarned, review, state }, 200, corsHdr);
       }
 
       if (request.method === "POST" && path === "/api/buddy/statement-missions") {
         const body = await request.json().catch(() => ({}));
-        const res = await generateStatementMissions(db, userKey, body.text || "", env.SARVAM_API_KEY || "");
+        const res = await generateStatementMissions(db, userKey, body.text || "", buddyOpts);
         return json(res, 200, corsHdr);
       }
 
       if (request.method === "POST" && path === "/api/buddy/garden/contribute") {
-        const before = await getBuddyStatePayload(db, userKey);
+        const before = await getBuddyStatePayload(db, userKey, buddyOpts);
         const body = await request.json().catch(() => ({}));
         const memberName = String(body.member_name || "Friend").trim().slice(0, 60) || "Friend";
         const amount = Math.max(50, Math.min(500000, Math.round(Number(body.amount || 500))));
@@ -1304,12 +1304,12 @@ export default {
             .run()
             .catch(() => {});
         }
-        const state = await getBuddyStatePayload(db, userKey);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         return json({ ok: true, state }, 200, corsHdr);
       }
 
       if (request.method === "GET" && path === "/api/buddy/export.csv") {
-        const state = await getBuddyStatePayload(db, userKey);
+        const state = await getBuddyStatePayload(db, userKey, buddyOpts);
         const rows = [
           ["Type", "Title", "Amount_INR", "Status", "Notes"],
           ["Goal", state.goal_name, state.saved_amount, `${state.progress_pct}%`, `Target ₹${state.goal_target}, Streak ${state.streak_days}d`],

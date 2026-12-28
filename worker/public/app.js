@@ -798,7 +798,15 @@
   }
 
   // 2-Step Savings Confirmation Modal (Visual Comparison + Editable Amount)
+  function validDecisionAmount(){
+    const amount = $("confirmAmountInput").valueAsNumber;
+    return Number.isSafeInteger(amount) && amount >= 1 && amount <= 1000000;
+  }
+
   function syncConfirmModalAmount(rawAmt) {
+    $("confirmSaveCheckbox").checked = false;
+    $("confirmSaveSubmitBtn").disabled = true;
+    $("savePendingCommitmentBtn").disabled = !validDecisionAmount();
     const cleanAmt = Math.max(1, Math.min(1000000, Math.round(Number(rawAmt || 1))));
     if (pendingConfirmAction) pendingConfirmAction.amount = cleanAmt;
     const goalName = appState?.goal_name || "your savings goal";
@@ -813,12 +821,20 @@
       "Yes, I actually set aside " + fmtInr(cleanAmt);
     $("confirmSaveSubmitBtn").textContent = "Confirm " + fmtInr(cleanAmt) + " saved ✓";
 
+    if (appState?.set_aside_enabled) {
+      $("confirmSaveTitle").textContent = "Review your choice";
+      $("confirmSavePrompt").textContent = "How much less did you spend? You can record money set aside separately.";
+      document.querySelector('label[for="confirmAmountInput"]').textContent = "Amount spent less (₹)";
+      document.querySelector(".confirm-amount-wrap small").textContent = "Logging this decision does not change the balance.";
+      $("confirmSaveCheckLabel").textContent = "I spent " + fmtInr(cleanAmt) + " less";
+      $("confirmSaveSubmitBtn").textContent = "Log decision";
+    }
     if ($("confirmCompareDeltaVal")) {
       $("confirmCompareDeltaVal").textContent = "+" + fmtInr(cleanAmt);
     }
     if ($("confirmPreviewBalance")) {
       $("confirmPreviewBalance").textContent =
-        "Balance: " + fmtInr(curSaved) + " → " + fmtInr(nextSaved) + " (" + nextPct + "%)";
+        (appState?.set_aside_enabled ? "If set aside: " : "Balance: ") + fmtInr(curSaved) + " → " + fmtInr(nextSaved) + " (" + nextPct + "%)";
     }
     if ($("confirmPreviewBarFill")) {
       $("confirmPreviewBarFill").style.width = Math.max(4, Math.min(100, nextPct)) + "%";
@@ -836,7 +852,11 @@
   }
 
   function openConfirmSaveModal({ amount, source, missionId = null, wishlistId = null, commitmentId = null, comparison = null }) {
-    const cleanAmt = Math.max(1, Math.round(Number(amount || 250)));
+    const cleanAmt = Number(amount);
+    if (!Number.isSafeInteger(cleanAmt) || cleanAmt < 1 || cleanAmt > 1000000) {
+      showToast("Enter a positive whole amount up to ₹10,00,000.");
+      return;
+    }
     pendingConfirmAction = { amount: cleanAmt, source, missionId, wishlistId, commitmentId };
     $("confirmSaveSource").textContent = source || "Confirmed saving";
 
@@ -850,12 +870,7 @@
         $("confirmCompareRightVal").textContent = comparison.cheap_label || fmtInr(comparison.cheap_amount);
         $("confirmCompareDeltaVal").textContent = "+" + fmtInr(cleanAmt);
       } else {
-        cmpBox.classList.remove("hidden");
-        $("confirmCompareLeftKicker").textContent = "Usual spend";
-        $("confirmCompareLeftVal").textContent = fmtInr(cleanAmt);
-        $("confirmCompareRightKicker").textContent = "Your choice";
-        $("confirmCompareRightVal").textContent = "₹0 spent";
-        $("confirmCompareDeltaVal").textContent = "+" + fmtInr(cleanAmt);
+        cmpBox.classList.add("hidden");
       }
     }
 
@@ -912,6 +927,12 @@
   function showCelebration(res) {
     if (!res || !res.state) return;
     const s = res.state;
+    if (s.set_aside_enabled && res.save_id) {
+      currentAsk.has_live_response = false;
+      renderState(s);
+      window.LekhaSetAside?.openSetAsideConfirmSheet({ decisionId:res.save_id, amount:res.amount_saved, goalName:s.goal_name });
+      return;
+    }
     selectedStagePreview = res.unlocked_milestone || s.current_island;
     currentAsk.has_live_response = false;
     renderState(s);
@@ -950,7 +971,7 @@
         bar.style.width = Math.min(100, s.progress_pct) + "%";
       });
     });
-    launchConfetti();
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) launchConfetti();
   }
 
   async function executeConfirmedSave(action) {
@@ -1340,25 +1361,32 @@
 
     // Confirmation Modal handlers
     $("confirmSaveCheckbox").addEventListener("change", (e) => {
-      $("confirmSaveSubmitBtn").disabled = !e.target.checked;
+      $("confirmSaveSubmitBtn").disabled = !e.target.checked || !validDecisionAmount();
     });
     if ($("confirmAmountInput")) {
       $("confirmAmountInput").addEventListener("input", (e) => {
         const val = Number(e.target.value);
-        if (Number.isFinite(val) && val >= 1) syncConfirmModalAmount(val);
+        if (validDecisionAmount()) syncConfirmModalAmount(val);
+        else {
+          $("confirmSaveCheckbox").checked = false;
+          $("savePendingCommitmentBtn").disabled = true;
+          $("confirmSaveSubmitBtn").disabled = true;
+        }
       });
     }
     if ($("confirmDec50")) {
       $("confirmDec50").addEventListener("click", () => {
-        const cur = Number($("confirmAmountInput")?.value || 250);
-        const next = Math.max(10, cur - 50);
+        if (!validDecisionAmount()) return $("confirmAmountInput").reportValidity();
+        const cur = $("confirmAmountInput").valueAsNumber;
+        const next = Math.max(1, cur - 50);
         if ($("confirmAmountInput")) $("confirmAmountInput").value = String(next);
         syncConfirmModalAmount(next);
       });
     }
     if ($("confirmInc50")) {
       $("confirmInc50").addEventListener("click", () => {
-        const cur = Number($("confirmAmountInput")?.value || 250);
+        if (!validDecisionAmount()) return $("confirmAmountInput").reportValidity();
+        const cur = $("confirmAmountInput").valueAsNumber;
         const next = Math.min(1000000, cur + 50);
         if ($("confirmAmountInput")) $("confirmAmountInput").value = String(next);
         syncConfirmModalAmount(next);
@@ -1381,7 +1409,7 @@
     }
 
     $("confirmSaveSubmitBtn").addEventListener("click", async () => {
-      if (!pendingConfirmAction || !$("confirmSaveCheckbox").checked) return;
+      if (!pendingConfirmAction || !validDecisionAmount() || !$("confirmSaveCheckbox").checked) return;
       const act = pendingConfirmAction;
       pendingConfirmAction = null;
       $("confirmSaveModal").classList.add("hidden");

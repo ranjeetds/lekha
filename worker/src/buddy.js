@@ -1115,7 +1115,7 @@ export async function updateBuddyGoal(db, userKey, body = {}, options = {}) {
     await db.prepare("DELETE FROM shared_garden WHERE user_key = ?").bind(userKey).run().catch(() => {});
     await db.prepare("DELETE FROM buddy_commitments WHERE user_key = ?").bind(userKey).run().catch(() => {});
     await db.prepare("DELETE FROM buddy_saves WHERE user_key = ?").bind(userKey).run().catch(() => {});
-    const fresh = await getBuddyStatePayload(db, userKey);
+    const fresh = await getBuddyStatePayload(db, userKey, options);
     return { ok: true, reset: true, state: fresh };
   }
 
@@ -1439,8 +1439,8 @@ export async function getBuddyStatePayload(db, userKey, options = {}) {
   };
 }
 
-export async function createPendingCommitment(db, userKey, payload = {}) {
-  await getBuddyStatePayload(db, userKey);
+export async function createPendingCommitment(db, userKey, payload = {}, options = {}) {
+  await getBuddyStatePayload(db, userKey, options);
   const amount = Math.max(10, Math.min(500000, Math.round(Number(payload.amount || 0))));
   if (!amount) {
     return { ok: false, status: 400, error: "Valid saving amount required" };
@@ -1457,7 +1457,7 @@ export async function createPendingCommitment(db, userKey, payload = {}) {
     .run()
     .catch(() => {});
 
-  const state = await getBuddyStatePayload(db, userKey);
+  const state = await getBuddyStatePayload(db, userKey, options);
   return { ok: true, id, credited: 0, state };
 }
 
@@ -1470,8 +1470,11 @@ export async function recordBuddySave(db, userKey, payload = {}, options = {}) {
     };
   }
 
-  const before = await getBuddyStatePayload(db, userKey);
-  const amount = Math.max(1, Math.min(1000000, Math.round(Number(payload.amount || 250))));
+  const before = await getBuddyStatePayload(db, userKey, options);
+  const amount = Number(payload.amount);
+  if (!Number.isSafeInteger(amount) || amount < 1 || amount > 1000000) {
+    return { ok:false, status:400, error:"Enter a whole amount between ₹1 and ₹10,00,000." };
+  }
   const source = String(payload.source || "Confirmed saving").slice(0, 140);
   let missionId = payload.mission_id ? String(payload.mission_id) : null;
   const wishlistId = payload.wishlist_id ? String(payload.wishlist_id) : null;
@@ -1568,9 +1571,9 @@ export async function recordBuddySave(db, userKey, payload = {}, options = {}) {
     newly_unlocked_milestone: newlyUnlocked,
     badge_text: newlyUnlocked ? newlyUnlocked.badge : after.current_island?.badge || "Milestone progress",
     island_image: newlyUnlocked ? newlyUnlocked.image : after.current_island?.image || "/assets/buddy/island-hut.jpg",
-    celebration_subhead: `₹${amount.toLocaleString("en-IN")} set aside`,
+    celebration_subhead: options.setAsideEnabled ? "No money moved" : `₹${amount.toLocaleString("en-IN")} set aside`,
     stamp_earned: stampEarned,
-    celebration_headline: headline,
+    celebration_headline: options.setAsideEnabled ? "Decision recorded" : headline,
     state: after,
   };
 }
@@ -1790,8 +1793,8 @@ export async function recordWaitlistSignup(db, body = {}) {
   };
 }
 
-export async function rerollBuddyMission(db, userKey, apiKey = "") {
-  const current = await getBuddyStatePayload(db, userKey);
+export async function rerollBuddyMission(db, userKey, apiKey = "", options = {}) {
+  const current = await getBuddyStatePayload(db, userKey, options);
   const completedTitles = new Set(
     (current.missions || []).filter((m) => m.status === "completed").map((m) => m.title),
   );
@@ -1877,7 +1880,7 @@ export async function rerollBuddyMission(db, userKey, apiKey = "") {
     .run()
     .catch(() => {});
 
-  const state = await getBuddyStatePayload(db, userKey);
+  const state = await getBuddyStatePayload(db, userKey, options);
   return { ok: true, sarvam_live: sarvamLive, mission: state.active_mission, state };
 }
 
@@ -2075,7 +2078,7 @@ function buildContextualFallback({ normalizedUtterance, comparison, isExtraCost,
 
 export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options = {}) {
   const t0 = Date.now();
-  const state = await getBuddyStatePayload(db, userKey);
+  const state = await getBuddyStatePayload(db, userKey, options);
   const rawUtterance = String(body.text || body.utterance || "₹500 ka order karun?").trim().slice(0, 320);
   const normalizedUtterance = normalizeIndicNumerals(rawUtterance);
   const persona = ["hype", "roast", "aai", "calm"].includes(String(body.persona || "").toLowerCase())
@@ -2376,9 +2379,9 @@ export async function runAskBuddy(db, userKey, body = {}, apiKey = "", options =
   };
 }
 
-export async function generateStatementMissions(db, userKey, statementText = "") {
+export async function generateStatementMissions(db, userKey, statementText = "", options = {}) {
   const t0 = Date.now();
-  const state = await getBuddyStatePayload(db, userKey);
+  const state = await getBuddyStatePayload(db, userKey, options);
   const text = normalizeIndicNumerals(String(statementText || "").trim());
   const annotated = annotateReceiptLines(
     text || "Swiggy Food Delivery ₹540\nService Charge 10% ₹250\nOTT Bundle UPI Autopay ₹699\nUber Surge Cab ₹320",
@@ -2429,7 +2432,7 @@ export async function generateStatementMissions(db, userKey, statementText = "")
     summary: annotated.summary,
     generated_missions: finalMissions,
     monthly_savings_potential_inr: finalMissions.reduce((a, m) => a + m.save_amount * 4, 0),
-    state: await getBuddyStatePayload(db, userKey),
+    state: await getBuddyStatePayload(db, userKey, options),
   };
 }
 

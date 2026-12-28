@@ -287,3 +287,20 @@ test("Sample-only rollout keeps existing personal accounts on the original ledge
     assert.equal((await reqJson(env,"GET","/api/voice/entries",{buddyKey})).status,sample?200:404);
   }
 });
+
+test("Side actions preserve the set-aside balance and zero cannot create a phantom decision",async()=>{
+  const env=makeEnv(createSqliteD1Adapter());
+  const post=(route,body)=>reqJson(env,"POST","/api/buddy/"+route,{buddyKey:"demo:actions",body});
+  const invalid=await post("save",{confirmed:true,amount:0});
+  assert.equal(invalid.status,400);
+  const first=await post("save",{confirmed:true,amount:280,source:"Bus"});
+  assert.equal(first.data.state.saved_amount,4750);
+  assert.equal(first.data.celebration_subhead,"No money moved");
+  for(const [route,body] of [["commitment",{amount:60,source:"Coffee"}],["wishlist",{item:"Headphones",amount:1000}],["mission/reroll",{}],["statement-missions",{text:"Service Charge ₹120"}]]){
+    const {data,status}=await post(route,body);
+    assert.equal(status,200,route);
+    assert.equal(data.state.set_aside_enabled,true,route);
+    assert.equal(data.state.voice_entries_enabled,true,route);
+    assert.equal(data.state.saved_amount,4750,route);
+  }
+});
