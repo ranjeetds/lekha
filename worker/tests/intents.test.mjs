@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {intent,runway,outcome} from '../public/intents.mjs';
+import {intent,runway,outcome,ridePlan} from '../public/intents.mjs';
 import {parseVoiceUtteranceDeterministic as parse} from '../src/voiceParser.js';
 test('Monthly budget commands use lakh, k and Marathi and Hindi numbers',()=>{
  for(const phrase of ['Budget salary ₹60,000, rent 15k, EMI 10k, goal 8k','पगार ६० हजार भाडे १५ हजार हप्ता १० हजार बचत ८ हजार','वेतन साठ हजार किराया पंद्रह हजार किस्त दस हजार बचत ८ हजार']){
@@ -134,4 +134,28 @@ test('No acceptance above budget, on ambiguous monthly offers, or above a lower 
  assert.equal(negotiate(a,'9000').kind,'high');
  assert.equal(negotiate(a,'8500').kind,'accept');
  assert.equal(negotiate(startDeal(100,0,0),'₹1').kind,'push');
+});
+
+test('Practice reconciles the full fare difference and uses only the amount kept for repeat rides',()=>{
+  assert.deepEqual(ridePlan(250,50),{
+    today:30,tomorrow:50,held:200,pct:80,total:4950,toHut:50,remaining:5050,moreRides:26
+  });
+  assert.equal(ridePlan(280,30).toHut,0);
+  assert.equal(ridePlan(280,0).moreRides,18);
+  assert.equal(ridePlan(280,1).pct,99.6);assert.equal(ridePlan(280,279).pct,0.4);
+  assert.throws(()=>ridePlan(100,101),RangeError);
+  assert.throws(()=>ridePlan(281,0),RangeError);
+});
+test('All valid whole-rupee splits conserve ₹280 including zero, full withdrawal and exact milestones',()=>{
+  for(let a=0;a<=280;a++)for(let b=0;b<=a;b++){
+    const p=ridePlan(a,b);
+    assert.equal(p.today+p.tomorrow+p.held,280);
+    assert.equal(p.total+p.remaining,10000);
+    assert.equal(p.toHut,Math.max(0,250-a+b));
+    if(!p.held)assert.equal(p.moreRides,null);
+    else {
+      assert.ok(p.held*p.moreRides>=p.remaining);
+      assert.ok(p.held*(p.moreRides-1)<p.remaining);
+    }
+  }
 });

@@ -1,5 +1,5 @@
 import {setupCompanion} from './companion.mjs?v=18';
-import {outcome} from './intents.mjs?v=14';
+import {ridePlan} from './intents.mjs?v=22';
 import {forecast,money,retention,detect,challengeFor,scenes} from './future.mjs';
 import {film} from './reel.mjs';
 const $=id=>document.getElementById(id);
@@ -101,30 +101,43 @@ function kept(s){
   $('checkNow').onclick=()=>{close();window.LekhaSetAside.openRetentionSheet(s.set_aside.retention?.due_milestone_day||7)};
 }
 function guide(){
-  let aside=250,back=50;
+  let aside=250,back=50,preferredBack=50;
   function page(i){
-    const {held,total,pct}=outcome(aside,back);
+    const {held,total,pct,today,tomorrow,toHut,remaining,moreRides}=ridePlan(aside,back);
+    const nextRide=moreRides==null
+      ? 'Try a different split when you have room.'
+      : 'Keep '+money(held)+' each time and '+moreRides.toLocaleString('en-IN')+' more rides would cover the '+money(remaining)+' left for Goa.';
+    const balance='Goa now has '+money(total)+'. '+(toHut?money(toHut)+' to the hut.':'The hut is yours.');
     const [title,math,copy,action]=[
       ['Where did my ₹280 go?','Two ways home','The cab costs ₹320. The bus costs ₹40. Which would you take?','Take the ₹40 bus'],
       ['You spent ₹280 less','How much for Goa?','Keep some room for today. Choose how much to set aside.','Simulate setting aside '+money(aside)],
-      [aside>=250?'Your beach hut is here':'A little closer to Goa','₹4,750 + '+money(aside)+' = '+money(4750+aside),'Imagine you needed some back tomorrow. How much would you use?','Check tomorrow’s balance'],
-      [money(held)+' stayed with you',money(aside)+' − '+money(back)+' = '+money(held),(pct==null?'You chose to keep the difference available.':'You kept '+pct+'% of this contribution.')+' Your goal now holds '+money(total)+'. '+(total<5000?money(5000-total)+' to the hut.':'The hut is yours.'),'Try this with Buddy']
+      aside===0
+        ? ['Keep the ₹280 available','Goa stays at ₹4,750','You left the full difference free for today. There’s nothing to take back tomorrow.','See my split']
+        : [aside>=250?'Your beach hut is here':'A little closer to Goa','₹4,750 + '+money(aside)+' = '+money(4750+aside),'Imagine you needed some back tomorrow. How much would you use?','Check tomorrow’s balance'],
+      [money(held)+' stayed with you',money(aside)+' − '+money(back)+' = '+money(held),(pct==null?'':('You kept '+pct+'% of this contribution. '))+balance,'Try this with Buddy']
     ][i];
     show('Practice only · '+(i+1)+' / 4',title,`<img alt="Goa island example" class="photo" src="/assets/buddy/${(i===2?aside>=250:i===3&&total>=5000)?'island-hut':'hero-goa'}.jpg">
       <div class="panel"><h3>${math}</h3><p>${copy}</p>
-      ${i===1||i===2?'<label>'+(i===1?'Set aside':'Use tomorrow')+' <output id="stepAmount"></output><input id="stepSlide" type="range" min="0" max="'+(i===1?280:aside)+'" value="'+(i===1?aside:back)+'"></label><p id="stepLeft"></p>':''}</div>
+      ${i===3?`<details id="rideBreakdown"><summary style="cursor:pointer;font-weight:700;padding:12px 0">Where did all ₹280 go?</summary>
+        <p>Available today <strong>${money(today)}</strong> · Taken back <strong>${money(tomorrow)}</strong> · Kept for Goa <strong>${money(held)}</strong></p>
+        <p>${nextRide}</p></details>`:''}
+      ${i===1||(i===2&&aside>0)?'<label>'+(i===1?'Set aside':'Use tomorrow')+' <output id="stepAmount"></output><input id="stepSlide" type="range" min="0" max="'+(i===1?280:aside)+'" value="'+(i===1?aside:back)+'"></label><p id="stepLeft" aria-live="polite"></p>':''}</div>
       <button class="primary" id="stepNext">${action} →</button>
-      <div class="row"><button id="stepBefore">${i?'Back':'Take the cab'}</button><button data-journey="time">Time Machine</button></div>
+      <div class="row"><button id="stepBefore">${i?'Back':'Take the cab'}</button>${i===3?'<button id="retrySplit">Try another split</button>':'<button data-journey="time">Time Machine</button>'}</div>
       ${i===0?'<button data-money="fare">Speak or type your own fares →</button>':i===3?'<button data-money="afford">Can I afford a new phone? →</button><div class="row"><button data-money="plan">Plan my month</button><button data-money="loan">Explore a loan</button></div>':''}
       <p>Sample timeline. No changes to your records.</p>`);
     if($('stepSlide')){
       $('stepSlide').oninput=()=>{
         const n=Number($('stepSlide').value);tx('stepAmount',money(n));
-        if(i===1){aside=n;back=Math.min(back,n);tx('stepNext','Simulate setting aside '+money(n)+' →')}
-        else back=n;
-        tx('stepLeft',i===1?money(280-n)+' left for today':money(aside-back)+' still held');
+        if(i===1){aside=n;back=Math.min(preferredBack,n);tx('stepNext',n?'Simulate setting aside '+money(n)+' →':'Keep ₹280 available →')}
+        else {preferredBack=n;back=n;}
+        const plan=ridePlan(aside,back);
+        $('stepSlide').setAttribute('aria-valuetext',money(n));
+        tx('stepLeft',i===1?money(plan.today)+' left for today · Goa would reach '+money(4750+aside)
+          :money(plan.held)+' still held · '+money(plan.total)+' in Goa');
       };$('stepSlide').oninput();
     }
+    if(i===3) $('retrySplit').onclick=()=>page(1);
     $('stepBefore').onclick=()=>{
       if(i)return page(i-1);
       tx('jTitle','The cab fits today');

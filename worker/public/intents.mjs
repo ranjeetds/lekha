@@ -94,5 +94,17 @@ export function runway(p,actual={}){
 export function outcome(aside,back){
  if(!Number.isInteger(aside)||!Number.isInteger(back)||aside<0||aside>280||back<0||back>aside)throw RangeError('Check practice amounts');
  const held=aside-back;
- return {held,total:4750+held,pct:aside?Math.round(100*held/aside):null};
+ return {held,total:4750+held,pct:aside?Number((100*held/aside).toFixed(1)):null};
+}
+
+// Simulated ride only. Repetition uses what is still held after a withdrawal.
+export function ridePlan(aside, back) {
+  const result = outcome(aside, back);
+  const { held, total } = result;
+  const remaining = 10000 - total;
+  return {
+    ...result, today: 280 - aside, tomorrow: back,
+    toHut: Math.max(0, 5000 - total),
+    remaining, moreRides: held ? Math.ceil(remaining / held) : null
+  };
 }
